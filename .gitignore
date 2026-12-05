@@ -11,19 +11,26 @@ node_modules
 dist
 dist-ssr
 .output
+.vercel
+.wrangler
+.npm-cache/
+.env
+.env.*
+!.env.example
+.gradle/
+build/
+.idea/
+local.properties
+*.iml
 .vinxi
 .tanstack/**
 .nitro
 *.local
-
-# Wrangler / Cloudflare
-.wrangler/
 .dev.vars
 
-# Editor directories and files
+# Editor files
 .vscode/*
 !.vscode/extensions.json
-.idea
 .DS_Store
 *.suo
 *.ntvs*
