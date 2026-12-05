@@ -36,4 +36,3 @@ Vite prints the local development URL. Optional environment variable names are l
 - `src/styles.css` — global styles and Tailwind CSS.
 - `public/assets/` — static images served by the app.
 - `vite.config.ts` — Vite and TanStack Start configuration.
-- `wrangler.jsonc` — Cloudflare Workers deployment configuration.
