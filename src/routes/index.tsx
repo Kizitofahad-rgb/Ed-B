@@ -24,9 +24,8 @@ import {
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { AppShell } from "@/components/edbridge/AppShell";
-import { HeroVisual } from "@/components/edbridge/HeroVisual";
+import { AdaptiveHeroVisual, AdaptiveNetworkGraph } from "@/components/edbridge/AdaptiveVisuals";
 import { LandingStory } from "@/components/edbridge/LandingStory";
-import { NetworkGraph } from "@/components/edbridge/NetworkGraph";
 import { SectionHeader, SupportRequestCard } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import { campaign } from "@/lib/edbridge/data";
@@ -36,11 +35,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ed-Bridge — Students stay in school without public begging." },
+      { title: "Ed-Bridge — We rise by lifting others." },
       {
         name: "description",
         content:
-          "Verified, private campus circles turning Makerere trust into tuition, mentorship, and student-owned livelihoods.",
+          "Makerere students backing students through tuition support, student businesses, and scholarships.",
       },
     ],
   }),
@@ -50,7 +49,7 @@ export const Route = createFileRoute("/")({
 const visualHelpWays = [
   {
     title: "Tuition & Bursar Aid",
-    tag: "Direct Bursar",
+    tag: "Tuition support",
     image: "/assets/edbridge/story_campus_circle.jpg",
     icon: Landmark,
     to: "/explore-support",
@@ -84,7 +83,7 @@ const visualHelpWays = [
     to: "/opportunities",
   },
   {
-    title: "MUMSA & Charters",
+    title: "Campus Association (demo) & Partner Charters",
     tag: "Governed Aid",
     image: "/assets/edbridge/hero_student.jpg",
     icon: Building2,
@@ -118,16 +117,16 @@ function HomeScreen() {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-[#E8F8EE] px-3.5 py-1.5 text-xs font-semibold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Makerere · Private &amp; Verified Aid
+              Makerere student network
             </div>
 
             <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem]">
-              Students stay in school <span className="text-primary">without public begging.</span>
+              We rise by lifting others.
             </h1>
 
             <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground">
-              Verified campus circles turning trust into tuition, mentorship, and student-owned
-              businesses.
+              Makerere students backing students: tuition support, student businesses and
+              scholarships.
             </p>
 
             {/* Primary Dual CTAs */}
@@ -141,8 +140,7 @@ function HomeScreen() {
                 }}
                 className="h-12 px-7 text-sm"
               >
-                <Shield className="h-4.5 w-4.5" />
-                Seek Quiet Aid
+                <Shield className="h-4.5 w-4.5" />I need support
               </Button>
               <Button
                 variant="outline"
@@ -150,8 +148,7 @@ function HomeScreen() {
                 onClick={() => navigate({ to: "/explore-support" })}
                 className="h-12 px-7 text-sm"
               >
-                <HeartHandshake className="h-4.5 w-4.5 text-primary" />
-                Help a Student
+                <HeartHandshake className="h-4.5 w-4.5 text-primary" />I want to help
               </Button>
             </div>
 
@@ -173,7 +170,7 @@ function HomeScreen() {
                 ))}
               </div>
               <p className="text-xs font-medium text-muted-foreground">
-                <strong className="text-foreground">CoCIS · MUMSA · Mak Alumni</strong> active now
+                For Makerere students and their circles
               </p>
             </div>
 
@@ -226,7 +223,7 @@ function HomeScreen() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-foreground">Partners</p>
-                  <p className="truncate text-[10px] text-muted-foreground">MUMSA</p>
+                  <p className="truncate text-[10px] text-muted-foreground">Partner</p>
                 </div>
               </button>
             </div>
@@ -238,7 +235,7 @@ function HomeScreen() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
           >
-            <HeroVisual />
+            <AdaptiveHeroVisual />
           </motion.div>
         </div>
 
@@ -247,15 +244,15 @@ function HomeScreen() {
           <div className="grid grid-cols-2 gap-4 rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:grid-cols-4 sm:p-6">
             <div>
               <p className="font-display text-2xl font-extrabold text-primary sm:text-3xl tabular-nums">
-                <AnimatedCounter value={100} suffix="%" />
+                3
               </p>
-              <p className="text-xs font-bold text-foreground">Direct Bursar Audit</p>
+              <p className="text-xs font-bold text-foreground">Ways to lift one another</p>
             </div>
             <div>
               <p className="font-display text-2xl font-extrabold text-foreground sm:text-3xl tabular-nums">
-                <AnimatedCounter value={6} /> Ways
+                Circles
               </p>
-              <p className="text-xs font-bold text-foreground">Beyond Cash Aid</p>
+              <p className="text-xs font-bold text-foreground">People who opt in</p>
             </div>
             <div>
               <p className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
@@ -271,6 +268,51 @@ function HomeScreen() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section
+        className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"
+        aria-label="Explore Ed-Bridge"
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              title: "Support a student",
+              detail: "Help through your circles",
+              to: "/explore-support",
+              icon: HeartHandshake,
+            },
+            {
+              title: "Student businesses",
+              detail: "Spotlight and follow peers",
+              to: "/opportunities",
+              icon: Store,
+            },
+            {
+              title: "Scholarships & partners",
+              detail: "Find opportunities and organisations",
+              to: "/opportunities",
+              icon: GraduationCap,
+            },
+          ].map(({ title, detail, to, icon: Icon }) => (
+            <Link
+              key={title}
+              to={to}
+              className="flex min-h-24 items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] hover:border-primary/50"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span>
+                <strong className="block text-sm text-foreground">{title}</strong>
+                <small className="mt-1 block text-xs text-muted-foreground">{detail}</small>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          Your identity stays shielded.
+        </p>
       </section>
 
       {/* 3. Visual Gallery: Support Student Small Businesses */}
@@ -327,7 +369,7 @@ function HomeScreen() {
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <SectionHeader
           title="Verified Requests Right Now"
-          subtitle="Shielded identity options + direct bursar & 1:1 alumni matches"
+          subtitle="Shielded identity, a stated recipient, and clear request terms"
           actionLabel="See all requests"
           actionTo="/explore-support"
         />
@@ -395,7 +437,7 @@ function HomeScreen() {
                 The Ed-Bridge Trust Guarantee
               </span>
               <h2 className="font-display mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                Dignity first. Direct bursar audit.
+                Dignity first. The recipient is clear.
               </h2>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -411,7 +453,7 @@ function HomeScreen() {
                 </div>
                 <div className="rounded-2xl border border-white/12 bg-white/8 p-4">
                   <BadgeCheck className="h-5 w-5 text-[#CEF8A6]" />
-                  <p className="mt-2.5 text-xs font-bold text-white">MUMSA Charter</p>
+                  <p className="mt-2.5 text-xs font-bold text-white">Partner charter</p>
                   <p className="mt-1 text-[11px] text-[#C7DDD0]">Consented referrals</p>
                 </div>
               </div>
@@ -485,7 +527,7 @@ function HomeScreen() {
                     />
                     <CompareRowDark
                       title="6 Pathways of Help"
-                      body="Mentorship, spare laptops, small-business orders, referrals & direct bursar pay."
+                      body="Mentorship, spare laptops, business spotlights, referrals and request gifts with a disclosed recipient."
                       isGood={true}
                     />
                   </>
@@ -499,7 +541,7 @@ function HomeScreen() {
                     />
                     <CompareRowDark
                       title="Peer Business Chain"
-                      body="Students promote small ventures, boost orders & hire each other."
+                      body="Students spotlight and follow peers, share updates, and contact businesses on WhatsApp."
                       isGood={true}
                     />
                   </>
@@ -521,7 +563,7 @@ function HomeScreen() {
               actionTo="/explore-communities"
             />
             <div className="mt-4 rounded-3xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-              <NetworkGraph interactive />
+              <AdaptiveNetworkGraph interactive />
             </div>
           </div>
 

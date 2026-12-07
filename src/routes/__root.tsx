@@ -84,11 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ed-Bridge — Connect · Support · Grow" },
+      { title: "Ed-Bridge — We rise by lifting others." },
       {
         name: "description",
         content:
-          "Ed-Bridge turns real academic communities at Makerere University into a verified, private safety net for tuition, sustenance, mentorship, equipment, and paid work.",
+          "Makerere students backing students: tuition support, student businesses and scholarships in a verified, private network.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

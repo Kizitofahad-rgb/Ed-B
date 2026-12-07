@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AdaptiveNetworkGraph } from "@/components/edbridge/AdaptiveVisuals";
 import { Check, CheckCircle2, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
-import { NetworkGraph } from "@/components/edbridge/NetworkGraph";
 import { SectionHeader, UserAvatar } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import { peopleById, recommendations } from "@/lib/edbridge/data";
@@ -27,7 +27,7 @@ function DiscoverScreen() {
         />
 
         <div className="rounded-[18px] border border-border bg-card p-3.5 shadow-[var(--shadow-card)]">
-          <NetworkGraph interactive />
+          <AdaptiveNetworkGraph interactive />
         </div>
 
         <SectionHeader

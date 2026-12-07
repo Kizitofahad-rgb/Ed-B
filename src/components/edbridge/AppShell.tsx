@@ -8,16 +8,13 @@ import {
   Compass,
   Handshake,
   HeartHandshake,
-  Home,
   Info,
   Moon,
-  Network,
   RotateCcw,
   School,
   Shield,
   ShieldCheck,
   Sun,
-  Trophy,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -38,20 +35,19 @@ import { toast } from "sonner";
 
 /** Exact 5 primary tabs preserved for mobile bottom bar */
 const primaryTabs = [
-  { to: "/", label: "Home", icon: Home },
   { to: "/explore-support", label: "Support", icon: HeartHandshake },
-  { to: "/discover", label: "Circle", icon: Users },
-  { to: "/explore-communities", label: "Circles", icon: Network },
-  { to: "/impact", label: "Impact", icon: Trophy },
+  { to: "/opportunities", label: "Businesses", icon: Briefcase },
+  { to: "/opportunities", label: "Scholarships", icon: School },
+  { to: "/explore-communities", label: "Circle", icon: Users },
+  { to: "/student", label: "Me", icon: UserPlus },
 ] as const;
 
 const desktopNavLinks = [
   { to: "/explore-support", label: "Support" },
-  { to: "/discover", label: "Circle" },
-  { to: "/explore-communities", label: "Circles" },
-  { to: "/opportunities", label: "Businesses & Bursaries" },
-  { to: "/impact", label: "Impact" },
-  { to: "/organization", label: "Partners" },
+  { to: "/opportunities", label: "Businesses" },
+  { to: "/opportunities", label: "Scholarships" },
+  { to: "/explore-communities", label: "Circle" },
+  { to: "/student", label: "Me" },
 ] as const;
 
 const roleLabelMap: Record<DemoRole, string> = {
@@ -363,7 +359,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>
                 <Link to="/organization" className="hover:text-primary">
-                  MUMSA &amp; Partner Charters
+                  Campus Association (demo) &amp; Partner Charters
                 </Link>
               </li>
               <li>
@@ -373,7 +369,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link to="/about" className="hover:text-primary">
-                  Direct Bursar Architecture
+                  Request Recipient &amp; Funds Records
                 </Link>
               </li>
               <li>
@@ -387,7 +383,7 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Ed-Bridge — Makerere University Student Safety Net.</p>
-          <p>We rise by lifting others · Privacy-First Direct Bursar &amp; Non-Cash Aid</p>
+          <p>We rise by lifting others · Private circles, businesses and scholarships</p>
         </div>
       </div>
     </footer>

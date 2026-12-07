@@ -97,7 +97,7 @@ function AboutScreen() {
 
         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
           <ShieldCheck className="h-4 w-4 text-primary" />
-          Direct Bursar Audit · Consent-Gated Partner Charters
+          Disclosed request recipients · Consent-Gated Partner Charters
         </p>
       </div>
     </AppShell>
