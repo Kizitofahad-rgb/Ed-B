@@ -59,7 +59,7 @@ const visualHelpWays = [
     tag: "Buy & Hire Peers",
     image: "/assets/edbridge/biz_fresh_bites.jpg",
     icon: Store,
-    to: "/opportunities",
+    to: "/businesses",
   },
   {
     title: "1-on-1 Mentorship",
@@ -285,13 +285,13 @@ function HomeScreen() {
             {
               title: "Student businesses",
               detail: "Spotlight and follow peers",
-              to: "/opportunities",
+              to: "/businesses",
               icon: Store,
             },
             {
               title: "Scholarships & partners",
               detail: "Find opportunities and organisations",
-              to: "/opportunities",
+              to: "/scholarships",
               icon: GraduationCap,
             },
           ].map(({ title, detail, to, icon: Icon }) => (
@@ -321,13 +321,13 @@ function HomeScreen() {
           title="Student Small Businesses"
           subtitle="Support campus founders directly — helping peers earn and employ one another"
           actionLabel="Explore all ventures"
-          actionTo="/opportunities"
+          actionTo="/businesses"
         />
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {studentBusinesses.slice(0, 4).map((biz) => (
             <Link
               key={biz.id}
-              to="/opportunities"
+              to="/businesses"
               className="group visual-sheen relative flex h-64 flex-col justify-end overflow-hidden rounded-3xl border border-border bg-[#132B1F] p-4 text-white shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-elegant)]"
             >
               <img

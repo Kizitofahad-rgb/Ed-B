@@ -36,16 +36,16 @@ import { toast } from "sonner";
 /** Exact 5 primary tabs preserved for mobile bottom bar */
 const primaryTabs = [
   { to: "/explore-support", label: "Support", icon: HeartHandshake },
-  { to: "/opportunities", label: "Businesses", icon: Briefcase },
-  { to: "/opportunities", label: "Scholarships", icon: School },
+  { to: "/businesses", label: "Businesses", icon: Briefcase },
+  { to: "/scholarships", label: "Scholarships", icon: School },
   { to: "/explore-communities", label: "Circle", icon: Users },
   { to: "/student", label: "Me", icon: UserPlus },
 ] as const;
 
 const desktopNavLinks = [
   { to: "/explore-support", label: "Support" },
-  { to: "/opportunities", label: "Businesses" },
-  { to: "/opportunities", label: "Scholarships" },
+  { to: "/businesses", label: "Businesses" },
+  { to: "/scholarships", label: "Scholarships" },
   { to: "/explore-communities", label: "Circle" },
   { to: "/student", label: "Me" },
 ] as const;
