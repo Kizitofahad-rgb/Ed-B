@@ -80,10 +80,7 @@ function MobileBottomBar() {
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
         {primaryTabs.map((tab) => {
-          const active =
-            tab.to === "/"
-              ? pathname === "/"
-              : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+          const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
           const Icon = tab.icon;
           return (
             <Link
