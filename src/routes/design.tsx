@@ -18,7 +18,8 @@ export const Route = createFileRoute("/design")({
 });
 
 function DesignPreview() {
-  const [reminders, setReminders] = useState(true);
+  const [remindersOn, setRemindersOn] = useState(true);
+  const [remindersOff, setRemindersOff] = useState(false);
   return (
     <main className="design-preview design-header-glow">
       <div className="design-preview__column">
@@ -36,12 +37,19 @@ function DesignPreview() {
           </div>
         </section>
         <section className="design-preview__section">
-          <h2>Opportunity</h2>
+          <h2>Opportunity card states</h2>
           <OpportunityCard
             title="Makerere Access Bursary"
             deadline="2026-12-18"
             onClick={() => undefined}
           />
+          <div className="mt-3">
+            <OpportunityCard
+              title="Student Research Award"
+              deadline="2027-01-15"
+              onClick={() => undefined}
+            />
+          </div>
         </section>
         <section className="design-preview__section">
           <h2>Checklist states</h2>
@@ -53,24 +61,64 @@ function DesignPreview() {
         </section>
         <section className="design-preview__section">
           <h2>Reminders</h2>
-          <div className="flex items-center justify-between rounded-3xl border border-white/10 bg-surface p-4">
-            <span className="text-sm">Deadline reminders</span>
-            <Switch checked={reminders} onChange={setReminders} label="Deadline reminders" />
+          <div className="flex flex-col gap-2 rounded-3xl border border-white/10 bg-surface p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Reminders on</span>
+              <Switch checked={remindersOn} onChange={setRemindersOn} label="Reminders on" />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Reminders off</span>
+              <Switch checked={remindersOff} onChange={setRemindersOff} label="Reminders off" />
+            </div>
           </div>
         </section>
         <section className="design-preview__section">
-          <h2>Primary action</h2>
+          <h2>Primary action states</h2>
           <PrimaryButton arrow>View opportunity</PrimaryButton>
+          <div className="mt-3">
+            <PrimaryButton>Continue</PrimaryButton>
+          </div>
         </section>
         <section className="design-preview__section">
-          <h2>Privacy, at a glance</h2>
-          <PrivacyRings community sponsor />
+          <h2>Privacy ring states</h2>
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs text-muted">Private only</p>
+              <PrivacyRings />
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted">Community opted in</p>
+              <PrivacyRings community />
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted">Sponsor sharing enabled</p>
+              <PrivacyRings sponsor />
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted">Community and sponsor</p>
+              <PrivacyRings community sponsor />
+            </div>
+          </div>
         </section>
         <section className="design-preview__section">
-          <h2>Progress</h2>
-          <ProgressBar value={66} label="Application checklist" />
-          <div className="mt-5">
+          <h2>Progress and steps</h2>
+          <div className="space-y-4">
+            <ProgressBar value={0} label="Not started" />
+            <ProgressBar value={66} label="In progress" />
+            <ProgressBar value={100} label="Complete" />
+          </div>
+          <div className="mt-5 space-y-4">
+            <StepLine current={1} />
             <StepLine current={2} />
+            <StepLine current={3} />
+          </div>
+        </section>
+        <section className="design-preview__section">
+          <h2>Navigation active states</h2>
+          <div className="space-y-3">
+            <FloatingNav active="Home" mode="inline" label="Home active example" />
+            <FloatingNav active="Saved" mode="inline" label="Saved active example" />
+            <FloatingNav active="Me" mode="inline" label="Me active example" />
           </div>
         </section>
       </div>

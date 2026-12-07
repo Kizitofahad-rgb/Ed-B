@@ -131,6 +131,7 @@
 .design-floating-nav { position: fixed; z-index: 10; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; display: flex; width: min(350px, calc(100vw - 32px)); min-height: 68px; align-items: center; justify-content: space-around; padding: 7px; transform: translateX(-50%); border: 1px solid var(--design-hairline); border-radius: 999px; background: rgba(19,34,29,.96); box-shadow: var(--design-card-shadow); backdrop-filter: blur(14px); }
 .design-floating-nav button { display: flex; min-width: 84px; min-height: 50px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 999px; background: transparent; color: var(--design-muted); font-size: 10px; cursor: pointer; }
 .design-floating-nav button.is-active { background: rgba(232,184,74,.14); color: var(--design-gold); }
+.design-floating-nav--inline { position: static; left: auto; width: 100%; transform: none; box-shadow: none; backdrop-filter: none; }
 .privacy-rings { position: relative; display: grid; width: 220px; height: 220px; place-items: center; margin-inline: auto; }
 .privacy-rings__outer,.privacy-rings__middle { display: grid; place-items: center; border: 1px solid rgba(157,176,168,.45); border-radius: 50%; }
 .privacy-rings__outer { width: 210px; height: 210px; }

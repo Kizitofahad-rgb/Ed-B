@@ -7,3 +7,5 @@ Removed tracked Android/Gradle files, updated ignore rules, replaced the Android
 ## 2026-12-07
 
 Created the isolated `/design` preview and typed design components for deadlines, opportunities, checklist chips, reminders, primary action, privacy rings, progress, and navigation. Added dark palette and layout tokens, plus locally hosted latin variable fonts. Kept the existing product routes and components intact. Assumed the preview's sample opportunity data is illustrative only and kept interaction limited to the reminder switch.
+
+Expanded the `/design` preview to show the opportunity closing-soon/default cards, both switch values, both primary-button variants, all community/sponsor ring combinations, all three progress and step states, and each navigation active item. Targeted ESLint and TypeScript checks passed; production Vercel build passed with elevated file access. Full lint had passed before this expansion; its rerun did not finish in this environment.
