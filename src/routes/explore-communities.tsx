@@ -11,7 +11,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { communities, communityActivity, people, peopleById } from "@/lib/edbridge/data";
+import {
+  communities,
+  communityActivity,
+  displayPartnerName,
+  people,
+  peopleById,
+} from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { Community, CommunityKind } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -136,6 +142,14 @@ function CommunitiesScreen() {
         <div className="space-y-3">
           {filteredCommunities.map((community) => {
             const isJoined = joinedCommunities.includes(community.id);
+            const shortLabel =
+              community.kind === "organization"
+                ? displayPartnerName(community.id, community.short)
+                : community.short;
+            const fullLabel =
+              community.kind === "organization"
+                ? displayPartnerName(community.id, community.name)
+                : community.name;
             return (
               <div
                 key={community.id}
@@ -152,10 +166,8 @@ function CommunitiesScreen() {
                     <span className="inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold text-primary">
                       {kindLabelMap[community.kind]}
                     </span>
-                    <h3 className="mt-1.5 text-base font-bold text-foreground">
-                      {community.short}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">{community.name}</p>
+                    <h3 className="mt-1.5 text-base font-bold text-foreground">{shortLabel}</h3>
+                    <p className="text-xs text-muted-foreground">{fullLabel}</p>
                   </div>
 
                   {isJoined ? (
@@ -176,7 +188,7 @@ function CommunitiesScreen() {
                       onClick={(e) => {
                         e.stopPropagation();
                         joinCommunity(community.id);
-                        toast.success(`Joined ${community.short}`);
+                        toast.success(`Joined ${shortLabel}`);
                       }}
                       className="h-10 rounded-xl"
                     >
@@ -222,7 +234,11 @@ function CommunitiesScreen() {
           {inspected ? (
             <>
               <DialogHeader>
-                <DialogTitle>{inspected.name}</DialogTitle>
+                <DialogTitle>
+                  {inspected.kind === "organization"
+                    ? displayPartnerName(inspected.id, inspected.name)
+                    : inspected.name}
+                </DialogTitle>
               </DialogHeader>
               <div className="space-y-3 text-xs">
                 <p className="text-muted-foreground">{inspected.tagline}</p>
@@ -275,7 +291,11 @@ function CommunitiesScreen() {
                     onClick={() => setInspected(null)}
                     className="font-semibold text-primary hover:underline"
                   >
-                    Open full {inspected.short} community page →
+                    Open full{" "}
+                    {inspected.kind === "organization"
+                      ? displayPartnerName(inspected.id, inspected.short)
+                      : inspected.short}{" "}
+                    community page →
                   </Link>
                 </div>
               </div>
@@ -287,7 +307,13 @@ function CommunitiesScreen() {
                   disabled={joinedCommunities.includes(inspected.id)}
                   onClick={() => {
                     joinCommunity(inspected.id);
-                    toast.success(`Joined ${inspected.short}`);
+                    toast.success(
+                      `Joined ${
+                        inspected.kind === "organization"
+                          ? displayPartnerName(inspected.id, inspected.short)
+                          : inspected.short
+                      }`,
+                    );
                   }}
                 >
                   {joinedCommunities.includes(inspected.id) ? "Joined" : "Join Circle"}

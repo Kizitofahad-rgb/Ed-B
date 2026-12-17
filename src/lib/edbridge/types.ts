@@ -88,6 +88,8 @@ export interface SupportRequest {
   disbursementMode: DisbursementMode;
   aliasLabel: string;
   matchingSponsor?: string;
+  matchingSponsorPartnerId?: string;
+  matchingSponsorOffer?: string;
   updates: RequestUpdate[];
   referringPartnerId?: string;
   referringPartnerName?: string;

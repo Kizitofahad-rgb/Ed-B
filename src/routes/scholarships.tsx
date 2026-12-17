@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import { Button } from "@/components/ui/button";
 import { useEdBridge } from "@/lib/edbridge/store";
+import { displayPartnerName } from "@/lib/edbridge/data";
 import type { Opportunity } from "@/lib/edbridge/types";
 import { toast } from "sonner";
 
@@ -68,7 +69,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
           </p>
           <h2 className="mt-1 text-lg font-bold text-foreground">{item.title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Provider: {item.fundingPartner ?? item.org}
+            Provider: {displayPartnerName(item.partnerId, item.fundingPartner ?? item.org)}
           </p>
         </div>
         <div

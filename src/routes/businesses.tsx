@@ -3,6 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageCircle, Star, UserRoundCheck } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { Opportunity } from "@/lib/edbridge/types";
 import { toast } from "sonner";
@@ -15,6 +23,7 @@ export const Route = createFileRoute("/businesses")({
 function BusinessesPage() {
   const { opportunities } = useEdBridge();
   const [followed, setFollowed] = useState<string[]>([]);
+  const [whatsappDemoItem, setWhatsappDemoItem] = useState<Opportunity | null>(null);
   const listings = opportunities.filter((item) => item.kind === "Student Business");
 
   return (
@@ -61,6 +70,7 @@ function BusinessesPage() {
                       : "Unfollowed spotlight",
                   );
                 }}
+                onWhatsAppDemo={() => setWhatsappDemoItem(item)}
               />
             ))}
           </div>
@@ -69,6 +79,31 @@ function BusinessesPage() {
           Spotlights and follows in this prototype are demo interactions.
         </p>
       </div>
+
+      <Dialog
+        open={whatsappDemoItem !== null}
+        onOpenChange={(open) => !open && setWhatsappDemoItem(null)}
+      >
+        <DialogContent className="max-w-sm bg-card">
+          <DialogHeader>
+            <DialogTitle>WhatsApp contact (Demo)</DialogTitle>
+            <DialogDescription>
+              Demo: in the live app this opens WhatsApp with the business owner.
+            </DialogDescription>
+          </DialogHeader>
+          {whatsappDemoItem ? (
+            <p className="text-xs text-muted-foreground">
+              Spotlight:{" "}
+              <span className="font-semibold text-foreground">{whatsappDemoItem.title}</span>
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button type="button" onClick={() => setWhatsappDemoItem(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
@@ -77,13 +112,14 @@ function BusinessSpotlight({
   item,
   isFollowed,
   onFollow,
+  onWhatsAppDemo,
 }: {
   item: Opportunity;
   isFollowed: boolean;
   onFollow: () => void;
+  onWhatsAppDemo: () => void;
 }) {
-  const whatsapp = item.whatsappContact?.replace(/\D/g, "");
-  const contactUrl = whatsapp ? `https://wa.me/${whatsapp}` : undefined;
+  const hasDemoContact = Boolean(item.whatsappContact?.trim());
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
       {item.imageUrl ? (
@@ -107,11 +143,9 @@ function BusinessSpotlight({
           <Button type="button" variant="outline" onClick={onFollow} className="h-11">
             <Star className="h-4 w-4" aria-hidden="true" /> {isFollowed ? "Following" : "Follow"}
           </Button>
-          {contactUrl ? (
-            <Button asChild className="h-11">
-              <a href={contactUrl} target="_blank" rel="noreferrer">
-                <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
-              </a>
+          {hasDemoContact ? (
+            <Button type="button" onClick={onWhatsAppDemo} className="h-11">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </Button>
           ) : (
             <Button

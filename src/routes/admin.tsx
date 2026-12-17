@@ -16,7 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AUDIENCE_META, DISBURSEMENT_META, peopleById } from "@/lib/edbridge/data";
+import {
+  AUDIENCE_META,
+  DISBURSEMENT_META,
+  displayPartnerName,
+  peopleById,
+} from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest, VerificationState } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -121,7 +126,8 @@ function AdminScreen() {
                     <ShieldedIdentityBadge disclosureLevel={req.disclosureLevel} />
                     {req.referringPartnerName ? (
                       <span className="inline-flex items-center rounded-full bg-[#D1FAE5]/70 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#6EE7B7]">
-                        Partner Referral: {req.referringPartnerName}
+                        Partner Referral:{" "}
+                        {displayPartnerName(req.referringPartnerId, req.referringPartnerName)}
                       </span>
                     ) : null}
                   </div>
@@ -197,7 +203,11 @@ function AdminScreen() {
                 <p>Settlement Mode: {DISBURSEMENT_META[inspected.disbursementMode].label}</p>
                 {inspected.referringPartnerName ? (
                   <p className="font-semibold text-[var(--success)]">
-                    Partner Referral Channel: {inspected.referringPartnerName}
+                    Partner Referral Channel:{" "}
+                    {displayPartnerName(
+                      inspected.referringPartnerId,
+                      inspected.referringPartnerName,
+                    )}
                   </p>
                 ) : null}
                 <hr className="border-border" />

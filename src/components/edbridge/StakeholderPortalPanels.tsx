@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { STANDARD_NON_GUARANTEE_NOTICE, ugx } from "@/lib/edbridge/data";
+import { STANDARD_NON_GUARANTEE_NOTICE, displayPartnerName, ugx } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type {
   JointFundRecord,
@@ -128,7 +128,7 @@ export function ConsentedReferralDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserCheck className="h-5 w-5 text-primary" />
-            Consented Student Referral ({partner.shortName})
+            Consented Student Referral ({displayPartnerName(partner.id, partner.shortName)})
           </DialogTitle>
           <DialogDescription>
             Refer a student confidentially without accessing or exposing any association membership
@@ -700,7 +700,7 @@ export function PartnerSummaryReportDialog({
 
   const handleCopyReport = async () => {
     const lines = [
-      `ED-BRIDGE × ${partner.name.toUpperCase()} — PRIVACY-SAFE STAKEHOLDER REPORT`,
+      `ED-BRIDGE × ${displayPartnerName(partner.id, partner.name).toUpperCase()} — PRIVACY-SAFE STAKEHOLDER REPORT`,
       `Status: ${partner.status.toUpperCase()} | Branding Authorized: ${partner.authorization.nameAndLogoAuthorized ? "YES" : "LOCKED (Pending Written Approval)"}`,
       `Partner Focal: ${partner.focalPersons.partnerFocal}`,
       `Ed-Bridge Focal: ${partner.focalPersons.edBridgeFocal}`,
@@ -737,8 +737,9 @@ export function PartnerSummaryReportDialog({
             Privacy-Safe Stakeholder Update &amp; Audit
           </DialogTitle>
           <DialogDescription>
-            Aggregated progress &amp; direct-bursar records for {partner.shortName} leadership —
-            student personal identities stay shielded.
+            Aggregated progress &amp; direct-bursar records for{" "}
+            {displayPartnerName(partner.id, partner.shortName)} leadership — student personal
+            identities stay shielded.
           </DialogDescription>
         </DialogHeader>
 

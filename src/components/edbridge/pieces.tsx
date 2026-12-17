@@ -25,6 +25,8 @@ import {
   DISBURSEMENT_META,
   PHOTO_URL,
   communitiesById,
+  displayMatchingSponsor,
+  displayPartnerName,
   peopleById,
   ugx,
 } from "@/lib/edbridge/data";
@@ -428,9 +430,9 @@ export function SupportRequestCard({
           <DisbursementPill mode={request.disbursementMode} />
         </div>
 
-        {request.matchingSponsor ? (
+        {displayMatchingSponsor(request) ? (
           <div className="mt-2.5">
-            <MatchingSponsorStrip text={request.matchingSponsor} />
+            <MatchingSponsorStrip text={displayMatchingSponsor(request)!} />
           </div>
         ) : null}
 
@@ -567,6 +569,14 @@ export function PersonCard({
 }
 
 export function CommunityCard({ community }: { community: Community }) {
+  const shortLabel =
+    community.kind === "organization"
+      ? displayPartnerName(community.id, community.short)
+      : community.short;
+  const fullLabel =
+    community.kind === "organization"
+      ? displayPartnerName(community.id, community.name)
+      : community.name;
   return (
     <Link
       to="/community/$id"
@@ -581,14 +591,18 @@ export function CommunityCard({ community }: { community: Community }) {
           {community.members.toLocaleString()} members
         </span>
       </div>
-      <h3 className="mt-2 text-base font-bold text-foreground">{community.short}</h3>
-      <p className="text-xs text-muted-foreground">{community.name}</p>
+      <h3 className="mt-2 text-base font-bold text-foreground">{shortLabel}</h3>
+      <p className="text-xs text-muted-foreground">{fullLabel}</p>
       <p className="mt-1.5 text-xs text-muted-foreground">{community.tagline}</p>
     </Link>
   );
 }
 
 export function OpportunityCard({ opportunity }: { opportunity: Opportunity }) {
+  const orgLabel =
+    opportunity.kind !== "Student Business"
+      ? displayPartnerName(opportunity.partnerId, opportunity.org)
+      : opportunity.org;
   return (
     <article className="rounded-3xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-2">
@@ -600,7 +614,7 @@ export function OpportunityCard({ opportunity }: { opportunity: Opportunity }) {
       <h3 className="mt-2 font-bold text-foreground">{opportunity.title}</h3>
       <p className="text-xs text-muted-foreground">
         <Building2 className="mr-1 inline h-3 w-3" />
-        {opportunity.org} · {opportunity.location}
+        {orgLabel} · {opportunity.location}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">{opportunity.summary}</p>
       <p className="mt-2 text-[11px] text-primary">

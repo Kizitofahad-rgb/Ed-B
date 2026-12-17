@@ -16,6 +16,7 @@ import {
   communitiesById,
   createStandardCommitments,
   createStandardNextSteps,
+  displayPartnerName,
   opportunities as seedOpportunities,
   people,
   peopleById,
@@ -647,7 +648,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       ...s,
       stakeholderPartners: [newPartner, ...s.stakeholderPartners],
       notifications: notify(s, {
-        title: `New stakeholder charter: ${newPartner.shortName}`,
+        title: `New stakeholder charter: ${displayPartnerName(newPartner.id, newPartner.shortName)}`,
         body: "Standardized safeguards, consent rules & MoU readiness tracker provisioned.",
         tone: "verification",
       }),
@@ -689,8 +690,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         ),
         notifications: notify(s, {
           title: nextAuthorized
-            ? `${target?.shortName ?? "Partner"} branding authorized`
-            : `${target?.shortName ?? "Partner"} branding locked`,
+            ? `${displayPartnerName(target?.id, target?.shortName ?? "Partner")} branding authorized`
+            : `${displayPartnerName(target?.id, target?.shortName ?? "Partner")} branding locked`,
           body: nextAuthorized
             ? "Public co-branding enabled per written institutional authorization."
             : "Public branding locked — Safeguard #2 enforced.",
@@ -776,7 +777,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
               title: `${input.category} Support — ${input.hallOrCollege}`,
               category: input.category,
               need: input.referralSummary.trim(),
-              why: `Consented referral coordinated via ${partner?.shortName ?? "Partner Desk"} (${input.courseAndYear}). Direct bursar/vendor settlement preserves student dignity.`,
+              why: `Consented referral coordinated via ${displayPartnerName(partner?.id, partner?.shortName ?? "Partner Desk")} (${input.courseAndYear}). Direct bursar/vendor settlement preserves student dignity.`,
               amountNeeded: input.amountNeeded ?? 300000,
               amountRaised: 0,
               deadlineDays: 14,
@@ -798,7 +799,9 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
               aliasLabel,
               updates: [],
               referringPartnerId: input.partnerId,
-              referringPartnerName: partner?.shortName,
+              referringPartnerName: partner
+                ? displayPartnerName(partner.id, partner.shortName)
+                : undefined,
               consentRecord: {
                 informedOfPurpose: true,
                 nonGuaranteeAcknowledged: true,
@@ -877,8 +880,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     const newOpp: Opportunity = {
       id,
       title: input.title.trim(),
-      org: partner?.shortName ?? "Partner Stakeholder",
-      fundingPartner: partner?.name ?? "Partner Organization",
+      org: displayPartnerName(partner?.id, partner?.shortName ?? "Partner Stakeholder"),
+      fundingPartner: displayPartnerName(partner?.id, partner?.name ?? "Partner Organization"),
       partnerId: input.partnerId,
       kind: input.kind,
       location: input.location.trim(),
@@ -886,7 +889,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       closesInDays: input.closesInDays,
       deadlineDate,
       summary: input.summary.trim(),
-      matchReason: `Published transparently via ${partner?.shortName ?? "Partner"} fair-access desk.`,
+      matchReason: `Published transparently via ${displayPartnerName(partner?.id, partner?.shortName ?? "Partner")} fair-access desk.`,
       communities: ["cocis", "cedat", "chuss"],
       eligibilityCriteria: input.eligibilityCriteria,
       applicationSteps: input.applicationSteps,

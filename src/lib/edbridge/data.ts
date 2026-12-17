@@ -20,6 +20,47 @@ import type {
 
 export const CURRENT_USER_ID = "p-kizito";
 
+export const PARTNER_BRANDING_AUTHORIZED: Record<string, boolean> = {
+  "org-mumsa": false,
+  "org-mak-alumni": false,
+  "org-laptop-fund": false,
+  "org-cedat-guild": false,
+  "org-tech-network": false,
+  "org-career-alliance": false,
+};
+
+const GENERIC_PARTNER_LABELS: Record<string, string> = {
+  "org-mumsa": "Campus Association (demo)",
+  "org-mak-alumni": "Alumni Network (demo)",
+  "org-laptop-fund": "Community Fund (demo)",
+  "org-cedat-guild": "Student Guild (demo)",
+  "org-tech-network": "Student Tech Network (demo)",
+  "org-career-alliance": "Career Alliance (demo)",
+};
+
+export function displayPartnerName(id: string | undefined, realName: string): string {
+  const normalizedId = id === "mak-alumni" ? "org-mak-alumni" : id;
+  if (normalizedId && PARTNER_BRANDING_AUTHORIZED[normalizedId] === true) {
+    return realName;
+  }
+  if (normalizedId && GENERIC_PARTNER_LABELS[normalizedId]) {
+    return GENERIC_PARTNER_LABELS[normalizedId];
+  }
+  return "Partner Organisation (demo)";
+}
+
+export function displayMatchingSponsor(request: SupportRequest): string | undefined {
+  if (!request.matchingSponsor) return undefined;
+  if (!request.matchingSponsorPartnerId) return request.matchingSponsor;
+  if (PARTNER_BRANDING_AUTHORIZED[request.matchingSponsorPartnerId] === true) {
+    return request.matchingSponsor;
+  }
+  const partnerLabel = displayPartnerName(request.matchingSponsorPartnerId, "");
+  return request.matchingSponsorOffer
+    ? `${partnerLabel} ${request.matchingSponsorOffer}`
+    : partnerLabel;
+}
+
 export const DISCLOSURE_META: Record<
   DisclosureLevel,
   { label: string; subtitle: string; badge: string }
@@ -394,6 +435,8 @@ export const supportRequests: SupportRequest[] = [
     disbursementMode: "direct-bursar",
     aliasLabel: "Verified CoCIS Year 2 Student · #EB-402",
     matchingSponsor: "Mak Alumni matches 1:1 up to UGX 100,000",
+    matchingSponsorPartnerId: "org-mak-alumni",
+    matchingSponsorOffer: "matches 1:1 up to UGX 100,000",
     updates: [
       {
         id: "u-1",
@@ -427,6 +470,8 @@ export const supportRequests: SupportRequest[] = [
     disbursementMode: "direct-vendor",
     aliasLabel: "Joel T. (CoCIS Year 1)",
     matchingSponsor: "Eastern Uganda Laptop Fund contributes hardware match",
+    matchingSponsorPartnerId: "org-laptop-fund",
+    matchingSponsorOffer: "contributes hardware match",
     updates: [
       {
         id: "u-2",
@@ -535,7 +580,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Training & paying 2 Year-1 CoCIS peers on weekend setups.",
     productsOrServices: ["SSD & RAM Upgrade", "OS Recovery", "Keyboard Swap"],
-    whatsappContact: "+256 700 000 101",
+    whatsappContact: "demo",
     imageUrl: "/assets/edbridge/biz_tech_repair.jpg",
     summary:
       "Fast campus laptop repairs & upgrades — keeping classmates exam-ready while employing Year-1 peers.",
@@ -566,7 +611,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Hires 2 student runners for evening hall deliveries.",
     productsOrServices: ["Fresh Wraps", "Passion Juice", "Study Snack Box"],
-    whatsappContact: "+256 700 000 102",
+    whatsappContact: "demo",
     imageUrl: "/assets/edbridge/biz_fresh_bites.jpg",
     summary:
       "Fresh campus wraps, juices & study boxes funding hostel rent and paying 2 peer delivery runners.",
@@ -596,7 +641,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Seeking 1 peer graphic designer for evening shifts.",
     productsOrServices: ["Thesis Binding", "Event Posters", "Coursework Print"],
-    whatsappContact: "+256 700 000 103",
+    whatsappContact: "demo",
     imageUrl: "/assets/edbridge/biz_print_studio.jpg",
     summary:
       "Student-run design, printing & thesis binding saving town queues while hiring peer designers.",
@@ -629,7 +674,7 @@ export const opportunities: Opportunity[] = [
     boostedCount: 14,
     hiringStudents: false,
     productsOrServices: ["Lab Coats", "Grad Sashes", "Express Mending"],
-    whatsappContact: "+256 700 000 104",
+    whatsappContact: "demo",
     imageUrl: "/assets/edbridge/biz_tailoring_studio.jpg",
     summary:
       "Custom science lab coats, embroidered sashes & fast garment repairs crafted by a student designer.",
@@ -692,6 +737,7 @@ export const opportunities: Opportunity[] = [
     title: "East Africa Civic Tech Hackathon",
     org: "Regional Student Tech Network",
     fundingPartner: "Regional Student Tech Network",
+    partnerId: "org-tech-network",
     kind: "Hackathon",
     location: "Kampala · 48 hours",
     compensation: "UGX 1.5M Prize + Stipend",
@@ -730,7 +776,7 @@ export const opportunities: Opportunity[] = [
     title: "Scholarship Essay & CV Readiness Workshop",
     org: "Campus Career Alliance",
     fundingPartner: "Mak Alumni Career Mentors",
-    partnerId: "org-mumsa",
+    partnerId: "org-career-alliance",
     kind: "Training",
     location: "CoCIS Auditorium",
     compensation: "Free 1-on-1 Review",
@@ -896,7 +942,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     planTier: "Pilot Charter Framework",
     status: "proposed-framework",
     authorization: {
-      nameAndLogoAuthorized: false,
+      nameAndLogoAuthorized: PARTNER_BRANDING_AUTHORIZED["org-mumsa"],
       databaseAccessProhibited: true,
       zeroFinancialLiability: true,
       independentGovernancePreserved: true,
@@ -942,7 +988,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     planTier: "Ed-Bridge Enterprise",
     status: "mou-signed",
     authorization: {
-      nameAndLogoAuthorized: true,
+      nameAndLogoAuthorized: PARTNER_BRANDING_AUTHORIZED["org-mak-alumni"],
       databaseAccessProhibited: true,
       zeroFinancialLiability: true,
       independentGovernancePreserved: true,
@@ -977,7 +1023,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     planTier: "Ed-Bridge Pro",
     status: "pilot-active",
     authorization: {
-      nameAndLogoAuthorized: true,
+      nameAndLogoAuthorized: PARTNER_BRANDING_AUTHORIZED["org-laptop-fund"],
       databaseAccessProhibited: true,
       zeroFinancialLiability: true,
       independentGovernancePreserved: true,
@@ -1012,7 +1058,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     planTier: "Campus Partner",
     status: "pilot-active",
     authorization: {
-      nameAndLogoAuthorized: true,
+      nameAndLogoAuthorized: PARTNER_BRANDING_AUTHORIZED["org-cedat-guild"],
       databaseAccessProhibited: true,
       zeroFinancialLiability: true,
       independentGovernancePreserved: true,

@@ -3,7 +3,12 @@ import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import { RequestCard, StatTile } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import { useEdBridge } from "@/lib/edbridge/store";
-import { communitiesById, communityActivity, peopleById } from "@/lib/edbridge/data";
+import {
+  communitiesById,
+  communityActivity,
+  displayPartnerName,
+  peopleById,
+} from "@/lib/edbridge/data";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/community/$id")({
@@ -52,12 +57,17 @@ function CommunityDetail() {
   );
   const activity = communityActivity.filter((a) => a.community === community.id);
 
+  const communityTitle =
+    community.kind === "organization"
+      ? displayPartnerName(community.id, community.short)
+      : community.short;
+
   return (
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <PageHeader
           eyebrow={community.kind.replace("-", " ")}
-          title={community.short}
+          title={communityTitle}
           subtitle={community.tagline}
         />
 
@@ -66,7 +76,7 @@ function CommunityDetail() {
             disabled={joined}
             onClick={() => {
               joinCommunity(community.id);
-              toast.success(`You joined ${community.short}`);
+              toast.success(`You joined ${communityTitle}`);
             }}
           >
             {joined ? "You are a member" : "Join this community"}
@@ -84,7 +94,7 @@ function CommunityDetail() {
         </div>
 
         <p className="mb-8 rounded-2xl border border-border/70 bg-card p-5 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-          {community.short} has supported {community.studentsHelped} students this semester.
+          {communityTitle} has supported {community.studentsHelped} students this semester.
         </p>
 
         {communityRequests.length > 0 && (
