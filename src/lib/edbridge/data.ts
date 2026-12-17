@@ -535,6 +535,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Training & paying 2 Year-1 CoCIS peers on weekend setups.",
     productsOrServices: ["SSD & RAM Upgrade", "OS Recovery", "Keyboard Swap"],
+    whatsappContact: "+256 700 000 101",
     imageUrl: "/assets/edbridge/biz_tech_repair.jpg",
     summary:
       "Fast campus laptop repairs & upgrades — keeping classmates exam-ready while employing Year-1 peers.",
@@ -565,6 +566,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Hires 2 student runners for evening hall deliveries.",
     productsOrServices: ["Fresh Wraps", "Passion Juice", "Study Snack Box"],
+    whatsappContact: "+256 700 000 102",
     imageUrl: "/assets/edbridge/biz_fresh_bites.jpg",
     summary:
       "Fresh campus wraps, juices & study boxes funding hostel rent and paying 2 peer delivery runners.",
@@ -594,6 +596,7 @@ export const opportunities: Opportunity[] = [
     hiringStudents: true,
     hiringNote: "Seeking 1 peer graphic designer for evening shifts.",
     productsOrServices: ["Thesis Binding", "Event Posters", "Coursework Print"],
+    whatsappContact: "+256 700 000 103",
     imageUrl: "/assets/edbridge/biz_print_studio.jpg",
     summary:
       "Student-run design, printing & thesis binding saving town queues while hiring peer designers.",
@@ -626,6 +629,7 @@ export const opportunities: Opportunity[] = [
     boostedCount: 14,
     hiringStudents: false,
     productsOrServices: ["Lab Coats", "Grad Sashes", "Express Mending"],
+    whatsappContact: "+256 700 000 104",
     imageUrl: "/assets/edbridge/biz_tailoring_studio.jpg",
     summary:
       "Custom science lab coats, embroidered sashes & fast garment repairs crafted by a student designer.",
