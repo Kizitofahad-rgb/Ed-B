@@ -4,18 +4,26 @@ import type {
   Community,
   DisbursementMode,
   DisclosureLevel,
+  FundingStatus,
+  GiftChannel,
+  GiftLedgerEntry,
   ImpactEvent,
   JointFundRecord,
+  LedgerEntry,
   Opportunity,
   Organization,
   PartnerCommitment,
   PartnerNextStep,
+  PayoutLedgerEntry,
+  PayoutRecipient,
   Person,
   ProofOfImpactRecord,
   Recommendation,
   StakeholderPartner,
   StudentReferral,
   SupportRequest,
+  SurplusLedgerEntry,
+  SurplusPolicy,
 } from "./types";
 
 export const CURRENT_USER_ID = "p-kizito";
@@ -97,18 +105,172 @@ export const AUDIENCE_META: Record<AudienceScope, { label: string; description: 
   },
 };
 
+export const SURPLUS_POLICY: SurplusPolicy = "platform";
+
+export const GIFT_CHANNELS: GiftChannel[] = ["MTN MoMo", "Airtel Money", "Bank", "Card"];
+
+export const SURPLUS_POLICY_TEXT: Record<SurplusPolicy, string> = {
+  platform: "stays with Ed-Bridge to cover running costs",
+  next_semester: "rolls over toward the student's next semester need",
+  pool: "goes into a shared circle support pool",
+};
+
+export const PAYOUT_RECIPIENT_LABEL: Record<PayoutRecipient, string> = {
+  student: "the student",
+  institution: "the institution",
+  vendor: "the vendor",
+};
+
+export const PAYOUT_RECIPIENT_TITLE: Record<PayoutRecipient, string> = {
+  student: "Student",
+  institution: "Institution",
+  vendor: "Vendor",
+};
+
+export const FUNDING_STATUS_LABEL: Record<FundingStatus, string> = {
+  open: "Open",
+  goal_reached: "Goal reached",
+  settled: "Settled",
+};
+
+export function recipientAgreementNote(recipient: PayoutRecipient): string | null {
+  return recipient === "institution" || recipient === "vendor"
+    ? "Planned: subject to agreement with the institution"
+    : null;
+}
+
+export function computeSurplus(raisedUGX: number, goalUGX: number): number {
+  return Math.max(0, raisedUGX - goalUGX);
+}
+
+export function computePayout(raisedUGX: number, goalUGX: number): number {
+  if (goalUGX <= 0) return 0;
+  return Math.min(raisedUGX, goalUGX);
+}
+
+export function formatSurplusDisclosure(
+  goalUGX: number,
+  payoutRecipient: PayoutRecipient,
+  policy: SurplusPolicy = SURPLUS_POLICY,
+): string {
+  return `Up to UGX ${goalUGX.toLocaleString("en-US")} goes to ${PAYOUT_RECIPIENT_LABEL[payoutRecipient]} for this need. If more than the goal is raised, the extra ${SURPLUS_POLICY_TEXT[policy]}.`;
+}
+
+export function disbursementToRecipient(mode: DisbursementMode): PayoutRecipient {
+  if (mode === "direct-bursar") return "institution";
+  if (mode === "direct-vendor") return "vendor";
+  return "student";
+}
+
+export function requestRefPrefix(request: Pick<SupportRequest, "id" | "aliasLabel">): string {
+  const match = request.aliasLabel.match(/#?(EB-\d+)/i);
+  if (match?.[1]) return match[1].toUpperCase();
+  const suffix = request.id.replace(/[^a-z0-9]/gi, "").slice(-3).toUpperCase() || "000";
+  return `EB-${suffix}`;
+}
+
+export function nextGiftReference(request: SupportRequest): string {
+  const giftCount = request.ledger.filter((e) => e.kind === "gift").length;
+  return `${requestRefPrefix(request)}-${String(giftCount + 1).padStart(4, "0")}`;
+}
+
+export function summarizeLedger(request: SupportRequest) {
+  const gifts = request.ledger.filter((e): e is GiftLedgerEntry => e.kind === "gift");
+  const goalUGX = request.goalUGX ?? request.amountNeeded ?? 0;
+  const raisedUGX = request.raisedUGX ?? request.amountRaised ?? 0;
+  const payoutUGX = computePayout(raisedUGX, goalUGX);
+  const surplusUGX = computeSurplus(raisedUGX, goalUGX);
+  const prefix = requestRefPrefix(request);
+
+  const existingPayout = request.ledger.find(
+    (e): e is PayoutLedgerEntry => e.kind === "payout",
+  );
+  const existingSurplus = request.ledger.find(
+    (e): e is SurplusLedgerEntry => e.kind === "surplus",
+  );
+
+  const payoutEntry: PayoutLedgerEntry = existingPayout
+    ? { ...existingPayout, amount: payoutUGX, recipient: request.payoutRecipient }
+    : {
+        id: `pay-${request.id}`,
+        kind: "payout",
+        recipient: request.payoutRecipient,
+        reference: `${prefix}-PAYOUT`,
+        amount: payoutUGX,
+        time: request.fundingStatus === "settled" ? request.createdAt : "Planned (simulated)",
+        simulated: true,
+      };
+
+  const surplusEntry: SurplusLedgerEntry = existingSurplus
+    ? { ...existingSurplus, amount: surplusUGX, policy: SURPLUS_POLICY }
+    : {
+        id: `sur-${request.id}`,
+        kind: "surplus",
+        policy: SURPLUS_POLICY,
+        reference: `${prefix}-SURPLUS`,
+        amount: surplusUGX,
+        time: surplusUGX > 0 ? "Calculated" : "None",
+      };
+
+  return {
+    gifts,
+    payoutEntry,
+    surplusEntry,
+    goalUGX,
+    raisedUGX,
+    payoutUGX,
+    surplusUGX,
+  };
+}
+
+export function aggregateLedgerTotals(requests: SupportRequest[]) {
+  const channelTotals = Object.fromEntries(
+    GIFT_CHANNELS.map((channel) => [channel, { channel, count: 0, totalUGX: 0 }]),
+  ) as Record<GiftChannel, { channel: GiftChannel; count: number; totalUGX: number }>;
+
+  const byRequest = requests.map((req) => {
+    const summary = summarizeLedger(req);
+    for (const gift of summary.gifts) {
+      const bucket = channelTotals[gift.channel];
+      if (bucket) {
+        bucket.count += 1;
+        bucket.totalUGX += gift.amount;
+      }
+    }
+    return {
+      id: req.id,
+      title: req.title,
+      aliasLabel: req.aliasLabel,
+      payoutRecipient: req.payoutRecipient,
+      fundingStatus: req.fundingStatus,
+      goalUGX: summary.goalUGX,
+      raisedUGX: summary.raisedUGX,
+      payoutUGX: summary.payoutUGX,
+      surplusUGX: summary.surplusUGX,
+      giftCount: summary.gifts.length,
+    };
+  });
+
+  const byChannel = GIFT_CHANNELS.map((c) => channelTotals[c]);
+  const totalRaisedUGX = byRequest.reduce((sum, r) => sum + r.raisedUGX, 0);
+  const totalPayoutUGX = byRequest.reduce((sum, r) => sum + r.payoutUGX, 0);
+  const totalSurplusUGX = byRequest.reduce((sum, r) => sum + r.surplusUGX, 0);
+
+  return { byChannel, byRequest, totalRaisedUGX, totalPayoutUGX, totalSurplusUGX };
+}
+
 export const DISBURSEMENT_META: Record<DisbursementMode, { label: string; badge: string }> = {
   "direct-bursar": {
-    label: "Direct to University Bursar",
-    badge: "Direct Bursar Settlement",
+    label: "Institution (planned: subject to agreement)",
+    badge: "Institution (planned)",
   },
   "direct-vendor": {
-    label: "Direct to Hostel / Vendor",
-    badge: "Direct Vendor Payment",
+    label: "Vendor (planned: subject to agreement)",
+    badge: "Vendor (planned)",
   },
   "milestone-stipend": {
-    label: "Sustenance / Meal Voucher",
-    badge: "Milestone Voucher",
+    label: "Student / Milestone Support",
+    badge: "Student Recipient",
   },
 };
 
@@ -420,10 +582,57 @@ export const supportRequests: SupportRequest[] = [
     personId: "p-amina",
     title: "UGX 350,000 exam permit tuition clearance",
     category: "Tuition",
-    need: "Direct bursar settlement to clear Semester 2 balance before exam permit deadline.",
-    why: "Academic standing is 4.2 GPA. A temporary family cash-flow gap left a balance; clearing the invoice directly with the university bursar unlocks end-of-semester exams.",
+    need: "Tuition balance support ahead of Semester 2 exam permit deadline.",
+    why: "Academic standing is 4.2 GPA. A temporary family cash-flow gap left a balance; clearing the fee invoice unlocks end-of-semester exams.",
     amountNeeded: 350000,
     amountRaised: 210000,
+    goalUGX: 350000,
+    raisedUGX: 210000,
+    payoutRecipient: "institution",
+    fundingStatus: "open",
+    ledger: [
+      {
+        id: "g-402-1",
+        kind: "gift",
+        channel: "MTN MoMo",
+        reference: "EB-402-0001",
+        amount: 100000,
+        time: "2026-11-09 14:20",
+      },
+      {
+        id: "g-402-2",
+        kind: "gift",
+        channel: "Airtel Money",
+        reference: "EB-402-0002",
+        amount: 60000,
+        time: "2026-11-10 09:45",
+      },
+      {
+        id: "g-402-3",
+        kind: "gift",
+        channel: "Bank",
+        reference: "EB-402-0003",
+        amount: 50000,
+        time: "2026-11-11 16:10",
+      },
+      {
+        id: "p-402-1",
+        kind: "payout",
+        recipient: "institution",
+        reference: "EB-402-PAYOUT",
+        amount: 210000,
+        time: "Planned (simulated)",
+        simulated: true,
+      },
+      {
+        id: "s-402-1",
+        kind: "surplus",
+        policy: "platform",
+        reference: "EB-402-SURPLUS",
+        amount: 0,
+        time: "None",
+      },
+    ],
     deadlineDays: 9,
     supporters: 6,
     supportTypes: ["financial", "opportunity", "mentorship"],
@@ -444,7 +653,7 @@ export const supportRequests: SupportRequest[] = [
         date: "2 days ago",
         milestoneTag: "50% Milestone",
         message:
-          "Thank you so much to the 6 alumni who stepped in quietly! Over half the bursar invoice is cleared. I also applied for the part-time data role listed here.",
+          "Thank you so much to the 6 alumni who stepped in quietly! Over half the fee goal is covered. I also applied for the part-time data role listed here.",
         isGratitude: true,
       },
     ],
@@ -459,6 +668,45 @@ export const supportRequests: SupportRequest[] = [
     resourceNeeded: "Refurbished laptop (loan or grant)",
     amountNeeded: 900000,
     amountRaised: 300000,
+    goalUGX: 900000,
+    raisedUGX: 300000,
+    payoutRecipient: "vendor",
+    fundingStatus: "open",
+    ledger: [
+      {
+        id: "g-joe-1",
+        kind: "gift",
+        channel: "Bank",
+        reference: "EB-JOE-0001",
+        amount: 200000,
+        time: "2026-11-04 11:05",
+      },
+      {
+        id: "g-joe-2",
+        kind: "gift",
+        channel: "Card",
+        reference: "EB-JOE-0002",
+        amount: 100000,
+        time: "2026-11-06 18:30",
+      },
+      {
+        id: "p-joe-1",
+        kind: "payout",
+        recipient: "vendor",
+        reference: "EB-JOE-PAYOUT",
+        amount: 300000,
+        time: "Planned (simulated)",
+        simulated: true,
+      },
+      {
+        id: "s-joe-1",
+        kind: "surplus",
+        policy: "platform",
+        reference: "EB-JOE-SURPLUS",
+        amount: 0,
+        time: "None",
+      },
+    ],
     deadlineDays: 21,
     supporters: 4,
     supportTypes: ["resource", "financial", "mentorship", "amplification"],
@@ -488,10 +736,49 @@ export const supportRequests: SupportRequest[] = [
     personId: "p-esther",
     title: "One month hostel & campus sustenance voucher",
     category: "Accommodation",
-    need: "UGX 280,000 direct hostel payment + meal voucher while district bursary processes.",
-    why: "Bursary disbursement shifted by 4 weeks. Direct hostel settlement prevents a 3-hour daily commute during coursework weeks.",
+    need: "UGX 280,000 hostel & meal support while district support processes.",
+    why: "Disbursement shifted by 4 weeks. Hostel support prevents a 3-hour daily commute during coursework weeks.",
     amountNeeded: 280000,
     amountRaised: 145000,
+    goalUGX: 280000,
+    raisedUGX: 145000,
+    payoutRecipient: "vendor",
+    fundingStatus: "open",
+    ledger: [
+      {
+        id: "g-189-1",
+        kind: "gift",
+        channel: "MTN MoMo",
+        reference: "EB-189-0001",
+        amount: 95000,
+        time: "2026-11-11 10:15",
+      },
+      {
+        id: "g-189-2",
+        kind: "gift",
+        channel: "Airtel Money",
+        reference: "EB-189-0002",
+        amount: 50000,
+        time: "2026-11-12 15:40",
+      },
+      {
+        id: "p-189-1",
+        kind: "payout",
+        recipient: "vendor",
+        reference: "EB-189-PAYOUT",
+        amount: 145000,
+        time: "Planned (simulated)",
+        simulated: true,
+      },
+      {
+        id: "s-189-1",
+        kind: "surplus",
+        policy: "platform",
+        reference: "EB-189-SURPLUS",
+        amount: 0,
+        time: "None",
+      },
+    ],
     deadlineDays: 6,
     supporters: 5,
     supportTypes: ["financial", "referral", "amplification"],
@@ -509,8 +796,77 @@ export const supportRequests: SupportRequest[] = [
         date: "3 days ago",
         milestoneTag: "50% Funded",
         message:
-          "Half of the hostel invoice is settled directly with the custodian. Thank you for protecting my privacy while helping me stay near campus.",
+          "Half of the hostel goal is covered. Thank you for protecting my privacy while helping me stay near campus.",
         isGratitude: true,
+      },
+    ],
+  },
+  {
+    id: "r-books-goal-reached",
+    personId: "p-hassan",
+    title: "Data structures textbooks & lab manual printing",
+    category: "Academic Resources",
+    need: "UGX 120,000 for required Year 3 algorithms textbooks and lab manuals.",
+    why: "Shared department copies are booked out before continuous assessments; owning a core set keeps study group sessions on track.",
+    amountNeeded: 120000,
+    amountRaised: 140000,
+    goalUGX: 120000,
+    raisedUGX: 140000,
+    payoutRecipient: "student",
+    fundingStatus: "goal_reached",
+    ledger: [
+      {
+        id: "g-305-1",
+        kind: "gift",
+        channel: "MTN MoMo",
+        reference: "EB-305-0001",
+        amount: 70000,
+        time: "2026-11-09 08:50",
+      },
+      {
+        id: "g-305-2",
+        kind: "gift",
+        channel: "Card",
+        reference: "EB-305-0002",
+        amount: 70000,
+        time: "2026-11-10 19:20",
+      },
+      {
+        id: "p-305-1",
+        kind: "payout",
+        recipient: "student",
+        reference: "EB-305-PAYOUT",
+        amount: 120000,
+        time: "Planned (simulated)",
+        simulated: true,
+      },
+      {
+        id: "s-305-1",
+        kind: "surplus",
+        policy: "platform",
+        reference: "EB-305-SURPLUS",
+        amount: 20000,
+        time: "Calculated",
+      },
+    ],
+    deadlineDays: 4,
+    supporters: 2,
+    supportTypes: ["financial", "resource"],
+    status: "verified",
+    checks: { identity: true, studentStatus: true, documents: true, humanReview: true },
+    createdAt: "2026-11-07",
+    disclosureLevel: "shielded-alias",
+    audienceScope: "my-communities",
+    disbursementMode: "milestone-stipend",
+    aliasLabel: "Verified CoCIS Year 3 Student · #EB-305",
+    updates: [
+      {
+        id: "u-4",
+        authorLabel: "Ed-Bridge Milestone",
+        date: "1 day ago",
+        milestoneTag: "Goal reached",
+        message:
+          "Goal reached. Any further gifts are handled under the surplus policy: stays with Ed-Bridge to cover running costs.",
       },
     ],
   },
@@ -521,6 +877,11 @@ export const supportRequests: SupportRequest[] = [
     category: "Mentorship",
     need: "2-hour review of research methodology & field contacts in Eastern Uganda.",
     why: "Researching smallholder maize value chains; looking for an alumnus in agribusiness or NGO research for guidance — no funding needed.",
+    goalUGX: 0,
+    raisedUGX: 0,
+    payoutRecipient: "student",
+    fundingStatus: "open",
+    ledger: [],
     deadlineDays: 30,
     supporters: 2,
     supportTypes: ["mentorship", "opportunity", "referral"],
@@ -540,6 +901,11 @@ export const supportRequests: SupportRequest[] = [
     category: "Career / Internship",
     need: "Recess-term electrical engineering internship or referral near Kampala.",
     why: "Compulsory industrial training starts next month. Seeking a referral from CEDAT alumni working in energy or telecoms.",
+    goalUGX: 0,
+    raisedUGX: 0,
+    payoutRecipient: "student",
+    fundingStatus: "open",
+    ledger: [],
     deadlineDays: 18,
     supporters: 1,
     supportTypes: ["opportunity", "referral", "mentorship"],
@@ -685,11 +1051,11 @@ export const opportunities: Opportunity[] = [
       "Tap Support / Order for sizing or bulk quotes",
       "Boost so Year-1 students discover her studio",
     ],
-    fairAccessNotice: "Verified student business — 100% of orders go straight to the founder.",
+    fairAccessNotice: "Verified student business — contact the founder directly to arrange orders.",
   },
   {
     id: "o-3",
-    title: "Equitable Tuition & Exam-Permit Bursary Pool",
+    title: "Equitable Tuition & Exam-Permit Tuition Pool",
     org: "Makerere Alumni Network",
     fundingPartner: "Mak Alumni & Welfare Circles",
     partnerId: "org-mak-alumni",
@@ -700,16 +1066,16 @@ export const opportunities: Opportunity[] = [
     deadlineDate: "2026-12-13",
     imageUrl: "/assets/edbridge/story_campus_circle.jpg",
     summary:
-      "Partial tuition bursaries settled directly with the Makerere Bursar for continuing students.",
+      "Partial tuition scholarships planned for continuing students (planned: subject to agreement with the institution).",
     matchReason: "Matched via CoCIS & verified alumni circles.",
     communities: ["cocis", "cedat", "chuss"],
     eligibilityCriteria: [
       "Valid Makerere ID & current registration",
-      "Official bursar fee invoice",
+      "Official fee invoice",
     ],
     applicationSteps: [
       "Pick Shielded Alias or Circle Trusted",
-      "Attach invoice for direct bursar payout",
+      "Attach fee invoice for verification",
     ],
     fairAccessNotice: STANDARD_NON_GUARANTEE_NOTICE,
   },
@@ -803,7 +1169,7 @@ export const organizations: Organization[] = [
     mentorshipSessions: 132,
     opportunitiesCreated: 47,
     blurb:
-      "Coordinates alumni tuition matching pools, mentorship cohorts, and direct bursar disbursements.",
+      "Coordinates alumni tuition matching pools and mentorship cohorts.",
     planTier: "Ed-Bridge Enterprise",
   },
   {
@@ -855,7 +1221,7 @@ export const STAKEHOLDER_SAFEGUARDS = [
     id: "sg-joint-funds",
     title: "Governed Joint Funds & Verifiable Records",
     detail:
-      "Any jointly held or distributed resources follow written procedures, dual focal sign-off, and direct bursar/vendor settlement receipts.",
+      "Any jointly held or distributed resources follow written procedures, dual focal sign-off, and verifiable payout records.",
   },
   {
     id: "sg-consent",
@@ -899,7 +1265,7 @@ export function createStandardCommitments(): PartnerCommitment[] {
     {
       area: "Fair access",
       mutualCommitment: "Consistent, non-discriminatory eligibility and referral processes.",
-      platformControl: "Auditable verification checklist & mandatory non-guarantee notice.",
+      platformControl: "Reviewable verification checklist & mandatory non-guarantee notice.",
     },
     {
       area: "Institutional respect",
@@ -984,7 +1350,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     shortName: "Mak Alumni",
     kind: "Alumni Association",
     blurb:
-      "Coordinates alumni tuition matching pools, mentorship cohorts, and direct bursar disbursements across Makerere colleges.",
+      "Coordinates alumni tuition matching pools and mentorship cohorts across Makerere colleges.",
     planTier: "Ed-Bridge Enterprise",
     status: "mou-signed",
     authorization: {
@@ -997,7 +1363,7 @@ export const seedStakeholderPartners: StakeholderPartner[] = [
     focalPersons: {
       partnerFocal: "Brian O. — Alumni Chapters Coordinator",
       partnerRole: "Matching Pool & Alumni Outreach Lead",
-      edBridgeFocal: "Ed-Bridge Bursar & Partner Desk",
+      edBridgeFocal: "Ed-Bridge Partner Desk",
       lastJointMeeting: "2026-10-18 · MoU Active",
     },
     hallsAndColleges: ["CoCIS", "CEDAT", "COBAMS", "CHUSS"],
@@ -1097,7 +1463,7 @@ export const seedReferrals: StudentReferral[] = [
     consentConfirmed: true,
     nonGuaranteeAcknowledged: true,
     consentScopeNote:
-      "Student explicitly consented to share enrollment confirmation & bursar invoice with verified alumni reviewers only.",
+      "Student explicitly consented to share enrollment confirmation & fee invoice with verified alumni reviewers only.",
     referralSummary:
       "Consistent 4.2 GPA standing; temporary family cash-flow gap ahead of Semester 2 exam permits.",
     membershipVerificationStatus: "routed-to-aid",
@@ -1118,7 +1484,7 @@ export const seedReferrals: StudentReferral[] = [
     consentScopeNote:
       "Voluntary referral consent signed; student requested Shielded Alias to protect privacy from peers.",
     referralSummary:
-      "Clinical rotation hostel fee gap while external bursary processes; eligible for direct vendor settlement.",
+      "Clinical rotation hostel fee gap while external support processes; planned vendor payout subject to agreement with the institution.",
     membershipVerificationStatus: "pending-partner-check",
     referredByFocal: "Hall Representative (Mitchell)",
     createdAt: "2026-11-18",
@@ -1148,12 +1514,12 @@ export const seedJointFundLedger: JointFundRecord[] = [
     id: "jfl-1",
     partnerId: "org-mak-alumni",
     referenceCode: "EB-MAK-2026-041",
-    title: "Makerere Bursar Direct Tuition Settlement",
+    title: "Tuition Support Pilot Record (Demo)",
     beneficiaryAlias: "Student #EB-402 (Shielded)",
-    settlementChannel: "Makerere University Bursar Account",
+    settlementChannel: "Institution (planned: subject to agreement with the institution)",
     amountVerified: 210000,
     partnerSignOff: "Brian O. (Alumni Focal)",
-    edBridgeSignOff: "Ed-Bridge Audit Officer",
+    edBridgeSignOff: "Ed-Bridge Verification Desk",
     date: "2026-11-10",
     verified: true,
   },
@@ -1161,12 +1527,12 @@ export const seedJointFundLedger: JointFundRecord[] = [
     id: "jfl-2",
     partnerId: "org-mumsa",
     referenceCode: "EB-MUM-2026-009",
-    title: "Joint Bursary & Hostel Clearance Pilot Record",
+    title: "Hostel Clearance Pilot Record (Demo)",
     beneficiaryAlias: "Student #EB-189 (Shielded)",
-    settlementChannel: "Hostel Custodian Direct Invoice",
+    settlementChannel: "Vendor (planned: subject to agreement with the institution)",
     amountVerified: 145000,
     partnerSignOff: "Pending Joint MoU Focal",
-    edBridgeSignOff: "Ed-Bridge Audit Officer",
+    edBridgeSignOff: "Ed-Bridge Verification Desk",
     date: "2026-11-11",
     verified: true,
   },
@@ -1210,8 +1576,8 @@ export const seedImpact: ImpactEvent[] = [
     id: "i-1",
     date: "2026-11-12",
     type: "financial",
-    label: "Contributed to shielded tuition clearance",
-    detail: "Student #EB-402 — Direct Makerere Bursar settlement",
+    label: "Contributed to shielded tuition goal",
+    detail: "Student #EB-402 — Tuition goal contribution (demo)",
     privacy: "recognized",
   },
   {
@@ -1252,7 +1618,7 @@ export const seedNotifications: AppNotification[] = [
   {
     id: "n-1",
     title: "50% Milestone & Thank-You Note",
-    body: "Student #EB-402 posted a gratitude update: over half of the bursar invoice is cleared!",
+    body: "Student #EB-402 posted a gratitude update: over half of the fee goal is covered!",
     at: "2h ago",
     read: false,
     tone: "impact",
@@ -1302,7 +1668,7 @@ export const communityActivity = [
     id: "ca-3",
     community: "busia-alumni",
     label: "Private tuition circle",
-    detail: "Busia SS Alumni quietly settled 2 exam-permit balances directly with the bursar",
+    detail: "Busia SS Alumni quietly supported 2 exam-permit tuition goals",
     when: "1 week ago",
   },
   {
@@ -1320,11 +1686,11 @@ export const seedProofItems: ProofOfImpactRecord[] = [
     studentId: "p-amina",
     studentName: "Student #EB-402 (Shielded)",
     type: "fee_receipt",
-    title: "Makerere Bursar — Exam permit clearance",
+    title: "Tuition goal — Exam permit proof (demo)",
     date: "2026-11-10",
-    fileLabel: "Mak_Bursar_Settlement_402.pdf",
+    fileLabel: "Fee_Invoice_402.pdf",
     amountVerified: 210000,
-    note: "Settled directly with Makerere Bursar's Office. Student identity kept shielded.",
+    note: "Planned: subject to agreement with the institution. Student identity kept shielded.",
     verified: true,
   },
   {
@@ -1354,17 +1720,17 @@ export const seedProofItems: ProofOfImpactRecord[] = [
     studentId: "p-esther",
     studentName: "Student #EB-189 (Shielded)",
     type: "fee_receipt",
-    title: "Hostel custodian direct settlement",
+    title: "Hostel invoice proof (demo)",
     date: "2026-11-11",
     fileLabel: "Hostel_Direct_Receipt_189.pdf",
     amountVerified: 145000,
-    note: "Direct hostel payment verified for 1 month accommodation.",
+    note: "Demo hostel support record for 1 month accommodation.",
     verified: true,
   },
 ];
 
 export const campaign = {
-  name: "CoCIS Laptop & Bursar Shield",
+  name: "CoCIS Laptop & Tuition Shield",
   goalStudents: 20,
   supportedStudents: 14,
   laptops: 11,

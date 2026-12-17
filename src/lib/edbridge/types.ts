@@ -67,6 +67,44 @@ export type RequestCategory =
 
 export type VerificationState = "pending" | "verified" | "needs-info" | "rejected";
 
+export type PayoutRecipient = "student" | "institution" | "vendor";
+
+export type FundingStatus = "open" | "goal_reached" | "settled";
+
+export type GiftChannel = "MTN MoMo" | "Airtel Money" | "Bank" | "Card";
+
+export type SurplusPolicy = "platform" | "next_semester" | "pool";
+
+export interface GiftLedgerEntry {
+  id: string;
+  kind: "gift";
+  channel: GiftChannel;
+  reference: string;
+  amount: number;
+  time: string;
+}
+
+export interface PayoutLedgerEntry {
+  id: string;
+  kind: "payout";
+  recipient: PayoutRecipient;
+  reference: string;
+  amount: number;
+  time: string;
+  simulated: true;
+}
+
+export interface SurplusLedgerEntry {
+  id: string;
+  kind: "surplus";
+  policy: SurplusPolicy;
+  reference: string;
+  amount: number;
+  time: string;
+}
+
+export type LedgerEntry = GiftLedgerEntry | PayoutLedgerEntry | SurplusLedgerEntry;
+
 export interface SupportRequest {
   id: string;
   personId: string;
@@ -76,6 +114,11 @@ export interface SupportRequest {
   why: string;
   amountNeeded?: number;
   amountRaised?: number;
+  goalUGX: number;
+  raisedUGX: number;
+  payoutRecipient: PayoutRecipient;
+  fundingStatus: FundingStatus;
+  ledger: LedgerEntry[];
   resourceNeeded?: string;
   deadlineDays: number;
   supporters: number;
