@@ -31,6 +31,7 @@ import {
   CURRENT_USER_ID,
   DISBURSEMENT_META,
   DISCLOSURE_META,
+  displayPartnerName,
   peopleById,
 } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
@@ -113,7 +114,9 @@ function StudentDashboardScreen() {
       audienceScope: audience,
       disbursementMode: disbursement,
       referringPartnerId: partnerObj?.id,
-      referringPartnerName: partnerObj?.shortName,
+      referringPartnerName: partnerObj
+        ? displayPartnerName(partnerObj.id, partnerObj.shortName)
+        : undefined,
       consentConfirmed,
     });
     setShowCreateDialog(false);
@@ -462,7 +465,7 @@ function StudentDashboardScreen() {
                 <option value="">Self-submitted (No association endorsement)</option>
                 {stakeholderPartners.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.shortName} — Consented Referral Channel
+                    {displayPartnerName(p.id, p.shortName)} — Consented Referral Channel
                   </option>
                 ))}
               </select>

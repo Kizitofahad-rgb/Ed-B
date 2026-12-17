@@ -27,7 +27,7 @@ import {
 } from "@/components/edbridge/StakeholderPortalPanels";
 import { EmptyStateCard, MetricStatCard, SectionHeader } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
-import { STAKEHOLDER_SAFEGUARDS } from "@/lib/edbridge/data";
+import { STAKEHOLDER_SAFEGUARDS, displayPartnerName } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { PartnerAgreementStatus } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -110,7 +110,7 @@ function OrganizationScreen() {
                   )}
                 >
                   <Building2 className="h-3.5 w-3.5 text-primary" />
-                  {p.shortName}
+                  {displayPartnerName(p.id, p.shortName)}
                 </button>
               );
             })}
@@ -136,7 +136,7 @@ function OrganizationScreen() {
           </div>
 
           <h1 className="font-display mt-2.5 text-xl font-extrabold text-foreground sm:text-2xl">
-            {partner.name}
+            {displayPartnerName(partner.id, partner.name)}
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{partner.blurb}</p>
 
@@ -230,8 +230,9 @@ function OrganizationScreen() {
                 Campus Reach Across Halls &amp; Colleges
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Mobilisation channels coordinated respectfully through {partner.shortName} without
-                interfering in existing leadership structures.
+                Mobilisation channels coordinated respectfully through{" "}
+                {displayPartnerName(partner.id, partner.shortName)} without interfering in existing
+                leadership structures.
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {partner.hallsAndColleges.map((place) => (
@@ -252,8 +253,9 @@ function OrganizationScreen() {
                     Optional Joint Matching / Welfare Pool
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Active only when separately agreed in writing — {partner.shortName} bears zero
-                    automatic cost for platform operations.
+                    Active only when separately agreed in writing —{" "}
+                    {displayPartnerName(partner.id, partner.shortName)} bears zero automatic cost
+                    for platform operations.
                   </p>
                 </div>
                 <input
@@ -300,7 +302,7 @@ function OrganizationScreen() {
               <EmptyStateCard
                 icon={UserCheck}
                 title="No referrals logged yet"
-                subtitle={`Designated focal persons at ${partner.shortName} can refer students here once voluntary informed consent is recorded.`}
+                subtitle={`Designated focal persons at ${displayPartnerName(partner.id, partner.shortName)} can refer students here once voluntary informed consent is recorded.`}
                 actionLabel="Submit First Consented Referral"
                 onAction={() => setShowReferralDialog(true)}
               />
@@ -478,7 +480,7 @@ function OrganizationScreen() {
                 <div className="mt-3 space-y-2.5 text-xs">
                   <div>
                     <label className="font-semibold text-foreground">
-                      {partner.shortName} Focal Person
+                      {displayPartnerName(partner.id, partner.shortName)} Focal Person
                     </label>
                     <input
                       type="text"
@@ -638,7 +640,9 @@ function OrganizationScreen() {
                   </div>
                   <h3 className="mt-2 text-base font-bold text-foreground">{opp.title}</h3>
                   <p className="text-xs text-muted-foreground">
-                    Funding / Host: {opp.fundingPartner ?? opp.org} · {opp.location}
+                    Funding / Host:{" "}
+                    {displayPartnerName(opp.partnerId ?? partner.id, opp.fundingPartner ?? opp.org)}{" "}
+                    · {opp.location}
                   </p>
                   <p className="mt-2 text-xs text-foreground/90">{opp.summary}</p>
                   <p className="mt-1.5 text-xs font-bold text-primary">{opp.compensation}</p>
@@ -708,7 +712,9 @@ function OrganizationScreen() {
                 )}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-foreground">{org.shortName}</p>
+                  <p className="truncate text-xs font-bold text-foreground">
+                    {displayPartnerName(org.id, org.shortName)}
+                  </p>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {org.metrics.studentsReached} reached · {org.metrics.bursariesMatched} matched
                   </p>

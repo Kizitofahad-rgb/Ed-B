@@ -14,6 +14,7 @@ import {
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { BrandMark } from "@/components/edbridge/BrandMark";
 import { Button } from "@/components/ui/button";
+import { displayPartnerName } from "@/lib/edbridge/data";
 import { cn } from "@/lib/utils";
 
 interface Chapter {
@@ -103,7 +104,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
             {[
               { x: 255, y: 72, label: "CoCIS" },
               { x: 315, y: 142, label: "Alumni" },
-              { x: 245, y: 212, label: "MUMSA" },
+              { x: 245, y: 212, label: displayPartnerName("org-mumsa", "MUMSA") },
             ].map((node, i) => {
               const lit = activeChapter >= 2;
               return (

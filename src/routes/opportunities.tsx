@@ -1,3 +1,4 @@
+﻿import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -37,10 +38,10 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/opportunities")({
-  head: () => ({
-    meta: [{ title: "Student Businesses, Bursaries & Capacity Dev — Ed-Bridge" }],
-  }),
-  component: OpportunitiesScreen,
+  head: () => ({ meta: [{ title: "Scholarships & Partners · Ed-Bridge" }] }),
+  beforeLoad: () => {
+    throw redirect({ to: "/scholarships" });
+  },
 });
 
 const kinds = [

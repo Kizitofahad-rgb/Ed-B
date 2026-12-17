@@ -39,6 +39,8 @@ import {
   AUDIENCE_META,
   DISBURSEMENT_META,
   REQUEST_ID_ALIAS,
+  displayMatchingSponsor,
+  displayPartnerName,
   peopleById,
   ugx,
 } from "@/lib/edbridge/data";
@@ -189,7 +191,8 @@ function SupportDetailScreen() {
             <DisbursementPill mode={request.disbursementMode} />
             {request.referringPartnerName ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-[#D1FAE5]/70 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#6EE7B7]">
-                Consented Referral: {request.referringPartnerName}
+                Consented Referral:{" "}
+                {displayPartnerName(request.referringPartnerId, request.referringPartnerName)}
               </span>
             ) : null}
           </div>
@@ -213,9 +216,9 @@ function SupportDetailScreen() {
           <p className="mt-1.5 text-sm text-foreground">{request.need}</p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{request.why}</p>
 
-          {request.matchingSponsor ? (
+          {displayMatchingSponsor(request) ? (
             <div className="mt-3">
-              <MatchingSponsorStrip text={request.matchingSponsor} />
+              <MatchingSponsorStrip text={displayMatchingSponsor(request)!} />
             </div>
           ) : null}
 

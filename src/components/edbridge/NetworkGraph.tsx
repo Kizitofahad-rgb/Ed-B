@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { displayPartnerName } from "@/lib/edbridge/data";
 import { cn } from "@/lib/utils";
 
 interface GraphNodeSpec {
@@ -65,7 +66,7 @@ const NODES: GraphNodeSpec[] = [
   },
   {
     id: "mak",
-    label: "Mak Alumni",
+    label: displayPartnerName("org-mak-alumni", "Mak Alumni"),
     roleHint: "Matching Pool",
     relation: "1:1 tuition match up to UGX 100k",
     xFraction: 0.5,

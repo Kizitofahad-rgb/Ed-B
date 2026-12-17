@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BusinessesRouteImport } from './routes/businesses'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ExploreCommunitiesRouteImport } from './routes/explore-communities'
@@ -21,6 +22,7 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as OrganizationRouteImport } from './routes/organization'
+import { Route as ScholarshipsRouteImport } from './routes/scholarships'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SupporterRouteImport } from './routes/supporter'
 import { Route as CommunityIdRouteImport } from './routes/community.$id'
@@ -41,6 +43,9 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessesRoute = BusinessesRouteImport.update({
+  id: '/businesses',
+  path: '/businesses',
 const DesignRoute = DesignRouteImport.update({
   id: '/design',
   path: '/design',
@@ -86,6 +91,11 @@ const OrganizationRoute = OrganizationRouteImport.update({
   path: '/organization',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScholarshipsRoute = ScholarshipsRouteImport.update({
+  id: '/scholarships',
+  path: '/scholarships',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentRoute = StudentRouteImport.update({
   id: '/student',
   path: '/student',
@@ -111,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/businesses': typeof BusinessesRoute
   '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
@@ -120,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/opportunities': typeof OpportunitiesRoute
   '/organization': typeof OrganizationRoute
+  '/scholarships': typeof ScholarshipsRoute
   '/student': typeof StudentRoute
   '/supporter': typeof SupporterRoute
   '/community/$id': typeof CommunityIdRoute
@@ -129,6 +141,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/businesses': typeof BusinessesRoute
   '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
@@ -138,6 +151,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/opportunities': typeof OpportunitiesRoute
   '/organization': typeof OrganizationRoute
+  '/scholarships': typeof ScholarshipsRoute
   '/student': typeof StudentRoute
   '/supporter': typeof SupporterRoute
   '/community/$id': typeof CommunityIdRoute
@@ -148,6 +162,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/businesses': typeof BusinessesRoute
   '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
@@ -157,6 +172,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/opportunities': typeof OpportunitiesRoute
   '/organization': typeof OrganizationRoute
+  '/scholarships': typeof ScholarshipsRoute
   '/student': typeof StudentRoute
   '/supporter': typeof SupporterRoute
   '/community/$id': typeof CommunityIdRoute
@@ -168,6 +184,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/businesses'
     | '/design'
     | '/discover'
     | '/explore-communities'
@@ -177,6 +194,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/opportunities'
     | '/organization'
+    | '/scholarships'
     | '/student'
     | '/supporter'
     | '/community/$id'
@@ -186,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/businesses'
     | '/design'
     | '/discover'
     | '/explore-communities'
@@ -195,6 +214,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/opportunities'
     | '/organization'
+    | '/scholarships'
     | '/student'
     | '/supporter'
     | '/community/$id'
@@ -204,6 +224,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/businesses'
     | '/design'
     | '/discover'
     | '/explore-communities'
@@ -213,6 +234,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/opportunities'
     | '/organization'
+    | '/scholarships'
     | '/student'
     | '/supporter'
     | '/community/$id'
@@ -223,6 +245,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
+  BusinessesRoute: typeof BusinessesRoute
   DesignRoute: typeof DesignRoute
   DiscoverRoute: typeof DiscoverRoute
   ExploreCommunitiesRoute: typeof ExploreCommunitiesRoute
@@ -232,6 +255,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   OpportunitiesRoute: typeof OpportunitiesRoute
   OrganizationRoute: typeof OrganizationRoute
+  ScholarshipsRoute: typeof ScholarshipsRoute
   StudentRoute: typeof StudentRoute
   SupporterRoute: typeof SupporterRoute
   CommunityIdRoute: typeof CommunityIdRoute
@@ -261,6 +285,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/businesses': {
+      id: '/businesses'
+      path: '/businesses'
+      fullPath: '/businesses'
+      preLoaderRoute: typeof BusinessesRouteImport
     '/design': {
       id: '/design'
       path: '/design'
@@ -324,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scholarships': {
+      id: '/scholarships'
+      path: '/scholarships'
+      fullPath: '/scholarships'
+      preLoaderRoute: typeof ScholarshipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student': {
       id: '/student'
       path: '/student'
@@ -359,6 +395,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
+  BusinessesRoute: BusinessesRoute,
   DesignRoute: DesignRoute,
   DiscoverRoute: DiscoverRoute,
   ExploreCommunitiesRoute: ExploreCommunitiesRoute,
@@ -368,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   OpportunitiesRoute: OpportunitiesRoute,
   OrganizationRoute: OrganizationRoute,
+  ScholarshipsRoute: ScholarshipsRoute,
   StudentRoute: StudentRoute,
   SupporterRoute: SupporterRoute,
   CommunityIdRoute: CommunityIdRoute,

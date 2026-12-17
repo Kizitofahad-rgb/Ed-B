@@ -169,8 +169,8 @@ export function HeroVisual() {
           className="h-8 w-8 rounded-full object-cover ring-2 ring-[#02A95C]/40"
         />
         <div className="leading-tight">
-          <p className="text-[11px] font-bold text-foreground">MUMSA &amp; CoCIS Circle</p>
-          <p className="text-[10px] font-medium text-primary">100% Direct Bursar</p>
+          <p className="text-[11px] font-bold text-foreground">Makerere student circle</p>
+          <p className="text-[10px] font-medium text-primary">Private support by choice</p>
         </div>
       </motion.div>
 
