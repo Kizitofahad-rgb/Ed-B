@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Flame, SearchX, ShieldCheck, Sparkles, Trophy } from "lucide-react";
+import { Award, Flame, SearchX, ShieldCheck, Sparkles, Trophy } from "lucide-react";
+import { AllyCertificateModal } from "@/components/edbridge/AllyCertificateModal";
 import { AppShell } from "@/components/edbridge/AppShell";
 import {
   EmptyStateCard,
@@ -30,8 +31,9 @@ const filters = [
 
 function SupporterDashboardScreen() {
   const navigate = useNavigate();
-  const { requests, supporterStreakMonths, impact } = useEdBridge();
+  const { requests, supporterStreakMonths, impact, allyCertificate } = useEdBridge();
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("All Verified");
+  const [showCertModal, setShowCertModal] = useState(false);
 
   const filtered = useMemo(() => {
     const verified = requests.filter((r) => r.status === "verified");
@@ -70,7 +72,7 @@ function SupporterDashboardScreen() {
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
             <MetricStatCard
               label="Impact Actions"
               value={impact.length}
@@ -85,15 +87,32 @@ function SupporterDashboardScreen() {
               icon={Sparkles}
               accentColorClass="bg-[var(--connection)]/15 text-[var(--connection)]"
             />
+            <MetricStatCard
+              label="Ally Shares"
+              value={`${allyCertificate.totalShares}/${allyCertificate.requiredForCert}`}
+              caption={
+                allyCertificate.unlocked
+                  ? "Cert unlocked"
+                  : `${allyCertificate.remainingSteps} left`
+              }
+              icon={Award}
+              accentColorClass="bg-[#C9A227]/15 text-[#997714] dark:text-[#FCD34D]"
+            />
           </div>
 
-          <Button
-            variant="outline"
-            onClick={() => navigate({ to: "/impact" })}
-            className="mt-3 h-11 w-full rounded-xl"
-          >
-            <ShieldCheck className="h-4 w-4" /> Open My Verified Impact Passport
-          </Button>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              variant="outline"
+              onClick={() => navigate({ to: "/impact" })}
+              className="h-11 w-full rounded-xl"
+            >
+              <ShieldCheck className="h-4 w-4" /> Open Impact Passport
+            </Button>
+            <Button onClick={() => setShowCertModal(true)} className="h-11 w-full rounded-xl">
+              <Award className="h-4 w-4" />{" "}
+              {allyCertificate.unlocked ? "LinkedIn Certificate" : "View Certificate Steps"}
+            </Button>
+          </div>
         </section>
 
         <div>
@@ -136,6 +155,7 @@ function SupporterDashboardScreen() {
           </div>
         )}
       </div>
+      <AllyCertificateModal open={showCertModal} onOpenChange={setShowCertModal} />
     </AppShell>
   );
 }

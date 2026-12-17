@@ -465,13 +465,13 @@ function HomeScreen() {
                 {selectedCompareTab === 0 && (
                   <>
                     <CompareRowDark
-                      title="Public Crowdfunding"
-                      body="Broadcasts personal hardship to strangers online."
+                      title="TikTok / Public Crowdfunding"
+                      body="Forces public begging on camera with zero scam verification."
                       isGood={false}
                     />
                     <CompareRowDark
-                      title="Ed-Bridge Circle"
-                      body="4-step verified docs + Shielded Aliases inside your real alumni network."
+                      title="Ed-Bridge Shielded Broadcast"
+                      body="Share verified cards on WhatsApp, IG & TikTok with identity shielded — earn your LinkedIn Certificate."
                       isGood={true}
                     />
                   </>

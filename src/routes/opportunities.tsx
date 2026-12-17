@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Award,
   Bookmark,
   CheckCircle2,
   ClipboardList,
@@ -10,12 +11,15 @@ import {
   PlusCircle,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   Sparkles,
   Store,
   Users,
 } from "lucide-react";
+import { AllyCertificateModal } from "@/components/edbridge/AllyCertificateModal";
 import { AppShell } from "@/components/edbridge/AppShell";
+import { ShieldedBroadcastStudioDialog } from "@/components/edbridge/ShieldedBroadcastStudio";
 import { EmptyStateCard, SectionHeader } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import {
@@ -71,6 +75,7 @@ function OpportunitiesScreen() {
     opportunities,
     savedOpportunities,
     appliedOpportunities,
+    allyCertificate,
     toggleSaveOpportunity,
     applyOpportunity,
     createStudentBusiness,
@@ -81,7 +86,8 @@ function OpportunitiesScreen() {
   const [whyOpenMap, setWhyOpenMap] = useState<Record<string, boolean>>({});
   const [eligibilityOpenMap, setEligibilityOpenMap] = useState<Record<string, boolean>>({});
   const [patronizedMap, setPatronizedMap] = useState<Record<string, boolean>>({});
-  const [boostedMap, setBoostedMap] = useState<Record<string, boolean>>({});
+  const [broadcastTarget, setBroadcastTarget] = useState<Opportunity | null>(null);
+  const [showCertModal, setShowCertModal] = useState(false);
 
   // List Your Small Business Dialog State
   const [showListDialog, setShowListDialog] = useState(false);
@@ -215,6 +221,16 @@ function OpportunitiesScreen() {
               <h2 className="font-display mt-3 text-xl font-extrabold text-white sm:text-2xl">
                 Support a student business. Help classmates hire each other.
               </h2>
+              <button
+                type="button"
+                onClick={() => setShowCertModal(true)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#CEF8A6]/35 bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#CEF8A6] backdrop-blur-md transition-colors hover:bg-white/20"
+              >
+                <Award className="h-3.5 w-3.5" />
+                {allyCertificate.unlocked
+                  ? "LinkedIn Ally Certificate Unlocked · View →"
+                  : `Share Ventures (${allyCertificate.totalShares}/${allyCertificate.requiredForCert}) · ${allyCertificate.remainingSteps} left for Certificate →`}
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-md">
@@ -284,7 +300,6 @@ function OpportunitiesScreen() {
               const isSaved = savedOpportunities.includes(opp.id);
               const isApplied = appliedOpportunities.includes(opp.id);
               const isPatronized = Boolean(patronizedMap[opp.id]);
-              const isBoosted = Boolean(boostedMap[opp.id]);
               const showWhy = Boolean(whyOpenMap[opp.id]);
               const showEligibility = Boolean(eligibilityOpenMap[opp.id]);
               const coverImg = opp.imageUrl || "/assets/edbridge/story_campus_circle.jpg";
@@ -322,16 +337,27 @@ function OpportunitiesScreen() {
                           </span>
                         ) : null}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => toggleSaveOpportunity(opp.id)}
-                        aria-label={isSaved ? "Remove bookmark" : "Save item"}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60"
-                      >
-                        <Bookmark
-                          className={cn("h-4 w-4", isSaved && "fill-[#CEF8A6] text-[#CEF8A6]")}
-                        />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setBroadcastTarget(opp)}
+                          aria-label="Broadcast shareable card"
+                          title="Broadcast Card (WhatsApp / IG / TikTok)"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-primary"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSaveOpportunity(opp.id)}
+                          aria-label={isSaved ? "Remove bookmark" : "Save item"}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60"
+                        >
+                          <Bookmark
+                            className={cn("h-4 w-4", isSaved && "fill-[#CEF8A6] text-[#CEF8A6]")}
+                          />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Bottom Founder / Location Overlay */}
@@ -450,16 +476,11 @@ function OpportunitiesScreen() {
                         </Button>
                         <Button
                           variant="outline"
-                          disabled={isBoosted}
-                          onClick={() => {
-                            supportStudentBusiness(opp.id, "boost");
-                            setBoostedMap((prev) => ({ ...prev, [opp.id]: true }));
-                            toast.success(`Boosted ${opp.title} to your circle`);
-                          }}
+                          onClick={() => setBroadcastTarget(opp)}
                           className="h-10 text-xs"
                         >
                           <Megaphone className="h-3.5 w-3.5 text-primary" />
-                          {isBoosted ? "Boosted" : "Boost"}
+                          Broadcast Card
                         </Button>
                       </div>
                     ) : (
@@ -723,6 +744,13 @@ function OpportunitiesScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ShieldedBroadcastStudioDialog
+        open={broadcastTarget !== null}
+        onOpenChange={(open) => !open && setBroadcastTarget(null)}
+        target={broadcastTarget ? { kind: "student-business", business: broadcastTarget } : null}
+      />
+
+      <AllyCertificateModal open={showCertModal} onOpenChange={setShowCertModal} />
     </AppShell>
   );
 }

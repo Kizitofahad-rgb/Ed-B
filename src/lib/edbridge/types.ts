@@ -272,3 +272,33 @@ export interface ProofOfImpactRecord {
   note?: string;
   verified: boolean;
 }
+
+export type BroadcastPlatform =
+  "whatsapp" | "instagram" | "facebook" | "tiktok" | "native" | "copy-link";
+
+export type BroadcastTargetKind = "support-request" | "student-business";
+
+export type BroadcastCardFormat = "story-9x16" | "square-1x1";
+
+export interface BroadcastShareRecord {
+  id: string;
+  targetId: string;
+  targetKind: BroadcastTargetKind;
+  targetTitle: string;
+  platform: BroadcastPlatform;
+  disclosureMode: DisclosureLevel | "business-spotlight";
+  cardFormat: BroadcastCardFormat;
+  date: string;
+  estimatedReachLabel: string;
+}
+
+export interface AllyCertificateStatus {
+  totalShares: number;
+  requiredForCert: number;
+  remainingSteps: number;
+  unlocked: boolean;
+  credentialId: string;
+  issuedDate: string;
+  tierTitle: string;
+  nextMilestoneTitle: string;
+}
