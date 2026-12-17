@@ -3,15 +3,18 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   Clock,
   Heart,
   Landmark,
   Lock,
   Megaphone,
   SearchX,
+  Share2,
 } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
 import { MintConnectionRipple } from "@/components/edbridge/MintConnectionRipple";
+import { ShieldedBroadcastStudioDialog } from "@/components/edbridge/ShieldedBroadcastStudio";
 import {
   DisbursementPill,
   EmptyStateCard,
@@ -64,7 +67,8 @@ const SUPPORT_LABEL_MAP: Record<Exclude<SupportType, "financial">, string> = {
 function SupportDetailScreen() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const { requests, supportFinancially, offerSupport, postRequestUpdate } = useEdBridge();
+  const { requests, allyCertificate, supportFinancially, offerSupport, postRequestUpdate } =
+    useEdBridge();
 
   const resolvedId = REQUEST_ID_ALIAS[id] ?? id;
   const request = requests.find((r) => r.id === resolvedId);
@@ -75,6 +79,7 @@ function SupportDetailScreen() {
     "financial"
   > | null>(null);
   const [showPostUpdateDialog, setShowPostUpdateDialog] = useState(false);
+  const [showBroadcastStudio, setShowBroadcastStudio] = useState(false);
   const [recentRipple, setRecentRipple] = useState<string | null>(null);
 
   // Financial Modal State
@@ -141,14 +146,24 @@ function SupportDetailScreen() {
             </h1>
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowPostUpdateDialog(true)}
-            className="text-primary"
-          >
-            <Megaphone className="h-4 w-4" /> Post Update
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowBroadcastStudio(true)}
+              className="rounded-full text-xs"
+            >
+              <Share2 className="h-3.5 w-3.5 text-primary" /> Broadcast Card
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowPostUpdateDialog(true)}
+              className="text-primary"
+            >
+              <Megaphone className="h-4 w-4" /> Post Update
+            </Button>
+          </div>
         </div>
 
         {/* Identity & Privacy Card */}
@@ -249,6 +264,25 @@ function SupportDetailScreen() {
                 Settle via {DISBURSEMENT_META[request.disbursementMode].badge}
               </Button>
             ) : null}
+
+            <Button
+              variant="outline"
+              onClick={() => setShowBroadcastStudio(true)}
+              className="h-auto min-h-12 w-full justify-between rounded-xl border-primary/40 bg-[#E8F8EE]/60 px-4 py-2.5 text-left dark:bg-[#183628]/60"
+            >
+              <div>
+                <p className="text-xs font-bold text-foreground">
+                  Broadcast Shielded Card (WhatsApp / IG / TikTok)
+                </p>
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#018749] dark:text-[#CEF8A6]">
+                  <Award className="h-3 w-3" />
+                  {allyCertificate.unlocked
+                    ? "LinkedIn Certificate Unlocked · Keep amplifying"
+                    : `${allyCertificate.totalShares}/${allyCertificate.requiredForCert} shares · ${allyCertificate.remainingSteps} more steps to LinkedIn Certificate`}
+                </p>
+              </div>
+              <Share2 className="h-4 w-4 shrink-0 text-primary" />
+            </Button>
 
             {nonFinancialTypes.map(({ type, label }) => (
               <Button
@@ -563,6 +597,11 @@ function SupportDetailScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ShieldedBroadcastStudioDialog
+        open={showBroadcastStudio}
+        onOpenChange={setShowBroadcastStudio}
+        target={{ kind: "support-request", request }}
+      />
     </AppShell>
   );
 }

@@ -1,6 +1,7 @@
 import type {
   AppNotification,
   AudienceScope,
+  BroadcastShareRecord,
   Community,
   DisbursementMode,
   DisclosureLevel,
@@ -1726,6 +1727,44 @@ export const seedProofItems: ProofOfImpactRecord[] = [
     amountVerified: 145000,
     note: "Demo hostel support record for 1 month accommodation.",
     verified: true,
+  },
+];
+
+export const ALLY_CERT_THRESHOLD = 10;
+
+export const seedBroadcastShares: BroadcastShareRecord[] = [
+  {
+    id: "bs-1",
+    targetId: "r-shielded-tuition",
+    targetKind: "support-request",
+    targetTitle: "Final Semester Exam Permit Balance (#EB-402)",
+    platform: "whatsapp",
+    disclosureMode: "shielded-alias",
+    cardFormat: "story-9x16",
+    date: "2026-11-19",
+    estimatedReachLabel: "CoCIS & Busia SS WhatsApp Status",
+  },
+  {
+    id: "bs-2",
+    targetId: "biz-1",
+    targetKind: "student-business",
+    targetTitle: "Kikoni Laptop & Code-Lab Fix",
+    platform: "instagram",
+    disclosureMode: "business-spotlight",
+    cardFormat: "story-9x16",
+    date: "2026-11-22",
+    estimatedReachLabel: "Instagram Story · Campus Founders",
+  },
+  {
+    id: "bs-3",
+    targetId: "r-hostel-shielded",
+    targetKind: "support-request",
+    targetTitle: "Clinical Rotation Hostel Clearance (#EB-514)",
+    platform: "facebook",
+    disclosureMode: "shielded-alias",
+    cardFormat: "square-1x1",
+    date: "2026-11-25",
+    estimatedReachLabel: "Makerere Alumni Circle Group",
   },
 ];
 

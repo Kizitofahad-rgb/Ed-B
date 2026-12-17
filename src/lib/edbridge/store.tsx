@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ALLY_CERT_THRESHOLD,
   AUDIENCE_META,
   CURRENT_USER_ID,
   DISBURSEMENT_META,
@@ -20,6 +21,7 @@ import {
   opportunities as seedOpportunities,
   people,
   peopleById,
+  seedBroadcastShares,
   seedImpact,
   seedJointFundLedger,
   seedNotifications,
@@ -30,8 +32,13 @@ import {
   ugx,
 } from "./data";
 import type {
+  AllyCertificateStatus,
   AppNotification,
   AudienceScope,
+  BroadcastCardFormat,
+  BroadcastPlatform,
+  BroadcastShareRecord,
+  BroadcastTargetKind,
   DisbursementMode,
   DisclosureLevel,
   ImpactEvent,
@@ -66,6 +73,7 @@ interface State {
   referrals: StudentReferral[];
   jointFundLedger: JointFundRecord[];
   opportunities: Opportunity[];
+  broadcastShares: BroadcastShareRecord[];
   onboarded: boolean;
   supporterStreakMonths: number;
 }
@@ -184,6 +192,15 @@ interface Ctx extends State {
     action: "patronize" | "boost" | "refer-peer",
     note?: string,
   ) => void;
+  recordBroadcastShare: (input: {
+    targetId: string;
+    targetKind: BroadcastTargetKind;
+    targetTitle: string;
+    platform: BroadcastPlatform;
+    disclosureMode: DisclosureLevel | "business-spotlight";
+    cardFormat: BroadcastCardFormat;
+  }) => { totalShares: number; remainingSteps: number; newlyUnlocked: boolean };
+  allyCertificate: AllyCertificateStatus;
   markAllRead: () => void;
   totals: {
     studentsSupported: number;
@@ -196,7 +213,7 @@ interface Ctx extends State {
   reset: () => void;
 }
 
-const KEY = "edbridge.prototype.v4";
+const KEY = "edbridge.prototype.v5";
 const C = createContext<Ctx | null>(null);
 
 const initial: State = {
@@ -214,6 +231,7 @@ const initial: State = {
   referrals: seedReferrals,
   jointFundLedger: seedJointFundLedger,
   opportunities: seedOpportunities,
+  broadcastShares: seedBroadcastShares,
   onboarded: false,
   supporterStreakMonths: 4,
 };
@@ -1025,6 +1043,75 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       }),
     }));
 
+  const recordBroadcastShare: Ctx["recordBroadcastShare"] = (input) => {
+    const prevCount = state.broadcastShares.length;
+    const totalShares = prevCount + 1;
+    const remainingSteps = Math.max(0, ALLY_CERT_THRESHOLD - totalShares);
+    const newlyUnlocked = prevCount < ALLY_CERT_THRESHOLD && totalShares >= ALLY_CERT_THRESHOLD;
+
+    const platformNames: Record<BroadcastPlatform, string> = {
+      whatsapp: "WhatsApp",
+      instagram: "Instagram",
+      facebook: "Facebook",
+      tiktok: "TikTok",
+      native: "Social Share",
+      "copy-link": "Share Link",
+    };
+
+    const record: BroadcastShareRecord = {
+      id: `bs-${uid()}`,
+      targetId: input.targetId,
+      targetKind: input.targetKind,
+      targetTitle: input.targetTitle,
+      platform: input.platform,
+      disclosureMode: input.disclosureMode,
+      cardFormat: input.cardFormat,
+      date: today(),
+      estimatedReachLabel: `${platformNames[input.platform]} · ${
+        input.disclosureMode === "shielded-alias"
+          ? "Shielded Card"
+          : input.disclosureMode === "business-spotlight"
+            ? "Student Venture Card"
+            : "Verified Circle Card"
+      }`,
+    };
+
+    update((s) => ({
+      ...s,
+      broadcastShares: [record, ...s.broadcastShares],
+      opportunities:
+        input.targetKind === "student-business"
+          ? s.opportunities.map((o) =>
+              o.id === input.targetId ? { ...o, boostedCount: (o.boostedCount ?? 0) + 1 } : o,
+            )
+          : s.opportunities,
+      impact: [
+        {
+          id: uid(),
+          date: today(),
+          type: "amplification",
+          label: `Broadcast to ${platformNames[input.platform]}`,
+          detail: `${input.targetTitle} (${
+            input.disclosureMode === "shielded-alias" ? "Identity Shielded" : "Verified Card"
+          })`,
+          privacy: "recognized",
+        },
+        ...s.impact,
+      ],
+      notifications: notify(s, {
+        title: newlyUnlocked
+          ? "LinkedIn Impact Certificate Unlocked!"
+          : `Broadcast credited (${totalShares}/${ALLY_CERT_THRESHOLD})`,
+        body: newlyUnlocked
+          ? "You completed 10 verified broadcasts! Download or add your Verified Campus Ally credential to LinkedIn."
+          : `${remainingSteps} more share${remainingSteps === 1 ? "" : "s"} left to unlock your LinkedIn-ready Verified Ally Certificate.`,
+        tone: "impact",
+      }),
+    }));
+
+    return { totalShares, remainingSteps, newlyUnlocked };
+  };
+
   const value: Ctx = useMemo(() => {
     const totals = {
       studentsSupported: new Set(
@@ -1039,10 +1126,31 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       communities: state.joinedCommunities.length,
       amount: 0,
     };
+
+    const totalShares = state.broadcastShares.length;
+    const remainingSteps = Math.max(0, ALLY_CERT_THRESHOLD - totalShares);
+    const allyCertificate: AllyCertificateStatus = {
+      totalShares,
+      requiredForCert: ALLY_CERT_THRESHOLD,
+      remainingSteps,
+      unlocked: totalShares >= ALLY_CERT_THRESHOLD,
+      credentialId: "EB-MAK-2026-4192",
+      issuedDate: state.broadcastShares[0]?.date ?? today(),
+      tierTitle:
+        totalShares >= 25
+          ? "Senior Campus Catalyst & Peer-Lift Fellow"
+          : "Verified Campus Impact & Peer-Support Ally",
+      nextMilestoneTitle:
+        totalShares < ALLY_CERT_THRESHOLD
+          ? `${remainingSteps} more step${remainingSteps === 1 ? "" : "s"} to unlock LinkedIn Certificate`
+          : "Unlocked · Ready for LinkedIn & CV",
+    };
+
     return {
       ...state,
       user: peopleById[CURRENT_USER_ID],
       totals,
+      allyCertificate,
       setRole: (role) => update((s) => ({ ...s, role })),
       completeOnboarding,
       supportFinancially,
@@ -1065,6 +1173,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       publishPartnerOpportunity,
       createStudentBusiness,
       supportStudentBusiness,
+      recordBroadcastShare,
       markAllRead: () =>
         update((s) => ({
           ...s,

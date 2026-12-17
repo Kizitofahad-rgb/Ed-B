@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BusinessesRouteImport } from './routes/businesses'
+import { Route as DesignRouteImport } from './routes/design'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ExploreCommunitiesRouteImport } from './routes/explore-communities'
 import { Route as ExploreSupportRouteImport } from './routes/explore-support'
@@ -45,6 +46,9 @@ const AdminRoute = AdminRouteImport.update({
 const BusinessesRoute = BusinessesRouteImport.update({
   id: '/businesses',
   path: '/businesses',
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoverRoute = DiscoverRouteImport.update({
@@ -118,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
+  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
@@ -137,6 +142,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
+  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
@@ -157,6 +163,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
+  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
@@ -178,6 +185,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
+    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
@@ -197,6 +205,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
+    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
+    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
@@ -236,6 +246,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   BusinessesRoute: typeof BusinessesRoute
+  DesignRoute: typeof DesignRoute
   DiscoverRoute: typeof DiscoverRoute
   ExploreCommunitiesRoute: typeof ExploreCommunitiesRoute
   ExploreSupportRoute: typeof ExploreSupportRoute
@@ -279,6 +290,11 @@ declare module '@tanstack/react-router' {
       path: '/businesses'
       fullPath: '/businesses'
       preLoaderRoute: typeof BusinessesRouteImport
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discover': {
@@ -380,6 +396,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   BusinessesRoute: BusinessesRoute,
+  DesignRoute: DesignRoute,
   DiscoverRoute: DiscoverRoute,
   ExploreCommunitiesRoute: ExploreCommunitiesRoute,
   ExploreSupportRoute: ExploreSupportRoute,

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  Award,
   BadgeCheck,
   Briefcase,
   Clock,
@@ -9,7 +10,11 @@ import {
   Heart,
   Landmark,
   Laptop,
+  Lock,
+  Megaphone,
+  Share2,
 } from "lucide-react";
+import { AllyCertificateModal } from "@/components/edbridge/AllyCertificateModal";
 import { AppShell } from "@/components/edbridge/AppShell";
 import { ContributionHeatmap } from "@/components/ContributionHeatmap";
 import { TrustScoreRing } from "@/components/TrustScoreRing";
@@ -35,9 +40,17 @@ export const Route = createFileRoute("/impact")({
 });
 
 function ImpactPassportScreen() {
-  const { impact, proofItems, supporterStreakMonths, addProofItem } = useEdBridge();
+  const {
+    impact,
+    proofItems,
+    supporterStreakMonths,
+    broadcastShares,
+    allyCertificate,
+    addProofItem,
+  } = useEdBridge();
   const [hidePublicIdentity, setHidePublicIdentity] = useState(true);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [showCertModal, setShowCertModal] = useState(false);
 
   const [title, setTitle] = useState("");
   const [fileLabel, setFileLabel] = useState("Makerere_Bursar_Receipt.pdf");
@@ -88,6 +101,85 @@ function ImpactPassportScreen() {
               className="h-4.5 w-4.5 shrink-0 accent-primary"
             />
           </div>
+        </section>
+
+        {/* LinkedIn-Ready Verified Ally Certificate & Broadcast Tracker */}
+        <section className="relative overflow-hidden rounded-3xl border border-[#C9A227]/35 bg-gradient-to-br from-[#132B1F] via-[#173526] to-[#0E2017] p-5 text-white shadow-[var(--shadow-elegant)]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CEF8A6] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#132B1F]">
+                <Award className="h-3 w-3" /> LinkedIn Impact Credential
+              </span>
+              <h2 className="font-display mt-2 text-lg font-extrabold text-white sm:text-xl">
+                {allyCertificate.unlocked
+                  ? "Verified Campus Ally Certificate Unlocked"
+                  : `${allyCertificate.totalShares} of ${allyCertificate.requiredForCert} Verified Broadcasts`}
+              </h2>
+              <p className="mt-1 text-xs text-[#D1E3D8]">
+                {allyCertificate.unlocked
+                  ? `Credential ID ${allyCertificate.credentialId} — Download PNG or add directly to your LinkedIn Certifications.`
+                  : `You are ${allyCertificate.remainingSteps} step${allyCertificate.remainingSteps === 1 ? "" : "s"} away from earning your verified LinkedIn certificate.`}
+              </p>
+            </div>
+            <Button
+              onClick={() => setShowCertModal(true)}
+              className="shrink-0 rounded-full bg-[#CEF8A6] font-bold text-[#132B1F] hover:bg-white"
+            >
+              <Award className="h-4 w-4" />
+              {allyCertificate.unlocked ? "Open & Post to LinkedIn" : "Preview Certificate"}
+            </Button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-10 gap-1.5">
+            {Array.from({ length: allyCertificate.requiredForCert }).map((_, idx) => (
+              <div
+                key={idx}
+                className={cn(
+                  "h-2 rounded-full transition-all",
+                  idx < allyCertificate.totalShares ? "bg-[#CEF8A6]" : "bg-white/15",
+                )}
+              />
+            ))}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A8F0C4]">
+            <span>
+              Share verified requests or student businesses to WhatsApp, Instagram, Facebook &amp;
+              TikTok
+            </span>
+            <Link
+              to="/explore-support"
+              className="inline-flex items-center gap-1 font-bold underline"
+            >
+              <Share2 className="h-3 w-3" /> Broadcast a cause now
+            </Link>
+          </div>
+
+          {broadcastShares.length > 0 ? (
+            <div className="mt-3.5 space-y-1.5 border-t border-white/15 pt-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#CEF8A6]/80">
+                Recent Credited Broadcasts ({broadcastShares.length})
+              </p>
+              {broadcastShares.slice(0, 3).map((b) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-white/8 px-3 py-2 text-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    {b.disclosureMode === "shielded-alias" ? (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-[#CEF8A6]" />
+                    ) : (
+                      <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#CEF8A6]" />
+                    )}
+                    <span className="truncate font-medium text-white">{b.targetTitle}</span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-[#CEF8A6]">
+                    {b.platform}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </section>
 
         {/* 18-Week Consistency Heatmap */}
@@ -248,6 +340,7 @@ function ImpactPassportScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AllyCertificateModal open={showCertModal} onOpenChange={setShowCertModal} />
     </AppShell>
   );
 }
