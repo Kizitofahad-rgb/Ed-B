@@ -41,3 +41,8 @@ Expanded the `/design` preview to show the opportunity closing-soon/default card
 
 - **Built:** Updated `:root` tokens in `src/styles.css` from off-white/white (`#f6faf4` / `#ffffff`) to a warm peach light palette (`#ffe8d6` background, `#fff4ea` cards, `#fff6ee` popovers, `#fae0cb` secondary, `#e8c6ab` borders, `#4c433b` muted text). Added `.btn-glow-green` with a high-contrast deep emerald gradient (`#026e3c`–`#028749`) and animated luminous green halo respecting `prefers-reduced-motion`. Applied it to `default`/`hero` variants in `src/components/ui/button.tsx` and primary link CTAs in `src/routes/home.tsx`. Updated the landing hero gradient/eyebrow pill (`src/routes/index.tsx`) and `AnimatedBridgeSvg.tsx` card/sky backdrop to blend with the peach theme.
 - **Verification:** Verified with `compile_applet`, `lint_applet`, and `npx tsc --noEmit`.
+
+## 2026-12-18 (Editorial Redesign of Hero Frame, Request Cards & Privacy Inspector)
+
+- **Built:** Replaced the cartoon SVG bridge (`src/components/edbridge/AnimatedBridgeSvg.tsx`) with real golden-hour Makerere campus photography (`story_campus_circle.jpg`) and a compact interactive three-pillar preview dock (`Tuition` / `Business` / `Scholarship`). Redesigned `Progress` and `SupportRequestCard` (`src/components/edbridge/pieces.tsx`) into clean zero-pill editorial ledger cards with hairline dividers, `tabular-nums`, and unboxed metadata lines. Replaced the generic bubble/node diagram (`src/components/edbridge/NetworkGraph.tsx` and `AdaptiveVisuals.tsx`) with an interactive 3-lens Privacy Visibility Inspector (`Classmates` / `Your circle` / `Ed-Bridge team`) showing exact visible vs. hidden fields.
+- **Verification:** Verified with `compile_applet`, `lint_applet`, and `npx tsc --noEmit`.

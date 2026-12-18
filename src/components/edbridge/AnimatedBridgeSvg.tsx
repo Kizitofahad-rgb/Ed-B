@@ -1,128 +1,133 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ArrowUpRight, CheckCircle2, EyeOff, Lock } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 
-function useShouldAnimateSvg(): boolean {
-  const [animate, setAnimate] = useState(false);
+type PreviewTab = "tuition" | "business" | "scholarship";
 
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
-      .connection;
-    setAnimate(!reducedMotion && !connection?.saveData);
-  }, []);
-
-  return animate;
-}
+const PREVIEW_ITEMS: Record<
+  PreviewTab,
+  {
+    label: string;
+    eyebrow: string;
+    headline: string;
+    detail: string;
+    meta: string;
+    to: "/explore-support" | "/businesses" | "/scholarships";
+  }
+> = {
+  tuition: {
+    label: "Tuition",
+    eyebrow: "Private request · Checked",
+    headline: "UGX 350,000 exam permit balance",
+    detail: "Student slip checked privately. Name hidden from classmates.",
+    meta: "Recipient: Institution (planned) · Demo flow",
+    to: "/explore-support",
+  },
+  business: {
+    label: "Business",
+    eyebrow: "Campus founder · Verified",
+    headline: "Wandegeya print & binding desk",
+    detail: "Follow updates or message the founder directly. No middleman.",
+    meta: "Mitchell & Kikoni · Direct contact (demo)",
+    to: "/businesses",
+  },
+  scholarship: {
+    label: "Scholarship",
+    eyebrow: "Open deadline · 9 days left",
+    headline: "Undergraduate STEM bursary guide",
+    detail: "Clear eligibility, required steps, and honest non-guarantee rules.",
+    meta: "Partner organisation (demo) · Free to apply",
+    to: "/scholarships",
+  },
+};
 
 /**
- * Lightweight CSS + SVG hero visual: an arch draws itself in brand green (#02A95C)
- * while small figures walk across a warm hillside. Falls back statically under
- * prefers-reduced-motion or saveData.
+ * Editorial Makerere campus hero visual replacing the generic SVG cartoon bridge.
+ * Features real golden-hour campus photography and a compact live switcher showing
+ * the three pillars cleanly at the base of the frame.
  */
 export function AnimatedBridgeSvg() {
-  const animate = useShouldAnimateSvg();
+  const [tab, setTab] = useState<PreviewTab>("tuition");
+  const current = PREVIEW_ITEMS[tab];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border bg-[#FFF4EA] p-4 shadow-[var(--shadow-card)] sm:p-6">
-      <svg
-        viewBox="0 0 360 220"
-        role="img"
-        aria-label="An illustrated green bridge connecting Makerere students across campus"
-        className="h-auto w-full"
-      >
-        <defs>
-          <linearGradient id="bridgeWarmSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFE8D6" />
-            <stop offset="100%" stopColor="#E6F5EA" />
-          </linearGradient>
-          <radialGradient id="amberSun" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFB020" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#FFB020" stopOpacity="0" />
-          </radialGradient>
-        </defs>
+    <div className="group relative flex min-h-[380px] flex-col justify-end overflow-hidden rounded-[28px] border border-border bg-[#10231A] shadow-[var(--shadow-elegant)] sm:min-h-[430px] lg:min-h-[460px]">
+      <img
+        src="/assets/edbridge/story_campus_circle.jpg"
+        alt="Makerere University students collaborating with laptops and notebooks on campus grass at golden hour"
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+      />
 
-        {/* Warm sky backdrop */}
-        <rect x="0" y="0" width="360" height="220" rx="20" fill="url(#bridgeWarmSky)" />
+      {/* Measured contrast scrim so foreground typography stays crisp (>= 4.5:1) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-[#0D1E16]/95 via-[#0D1E16]/45 to-[#0D1E16]/10"
+      />
 
-        {/* Warm amber glow & sun */}
-        <circle cx="275" cy="58" r="54" fill="url(#amberSun)" />
-        <circle cx="275" cy="58" r="18" fill="#FFB020" />
-
-        {/* Soft campus hillsides */}
-        <path d="M0 176 Q90 144 176 168 T360 162 L360 220 L0 220 Z" fill="#DDF0DC" />
-        <path d="M0 186 Q115 168 205 186 T360 178 L360 220 L0 220 Z" fill="#C5E6C9" />
-
-        {/* Bridge piers */}
-        <rect x="64" y="128" width="12" height="58" rx="4" fill="#10231A" opacity="0.88" />
-        <rect x="284" y="128" width="12" height="58" rx="4" fill="#10231A" opacity="0.88" />
-
-        {/* Vertical cables */}
-        <g stroke="#02A95C" strokeWidth="2" strokeOpacity="0.55">
-          <line x1="100" y1="106" x2="100" y2="128" />
-          <line x1="140" y1="88" x2="140" y2="128" />
-          <line x1="180" y1="80" x2="180" y2="128" />
-          <line x1="220" y1="88" x2="220" y2="128" />
-          <line x1="260" y1="106" x2="260" y2="128" />
-        </g>
-
-        {/* Bridge deck */}
-        <path
-          d="M28 134 Q180 118 332 134"
-          fill="none"
-          stroke="#10231A"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-
-        {/* Main bridge arch that draws itself */}
-        <path
-          d="M44 168 C94 64, 266 64, 316 168"
-          fill="none"
-          stroke="#02A95C"
-          strokeWidth="7"
-          strokeLinecap="round"
-          className={animate ? "bridge-arch-draw" : undefined}
-        />
-
-        {/* Small people walking across the bridge deck */}
-        <g transform="translate(36, 110)">
-          <g className={animate ? "bridge-walker" : "translate-x-[76px] -translate-y-[4px]"}>
-            <circle cx="0" cy="4" r="4.2" fill="#10231A" />
-            <path d="M-3 10 Q0 8 3 10 L4 20 L-4 20 Z" fill="#027A43" />
-          </g>
-          <g
-            className={animate ? "bridge-walker-delay-1" : "translate-x-[148px] -translate-y-[9px]"}
-          >
-            <circle cx="0" cy="4" r="4.2" fill="#10231A" />
-            <path d="M-3 10 Q0 8 3 10 L4 20 L-4 20 Z" fill="#FFB020" />
-          </g>
-          <g
-            className={animate ? "bridge-walker-delay-2" : "translate-x-[218px] -translate-y-[4px]"}
-          >
-            <circle cx="0" cy="4" r="4.2" fill="#10231A" />
-            <path d="M-3 10 Q0 8 3 10 L4 20 L-4 20 Z" fill="#02A95C" />
-          </g>
-        </g>
-
-        {/* Ground endpoint labels */}
-        <g fill="#10231A" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="11" fontWeight="700">
-          <text x="70" y="203" textAnchor="middle">
-            Campus circle
-          </text>
-          <text x="290" y="203" textAnchor="middle">
-            Verified support
-          </text>
-        </g>
-      </svg>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F6EA] px-3 py-1 text-[#027A43]">
-          <span className="h-2 w-2 rounded-full bg-[#02A95C]" aria-hidden="true" />
+      {/* Top quiet trust hairline */}
+      <div className="relative z-10 mb-auto flex items-center justify-between gap-3 px-5 pt-5 text-xs font-medium text-white/95">
+        <span className="inline-flex items-center gap-1.5 tracking-tight">
+          <Lock className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
+          Makerere Main Campus
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-white/85">
+          <EyeOff className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
           Private by default
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF5DF] px-3 py-1 text-[#8A4B00]">
-          <span className="h-2 w-2 rounded-full bg-[#FFB020]" aria-hidden="true" />
-          Verified before anything goes live
-        </span>
+      </div>
+
+      {/* Bottom docked interactive pillar preview */}
+      <div className="relative z-10 border-t border-white/15 bg-[#0D1E16]/82 px-5 pb-5 pt-4 backdrop-blur-md">
+        <div
+          role="tablist"
+          aria-label="Preview how Ed-Bridge works"
+          className="flex items-center gap-5 border-b border-white/15"
+        >
+          {(Object.keys(PREVIEW_ITEMS) as PreviewTab[]).map((key) => {
+            const active = tab === key;
+            return (
+              <button
+                key={key}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setTab(key)}
+                className={cn(
+                  "relative -mb-px min-h-11 whitespace-nowrap shrink-0 border-b-2 pb-1 text-xs font-semibold transition-colors",
+                  active
+                    ? "border-[#4DF59E] text-white"
+                    : "border-transparent text-white/65 hover:text-white",
+                )}
+              >
+                {PREVIEW_ITEMS[key].label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3.5 flex items-end justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8CE99A]">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {current.eyebrow}
+            </p>
+            <p className="font-display text-lg font-bold leading-snug tracking-tight text-white tabular-nums">
+              {current.headline}
+            </p>
+            <p className="text-xs leading-relaxed text-white/80">{current.detail}</p>
+            <p className="pt-0.5 text-[11px] font-medium text-white/60">{current.meta}</p>
+          </div>
+
+          <Link
+            to={current.to}
+            aria-label={`Explore ${current.label}`}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:border-[#4DF59E] hover:bg-[#027A43]"
+          >
+            <ArrowUpRight className="h-4.5 w-4.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </div>
   );

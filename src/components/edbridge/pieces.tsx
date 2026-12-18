@@ -317,24 +317,41 @@ export function Progress({ raised, needed }: { raised: number; needed: number })
   const pct = needed > 0 ? Math.min(100, Math.round((raised / needed) * 100)) : 0;
   return (
     <div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
+      <div className="h-1.5 overflow-hidden rounded-full bg-border/75">
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            pct >= 100 ? "bg-[#018749]" : "bg-primary",
+            pct >= 100 ? "bg-[#027A43]" : "bg-[#02A95C]",
           )}
           style={{ width: `${Math.max(pct, 4)}%` }}
         />
       </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-bold text-foreground tabular-nums">{ugx(raised)} raised</span>
-        <span className="text-muted-foreground tabular-nums">
-          of {ugx(needed)} · <strong className="text-primary">{pct}%</strong>
+      <div className="mt-2 flex items-baseline justify-between gap-2 text-xs tabular-nums">
+        <span className="font-bold text-foreground">{ugx(raised)} raised</span>
+        <span className="text-muted-foreground">
+          of {ugx(needed)} <span aria-hidden="true">·</span>{" "}
+          <strong className="font-semibold text-primary">{pct}%</strong>
         </span>
       </div>
     </div>
   );
 }
+
+const PLAIN_SUPPORT_LABELS: Record<SupportType, string> = {
+  financial: "Tuition gift",
+  mentorship: "Mentorship",
+  resource: "Laptop & books",
+  opportunity: "Work lead",
+  referral: "Warm intro",
+  amplification: "Share",
+};
+
+const PLAIN_STATUS_LABELS: Record<SupportRequest["status"], string> = {
+  verified: "Approved",
+  pending: "In review",
+  "needs-info": "Ambassador check",
+  rejected: "Not approved",
+};
 
 export function SupportRequestCard({
   request,
@@ -346,131 +363,124 @@ export function SupportRequestCard({
   const person = peopleById[request.personId];
   const isShielded = request.disclosureLevel === "shielded-alias";
   const displayName = isShielded ? request.aliasLabel : (person?.name ?? request.aliasLabel);
-  const subLine = isShielded
-    ? `Verified enrollment · ${AUDIENCE_META[request.audienceScope].label}`
-    : (person?.headline ?? "Makerere University");
+  const audienceLine = isShielded
+    ? `${AUDIENCE_META[request.audienceScope].label} · ${DISBURSEMENT_META[request.disbursementMode].badge}`
+    : `${person?.headline ?? "Makerere University"} · ${DISBURSEMENT_META[request.disbursementMode].badge}`;
   const latestUpdate = request.updates[0];
   const coverPhoto = !isShielded && person?.photoKey ? PHOTO_URL[person.photoKey] : undefined;
+  const sponsorLine = displayMatchingSponsor(request);
 
   return (
     <Link
       to="/support/$id"
       params={{ id: request.id }}
       className={cn(
-        "group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/45 hover:shadow-[var(--shadow-elegant)]",
+        "group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[var(--shadow-elegant)]",
         className,
       )}
     >
-      {/* GoFundMe-style top media banner (Shielded Deep Forest vs Verified Photo) */}
+      {/* Top editorial band — zero duplicate pill stacks */}
       {isShielded ? (
-        <div className="relative flex h-36 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#10231A] via-[#173628] to-[#0E2017] p-4 text-white">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#02A95C]/30 blur-2xl"
-          />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F6EA] px-2.5 py-0.5 text-[11px] font-bold text-[#10231A]">
-              <Lock className="h-3 w-3" /> Private by default
+        <div
+          className="relative flex h-32 flex-col justify-between overflow-hidden bg-[#10231A] p-5 text-white"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, rgba(16,35,26,0.98) 0%, rgba(22,52,38,0.95) 100%), repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 28px)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/75">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
+              Private request
             </span>
-            <StatusBadge status={request.status} />
+            <span className="inline-flex items-center gap-1 text-[#8CE99A]">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {PLAIN_STATUS_LABELS[request.status]}
+            </span>
           </div>
-          <div className="relative flex items-center gap-2.5">
-            <UserAvatar name={displayName} size={38} isShielded />
+
+          <div className="flex items-center gap-3">
+            <UserAvatar name={displayName} size={36} isShielded />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">{displayName}</p>
-              <p className="truncate text-[11px] text-[#E3F6EA]/90">
-                Name &amp; photo hidden from classmates
+              <p className="truncate font-display text-sm font-bold tracking-tight text-white">
+                {displayName}
               </p>
+              <p className="truncate text-xs text-white/70">Name hidden from classmates</p>
             </div>
           </div>
         </div>
       ) : coverPhoto ? (
-        <div className="visual-sheen relative h-36 w-full overflow-hidden bg-secondary">
+        <div className="relative h-32 w-full overflow-hidden bg-secondary">
           <img
             src={coverPhoto}
             alt={`${displayName} story`}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#132B1F]/80 via-[#132B1F]/25 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#10231A]/85 via-[#10231A]/30 to-transparent"
           />
-          <div className="absolute right-3 top-3">
-            <StatusBadge status={request.status} />
+          <div className="absolute right-4 top-3.5 text-[11px] font-medium text-[#8CE99A]">
+            {PLAIN_STATUS_LABELS[request.status]}
           </div>
-          <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 text-white">
-            <span className="truncate text-sm font-bold">{displayName}</span>
-            <span className="text-[11px] text-white/80">· {request.category}</span>
+          <div className="absolute bottom-3.5 left-5 right-5 flex items-baseline gap-2 text-white">
+            <span className="truncate font-display text-sm font-bold">{displayName}</span>
+            <span className="truncate text-xs text-white/75">{request.category}</span>
           </div>
         </div>
       ) : (
-        <div className="relative flex h-32 flex-col justify-between bg-gradient-to-br from-[#E8F8EE] via-[#F3F5F4] to-white p-4 dark:from-[#183628] dark:to-[#151D19]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#132B1F] dark:bg-card dark:text-foreground">
-              {request.category}
+        <div className="flex h-28 flex-col justify-between bg-[#FAE0CB] p-5">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
+            <span>{request.category}</span>
+            <span className="font-semibold text-primary">
+              {PLAIN_STATUS_LABELS[request.status]}
             </span>
-            <StatusBadge status={request.status} />
           </div>
-          <p className="truncate text-sm font-bold text-foreground">{displayName}</p>
+          <p className="truncate font-display text-sm font-bold text-foreground">{displayName}</p>
         </div>
       )}
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="truncate text-[11px] font-medium text-muted-foreground">{subLine}</p>
+      {/* Clean editorial body — unboxed metadata, sharp type, hairline footer */}
+      <div className="flex flex-1 flex-col p-5">
+        <p className="truncate text-xs text-muted-foreground">{audienceLine}</p>
 
-        <h3 className="font-display mt-1 text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+        <h3 className="font-display mt-2 text-[17px] font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
           {request.title}
         </h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
           {request.need}
         </p>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <ShieldedIdentityBadge disclosureLevel={request.disclosureLevel} />
-          <DisbursementPill mode={request.disbursementMode} />
-        </div>
-
-        {displayMatchingSponsor(request) ? (
-          <div className="mt-2.5">
-            <MatchingSponsorStrip text={displayMatchingSponsor(request)!} />
-          </div>
+        {sponsorLine ? (
+          <p className="mt-3 text-xs font-medium text-[#027A43]">{sponsorLine}</p>
         ) : null}
 
         {request.amountNeeded && request.amountNeeded > 0 ? (
-          <div className="mt-3">
+          <div className="mt-4">
             <Progress raised={request.amountRaised ?? 0} needed={request.amountNeeded} />
           </div>
         ) : null}
 
-        {latestUpdate ? (
-          <div className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-secondary/75 px-2.5 py-2 text-xs">
-            {latestUpdate.isGratitude ? (
-              <Heart className="h-3.5 w-3.5 shrink-0 text-primary" />
-            ) : (
-              <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" />
-            )}
-            <span className="truncate text-foreground">
-              <strong className="font-semibold">{latestUpdate.milestoneTag}:</strong>{" "}
-              {latestUpdate.message}
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-border/80 pt-3 text-xs">
+            <span className="truncate text-muted-foreground">
+              {latestUpdate
+                ? `${latestUpdate.milestoneTag}: ${latestUpdate.message}`
+                : request.supportTypes
+                    .slice(0, 2)
+                    .map((st) => PLAIN_SUPPORT_LABELS[st])
+                    .join(" · ")}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 whitespace-nowrap font-semibold tabular-nums",
+                request.deadlineDays <= 7 ? "text-[var(--warning)]" : "text-foreground/80",
+              )}
+            >
+              {request.deadlineDays}d left · {request.supporters}
             </span>
           </div>
-        ) : null}
-
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-          <div className="flex flex-wrap gap-1.5">
-            {request.supportTypes.slice(0, 3).map((st) => (
-              <SupportTypePill key={st} type={st} />
-            ))}
-          </div>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 text-[11px] font-medium",
-              request.deadlineDays <= 7 ? "text-[var(--warning)]" : "text-muted-foreground",
-            )}
-          >
-            <Clock className="h-3.5 w-3.5" />
-            {request.deadlineDays}d · {request.supporters} supporters
-          </span>
         </div>
       </div>
     </Link>

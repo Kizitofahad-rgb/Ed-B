@@ -1,196 +1,146 @@
 import { useState } from "react";
-import { displayPartnerName } from "@/lib/edbridge/data";
+import { Check, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface GraphNodeSpec {
-  id: string;
-  label: string;
-  roleHint: string;
-  relation: string;
-  xFraction: number;
-  yFraction: number;
-  radiusPx: number;
-  color: string;
+type AudienceLens = "classmates" | "circle" | "reviewers";
+
+interface VisibilityRow {
+  field: string;
+  value: string;
+  visible: boolean;
 }
 
-const NODES: GraphNodeSpec[] = [
+const LENSES: Record<
+  AudienceLens,
   {
-    id: "you",
-    label: "You",
-    roleHint: "CS Year 2 · Busia SS",
-    relation: "Center of your trusted circle",
-    xFraction: 0.5,
-    yFraction: 0.5,
-    radiusPx: 24,
-    color: "#02A95C",
+    label: string;
+    summary: string;
+    rows: VisibilityRow[];
+    footerNote: string;
+  }
+> = {
+  classmates: {
+    label: "Classmates",
+    summary: "What people in your lecture or hostel corridor see.",
+    rows: [
+      { field: "Your full name & photo", value: "Hidden", visible: false },
+      { field: "Student number & portal slip", value: "Hidden", visible: false },
+      { field: "Course & year of study", value: "Hidden", visible: false },
+      { field: "Request in campus feed", value: "Not shown publicly", visible: false },
+    ],
+    footerNote: "Asking for tuition help never becomes campus gossip.",
   },
-  {
-    id: "cocis",
-    label: "CoCIS",
-    roleHint: "College Circle",
-    relation: "1,420 students & alumni in computing",
-    xFraction: 0.22,
-    yFraction: 0.24,
-    radiusPx: 18,
-    color: "#1B4D3E",
+  circle: {
+    label: "Your circle",
+    summary: "What verified, opted-in alumni & mentors can read.",
+    rows: [
+      { field: "Display label", value: "Verified #EB-204", visible: true },
+      { field: "Enrolment status", value: "Confirmed by Ed-Bridge", visible: true },
+      { field: "Verified goal amount", value: "UGX 350,000 balance", visible: true },
+      { field: "Where the money goes", value: "Institution (planned)", visible: true },
+    ],
+    footerNote: "Supporters back verified facts — never a public begging post.",
   },
-  {
-    id: "busia",
-    label: "Busia SS",
-    roleHint: "Secondary Alumni",
-    relation: "214 former students quietly backing peers",
-    xFraction: 0.8,
-    yFraction: 0.24,
-    radiusPx: 18,
-    color: "#018749",
+  reviewers: {
+    label: "Ed-Bridge team",
+    summary: "What human reviewers inspect privately before approving.",
+    rows: [
+      { field: "Student portal slip & code", value: "Checked once privately", visible: true },
+      { field: "Makerere PRN reference", value: "Matched against balance", visible: true },
+      { field: "Who sees the uploaded photo", value: "Reviewer desk only", visible: true },
+      { field: "Photo after approval", value: "Removed after check", visible: false },
+    ],
+    footerNote: "Demo notice: uploaded photos are never stored in this prototype.",
   },
-  {
-    id: "sarah",
-    label: "Sarah M.",
-    roleHint: "Mentor ('19)",
-    relation: "3 mentorship slots open · CoCIS alumna",
-    xFraction: 0.2,
-    yFraction: 0.75,
-    radiusPx: 16,
-    color: "#10B981",
-  },
-  {
-    id: "brian",
-    label: "Brian O.",
-    roleHint: "Tuition Circle",
-    relation: "Busia alumni coordinator · Tuition circle",
-    xFraction: 0.8,
-    yFraction: 0.75,
-    radiusPx: 16,
-    color: "#4B5552",
-  },
-  {
-    id: "mak",
-    label: displayPartnerName("org-mak-alumni", "Mak Alumni"),
-    roleHint: "Matching Pool",
-    relation: "1:1 tuition match up to UGX 100k",
-    xFraction: 0.5,
-    yFraction: 0.14,
-    radiusPx: 15,
-    color: "#132B1F",
-  },
-  {
-    id: "joel",
-    label: "Joel T.",
-    roleHint: "Peer Mentee",
-    relation: "Year 1 Software Eng · Busia SS",
-    xFraction: 0.5,
-    yFraction: 0.86,
-    radiusPx: 14,
-    color: "#3FAE72",
-  },
-];
+};
 
-const EDGE_PAIRS: [number, number][] = [
-  [0, 1],
-  [0, 2],
-  [0, 3],
-  [0, 4],
-  [0, 5],
-  [0, 6],
-  [1, 3],
-  [1, 5],
-  [2, 4],
-  [3, 6],
-  [4, 5],
-];
-
+/**
+ * Realistic interactive privacy-visibility inspector replacing the generic
+ * bubble/node diagram. Works instantaneously on slow phones and respects
+ * prefers-reduced-motion.
+ */
 export function NetworkGraph({
   interactive = true,
 }: {
   centerLabel?: string;
   interactive?: boolean;
 }) {
-  const [selectedId, setSelectedId] = useState<string>("you");
-  const selectedNode = NODES.find((n) => n.id === selectedId) ?? NODES[0];
+  const [lens, setLens] = useState<AudienceLens>("circle");
+  const activeLens = LENSES[lens];
 
   return (
-    <div className="space-y-2.5">
-      <div className="relative h-[250px] w-full overflow-hidden rounded-2xl border border-border bg-secondary/60">
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full"
-          aria-hidden="true"
-        >
-          {EDGE_PAIRS.map(([a, b]) => {
-            const na = NODES[a];
-            const nb = NODES[b];
-            const highlighted = selectedId === na.id || selectedId === nb.id;
-            return (
-              <line
-                key={`${na.id}-${nb.id}`}
-                x1={na.xFraction * 100}
-                y1={na.yFraction * 100}
-                x2={nb.xFraction * 100}
-                y2={nb.yFraction * 100}
-                stroke={highlighted ? "#02A95C" : "#9AA5A0"}
-                strokeOpacity={highlighted ? 0.85 : 0.35}
-                strokeWidth={highlighted ? 0.8 : 0.45}
-              />
-            );
-          })}
-        </svg>
-
-        {NODES.map((node) => {
-          const isSelected = selectedNode.id === node.id;
+    <div className="flex flex-col rounded-2xl border border-border bg-[#FFE8D6]/45 p-4 sm:p-5">
+      {/* Interactive segmented lens switcher */}
+      <div
+        role="tablist"
+        aria-label="Inspect who can see a student request"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1"
+      >
+        {(Object.keys(LENSES) as AudienceLens[]).map((key) => {
+          const isSelected = lens === key;
           return (
             <button
-              key={node.id}
+              key={key}
+              role="tab"
               type="button"
               disabled={!interactive}
-              onClick={() => interactive && setSelectedId(node.id)}
-              onMouseEnter={() => interactive && setSelectedId(node.id)}
-              aria-label={`${node.label} — ${node.relation}`}
-              style={{
-                left: `${node.xFraction * 100}%`,
-                top: `${node.yFraction * 100}%`,
-              }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-none"
+              aria-selected={isSelected}
+              onClick={() => interactive && setLens(key)}
+              className={cn(
+                "min-h-11 whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-colors",
+                isSelected
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              <div className="flex flex-col items-center">
-                <span
-                  className={cn(
-                    "relative flex items-center justify-center rounded-full border-2 border-white shadow-sm transition-transform duration-200",
-                    isSelected && "scale-110 ring-8 ring-[#02A95C]/20",
-                  )}
-                  style={{
-                    width: node.radiusPx * 2,
-                    height: node.radiusPx * 2,
-                    backgroundColor: node.color,
-                  }}
-                />
-                <span className="mt-1 rounded-full border border-border/80 bg-card/95 px-2 py-0.5 text-[10px] font-semibold text-foreground shadow-xs">
-                  {node.label}
-                </span>
-              </div>
+              {LENSES[key].label}
             </button>
           );
         })}
       </div>
 
-      {interactive && selectedNode ? (
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
-          <span
-            className="h-3 w-3 shrink-0 rounded-full"
-            style={{ backgroundColor: selectedNode.color }}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-foreground">
-              {selectedNode.label} · {selectedNode.roleHint}
-            </p>
-            <p className="text-xs text-muted-foreground">{selectedNode.relation}</p>
-          </div>
-          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">
-            Interactive node
-          </span>
+      {/* Header */}
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <div>
+          <p className="font-display text-sm font-bold text-foreground">
+            Sample view: {activeLens.label}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{activeLens.summary}</p>
         </div>
-      ) : null}
+        <span className="shrink-0 text-primary" aria-hidden="true">
+          {lens === "classmates" ? (
+            <EyeOff className="h-4.5 w-4.5" />
+          ) : lens === "circle" ? (
+            <Lock className="h-4.5 w-4.5" />
+          ) : (
+            <ShieldCheck className="h-4.5 w-4.5" />
+          )}
+        </span>
+      </div>
+
+      {/* Crisp ledger-style visibility rows (zero nested boxes) */}
+      <dl className="mt-4 divide-y divide-border/80 border-y border-border/80 text-xs">
+        {activeLens.rows.map((row) => (
+          <div key={row.field} className="flex items-center justify-between gap-3 py-3">
+            <dt className="text-muted-foreground">{row.field}</dt>
+            <dd
+              className={cn(
+                "inline-flex items-center gap-1.5 text-right font-semibold tabular-nums",
+                row.visible ? "text-[#027A43]" : "text-foreground/75",
+              )}
+            >
+              {row.visible ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#02A95C]" aria-hidden="true" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              )}
+              <span>{row.value}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{activeLens.footerNote}</p>
     </div>
   );
 }

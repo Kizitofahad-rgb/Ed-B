@@ -81,7 +81,7 @@ function LandingScreen() {
             </span>
 
             <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem]">
-              We rise by lifting others.
+              To rise by lifting others.
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
