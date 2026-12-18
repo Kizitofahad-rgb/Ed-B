@@ -125,6 +125,11 @@ export interface SupportRequest {
   supportTypes: SupportType[];
   status: VerificationState;
   checks: { identity: boolean; studentStatus: boolean; documents: boolean; humanReview: boolean };
+  verificationGate?: {
+    enrolmentVerified: boolean;
+    needDocumented: boolean;
+    recipientDetailsVerified: boolean;
+  };
   createdAt: string;
   disclosureLevel: DisclosureLevel;
   audienceScope: AudienceScope;
@@ -197,13 +202,21 @@ export interface PartnerCommitment {
   area:
     | "Transparency"
     | "Accountability"
-    | "Student welfare"
-    | "Data protection"
+    | "Student welfare and dignity"
+    | "Data protection and consent"
     | "Fair access"
     | "Institutional respect"
     | "Sustainability";
   mutualCommitment: string;
   platformControl: string;
+}
+
+export interface PartnerCharter {
+  id: string;
+  partnerId: string;
+  headerNotice: string;
+  status: PartnerAgreementStatus;
+  commitments: PartnerCommitment[];
 }
 
 export interface PartnerNextStep {

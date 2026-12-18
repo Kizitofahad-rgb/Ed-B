@@ -58,7 +58,7 @@ const NODES: GraphNodeSpec[] = [
     id: "brian",
     label: "Brian O.",
     roleHint: "Tuition Circle",
-    relation: "Busia alumni coordinator · Direct bursar pool",
+    relation: "Busia alumni coordinator · Tuition circle",
     xFraction: 0.8,
     yFraction: 0.75,
     radiusPx: 16,

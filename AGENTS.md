@@ -1,4 +1,4 @@
-﻿# Ed-Bridge: Agent Instructions
+# Ed-Bridge: Agent Instructions
 
 ## What this is
 Ed-Bridge is a verified, private student network at Makerere. Its thesis is: We rise by lifting others: a verified, private student network at Makerere turning real campus trust into tuition support, student business growth, and access to scholarships.
@@ -18,9 +18,9 @@ Prototype web app (TanStack Start, React 19, Vite, Tailwind 4). All application 
 
 ## Working rules
 - One task per branch. Never commit directly to main. Small commits with clear messages.
-- Read `docs/scope.md` before building. If a task is outside the written scope, stop and ask instead of building it.
+- Read `docs/scope.md`, `docs/decisions.md`, `docs/architecture.md`, and `docs/legal-flags.md` before building. If a task is outside the written scope, stop and ask instead of building it.
 - Do not add dependencies without saying why. Prefer removing unused ones.
-- Before finishing any task run lint, tsc --noEmit, and build. Report results honestly, including failures. Never claim you verified something you did not run.
+- Before finishing any task run `npm run lint`, `npx tsc --noEmit`, and `npm run build`. Report results honestly, including failures. Never claim you verified something you did not run.
 - At the end of every session append an entry to `docs/session-log.md`: what was built, decisions made, assumptions introduced.
 
 ## Commands

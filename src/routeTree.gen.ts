@@ -13,10 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BusinessesRouteImport } from './routes/businesses'
-import { Route as DesignRouteImport } from './routes/design'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ExploreCommunitiesRouteImport } from './routes/explore-communities'
 import { Route as ExploreSupportRouteImport } from './routes/explore-support'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as ImpactRouteImport } from './routes/impact'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -46,9 +46,6 @@ const AdminRoute = AdminRouteImport.update({
 const BusinessesRoute = BusinessesRouteImport.update({
   id: '/businesses',
   path: '/businesses',
-const DesignRoute = DesignRouteImport.update({
-  id: '/design',
-  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoverRoute = DiscoverRouteImport.update({
@@ -64,6 +61,11 @@ const ExploreCommunitiesRoute = ExploreCommunitiesRouteImport.update({
 const ExploreSupportRoute = ExploreSupportRouteImport.update({
   id: '/explore-support',
   path: '/explore-support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeRoute = HomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImpactRoute = ImpactRouteImport.update({
@@ -122,10 +124,10 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
-  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
+  '/home': typeof HomeRoute
   '/impact': typeof ImpactRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -142,10 +144,10 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
-  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
+  '/home': typeof HomeRoute
   '/impact': typeof ImpactRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -163,10 +165,10 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/businesses': typeof BusinessesRoute
-  '/design': typeof DesignRoute
   '/discover': typeof DiscoverRoute
   '/explore-communities': typeof ExploreCommunitiesRoute
   '/explore-support': typeof ExploreSupportRoute
+  '/home': typeof HomeRoute
   '/impact': typeof ImpactRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -185,10 +187,10 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
-    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
+    | '/home'
     | '/impact'
     | '/notifications'
     | '/onboarding'
@@ -205,10 +207,10 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
-    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
+    | '/home'
     | '/impact'
     | '/notifications'
     | '/onboarding'
@@ -225,10 +227,10 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/businesses'
-    | '/design'
     | '/discover'
     | '/explore-communities'
     | '/explore-support'
+    | '/home'
     | '/impact'
     | '/notifications'
     | '/onboarding'
@@ -246,10 +248,10 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   BusinessesRoute: typeof BusinessesRoute
-  DesignRoute: typeof DesignRoute
   DiscoverRoute: typeof DiscoverRoute
   ExploreCommunitiesRoute: typeof ExploreCommunitiesRoute
   ExploreSupportRoute: typeof ExploreSupportRoute
+  HomeRoute: typeof HomeRoute
   ImpactRoute: typeof ImpactRoute
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -290,11 +292,6 @@ declare module '@tanstack/react-router' {
       path: '/businesses'
       fullPath: '/businesses'
       preLoaderRoute: typeof BusinessesRouteImport
-    '/design': {
-      id: '/design'
-      path: '/design'
-      fullPath: '/design'
-      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discover': {
@@ -316,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/explore-support'
       fullPath: '/explore-support'
       preLoaderRoute: typeof ExploreSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/home': {
+      id: '/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/impact': {
@@ -396,10 +400,10 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   BusinessesRoute: BusinessesRoute,
-  DesignRoute: DesignRoute,
   DiscoverRoute: DiscoverRoute,
   ExploreCommunitiesRoute: ExploreCommunitiesRoute,
   ExploreSupportRoute: ExploreSupportRoute,
+  HomeRoute: HomeRoute,
   ImpactRoute: ImpactRoute,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,

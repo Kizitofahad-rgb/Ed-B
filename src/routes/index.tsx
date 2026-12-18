@@ -508,7 +508,7 @@ function HomeScreen() {
                   <>
                     <CompareRowDark
                       title="TikTok / Public Crowdfunding"
-                      body="Forces public begging on camera with zero scam verification."
+                      body="Forces public appeals on camera with zero verification."
                       isGood={false}
                     />
                     <CompareRowDark

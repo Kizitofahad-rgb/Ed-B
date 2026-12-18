@@ -19,8 +19,13 @@ import {
 import {
   AUDIENCE_META,
   DISBURSEMENT_META,
+  PAYOUT_RECIPIENT_TITLE,
+  aggregateLedgerTotals,
   displayPartnerName,
+  getVerificationGate,
+  isPayoutVerificationComplete,
   peopleById,
+  ugx,
 } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest, VerificationState } from "@/lib/edbridge/types";
@@ -42,9 +47,11 @@ const states: { value: VerificationState; label: string }[] = [
 ];
 
 function AdminScreen() {
-  const { requests, updateRequestStatus } = useEdBridge();
+  const { requests, updateRequestStatus, toggleVerificationGate } = useEdBridge();
   const [filterStatus, setFilterStatus] = useState<VerificationState | null>("pending");
   const [inspected, setInspected] = useState<SupportRequest | null>(null);
+
+  const ledgerTotals = useMemo(() => aggregateLedgerTotals(requests), [requests]);
 
   const filtered = useMemo(() => {
     return filterStatus === null ? requests : requests.filter((r) => r.status === filterStatus);
@@ -55,8 +62,44 @@ function AdminScreen() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-3.5 px-4 py-4 sm:px-6 sm:py-6">
         <SectionHeader
           title="Human Verification Queue"
-          subtitle="Inspect private student IDs & bursar invoices before requests go live"
+          subtitle="Inspect private student IDs & fee invoices before requests go live"
         />
+
+        {/* Funds Summary by Channel and by Request */}
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-foreground">Funds Totals (Demo)</h2>
+            <span className="text-[11px] font-semibold text-muted-foreground">
+              Demo payment: no real money moved
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ledgerTotals.byChannel.map((ch) => (
+              <div key={ch.channel} className="rounded-xl bg-secondary/45 p-2.5 text-xs">
+                <p className="text-[11px] text-muted-foreground">{ch.channel}</p>
+                <p className="mt-0.5 font-bold text-foreground">{ugx(ch.totalUGX)}</p>
+                <p className="text-[11px] text-muted-foreground">{ch.count} gifts</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 space-y-1.5 text-xs">
+            {ledgerTotals.byRequest
+              .filter((r) => r.goalUGX > 0)
+              .map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 px-3 py-2"
+                >
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    {r.aliasLabel} · {PAYOUT_RECIPIENT_TITLE[r.payoutRecipient]}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Raised {ugx(r.raisedUGX)} / Goal {ugx(r.goalUGX)} · Surplus {ugx(r.surplusUGX)}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </section>
 
         <div className="flex gap-2 overflow-x-auto pb-1">
           <button
@@ -105,6 +148,10 @@ function AdminScreen() {
           <div className="space-y-3">
             {filtered.map((req) => {
               const person = peopleById[req.personId];
+              const gate = getVerificationGate(req);
+              const allThreeChecked =
+                gate.enrolmentVerified && gate.needDocumented && gate.recipientDetailsVerified;
+              const payoutReady = isPayoutVerificationComplete(req);
               return (
                 <article
                   key={req.id}
@@ -119,7 +166,19 @@ function AdminScreen() {
                         Public display: {req.aliasLabel}
                       </p>
                     </div>
-                    <StatusBadge status={req.status} />
+                    <div className="flex flex-col items-end gap-1">
+                      <StatusBadge status={req.status} />
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                          payoutReady
+                            ? "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]"
+                            : "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]",
+                        )}
+                      >
+                        Payout: {payoutReady ? "Ready (simulated)" : "Pending verification"}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -135,6 +194,35 @@ function AdminScreen() {
                   <h3 className="mt-2 text-sm font-bold text-foreground">{req.title}</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">{req.need}</p>
 
+                  {/* 3-item Verification Gate */}
+                  <div className="mt-3 rounded-xl border border-border bg-secondary/35 p-3">
+                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                      3-Step Verification Gate (Required before payout)
+                    </p>
+                    <div className="grid gap-1.5 sm:grid-cols-3">
+                      {(
+                        [
+                          { key: "enrolmentVerified", label: "Enrolment verified" },
+                          { key: "needDocumented", label: "Need documented" },
+                          { key: "recipientDetailsVerified", label: "Recipient details verified" },
+                        ] as const
+                      ).map((item) => (
+                        <label
+                          key={item.key}
+                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={gate[item.key]}
+                            onChange={() => toggleVerificationGate(req.id, item.key)}
+                            className="h-4.5 w-4.5 shrink-0 accent-primary"
+                          />
+                          <span>{item.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <Button
                       variant="outline"
@@ -144,14 +232,14 @@ function AdminScreen() {
                       <FileText className="h-4 w-4" /> Inspect Docs
                     </Button>
                     <Button
-                      disabled={req.status === "verified"}
+                      disabled={req.status === "verified" || !allThreeChecked}
                       onClick={() => {
                         updateRequestStatus(req.id, "verified");
                         toast.success("Request verified");
                       }}
                       className="h-11 rounded-xl text-xs"
                     >
-                      Verify
+                      {allThreeChecked ? "Verify" : "Tick 3 checks first"}
                     </Button>
                   </div>
 
@@ -162,7 +250,7 @@ function AdminScreen() {
                         updateRequestStatus(req.id, "needs-info");
                         toast.info("Marked Needs Info");
                       }}
-                      className="py-1.5 text-xs font-semibold text-[var(--warning)] hover:underline"
+                      className="min-h-11 py-1.5 text-xs font-semibold text-[var(--warning)] hover:underline"
                     >
                       Needs Info
                     </button>
@@ -172,7 +260,7 @@ function AdminScreen() {
                         updateRequestStatus(req.id, "rejected");
                         toast.error("Request rejected");
                       }}
-                      className="py-1.5 text-xs font-semibold text-destructive hover:underline"
+                      className="min-h-11 py-1.5 text-xs font-semibold text-destructive hover:underline"
                     >
                       Reject
                     </button>
@@ -212,7 +300,7 @@ function AdminScreen() {
                 ) : null}
                 <hr className="border-border" />
                 <p>• Makerere Student ID: Verified (Active Sem 2)</p>
-                <p>• Bursar / Vendor Quote: Attached &amp; matched</p>
+                <p>• Invoice / Vendor Quote: Attached &amp; checked</p>
                 <p>• Voluntary Informed Consent &amp; Non-Guarantee Notice: Confirmed</p>
                 <p className="font-semibold text-[var(--success)]">
                   • Classmate Privacy: Protected (Never leaked publicly)

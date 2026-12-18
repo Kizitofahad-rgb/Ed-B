@@ -23,6 +23,15 @@ import { BrandMark, BrandWordmark } from "@/components/edbridge/BrandMark";
 import { useEdBridge, type DemoRole } from "@/lib/edbridge/store";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { FEEDBACK_FORM_URL } from "@/lib/config/env";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +52,7 @@ const primaryTabs = [
 ] as const;
 
 const desktopNavLinks = [
+  { to: "/home", label: "Feed" },
   { to: "/explore-support", label: "Support" },
   { to: "/businesses", label: "Businesses" },
   { to: "/scholarships", label: "Scholarships" },
@@ -62,11 +72,84 @@ const roleLabelMap: Record<DemoRole, string> = {
 export function AppShell({ children }: { children: ReactNode; headerTone?: "auto" | "dark" }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground pb-20 md:pb-0">
+      <PrototypeRibbon />
       <SiteHeader />
       <main className="min-w-0 flex-1">{children}</main>
       <SiteFooter />
       <MobileBottomBar />
     </div>
+  );
+}
+
+function PrototypeRibbon() {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackNote, setFeedbackNote] = useState("");
+
+  const handleOpenFeedback = () => {
+    if (FEEDBACK_FORM_URL) {
+      window.open(FEEDBACK_FORM_URL, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setFeedbackOpen(true);
+  };
+
+  return (
+    <>
+      <div
+        role="region"
+        aria-label="Prototype notice"
+        className="border-b border-border bg-[#132B1F] px-3 py-1 text-xs text-white"
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <p className="font-medium text-white">Prototype: sample data, no real money.</p>
+          <button
+            type="button"
+            onClick={handleOpenFeedback}
+            className="inline-flex min-h-11 items-center rounded-full border border-[#CEF8A6]/60 bg-[#1B3D2C] px-3.5 text-xs font-semibold text-[#CEF8A6] transition-colors hover:bg-[#234E39] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CEF8A6]"
+          >
+            Send feedback
+          </button>
+        </div>
+      </div>
+
+      <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
+        <DialogContent className="max-w-md bg-card">
+          <DialogHeader>
+            <DialogTitle>Send prototype feedback</DialogTitle>
+            <DialogDescription>
+              Share what felt confusing or slow on your phone. In deployed builds this opens{" "}
+              <code className="text-xs">VITE_FEEDBACK_FORM_URL</code>.
+            </DialogDescription>
+          </DialogHeader>
+          <textarea
+            rows={4}
+            value={feedbackNote}
+            onChange={(e) => setFeedbackNote(e.target.value)}
+            placeholder="Write a short note for the Ed-Bridge team…"
+            className="w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setFeedbackOpen(false)} className="min-h-11">
+              Close
+            </Button>
+            <Button
+              className="min-h-11"
+              onClick={() => {
+                if (!feedbackNote.trim()) {
+                  toast.info("Write a quick note first, or close to return.");
+                  return;
+                }
+                setFeedbackNote("");
+                setFeedbackOpen(false);
+                toast.success("Feedback noted in this prototype session.");
+              }}
+            >
+              Save feedback
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -78,7 +161,7 @@ function MobileBottomBar() {
       aria-label="Bottom navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-lg md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1">
         {primaryTabs.map((tab) => {
           const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
           const Icon = tab.icon;
@@ -86,7 +169,7 @@ function MobileBottomBar() {
             <Link
               key={tab.to}
               to={tab.to}
-              className="flex flex-col items-center gap-0.5 py-1 text-center"
+              className="flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 text-center"
             >
               <span
                 className={cn(
@@ -124,12 +207,15 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/92 text-foreground backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex shrink-0 items-center transition-opacity hover:opacity-90">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          className="flex min-h-11 shrink-0 items-center transition-opacity hover:opacity-90"
+        >
           <BrandWordmark subtitle={role !== "visitor" ? `${roleLabelMap[role]} Mode` : undefined} />
         </Link>
 
-        {/* GoFundMe-inspired centered navigation strip */}
+        {/* Centered navigation strip */}
         <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {desktopNavLinks.map((item) => {
             const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -138,10 +224,10 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium transition-colors",
                   active
                     ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-fg)]"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                    : "text-foreground/80 hover:bg-secondary hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -151,12 +237,12 @@ export function SiteHeader() {
         </nav>
 
         {/* Right utility actions + primary CTA */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <Link
-            to="/opportunities"
-            aria-label="Student Businesses & Bursaries"
-            title="Student Businesses & Bursaries"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+            to="/businesses"
+            aria-label="Student Businesses"
+            title="Student Businesses"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
           >
             <Briefcase className="h-4.5 w-4.5" />
           </Link>
@@ -165,11 +251,11 @@ export function SiteHeader() {
             to="/notifications"
             aria-label="Notifications"
             title="Notifications"
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
           >
             <Bell className="h-4.5 w-4.5" />
             {unread > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
                 {unread}
               </span>
             )}
@@ -180,14 +266,14 @@ export function SiteHeader() {
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             title={theme === "dark" ? "Light mode" : "Dark mode"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
           >
             {theme === "dark" ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
           </button>
 
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 rounded-full px-3.5 text-xs">
+              <Button variant="outline" size="sm" className="h-11 rounded-full px-3.5 text-xs">
                 {role === "visitor" ? "Views" : roleLabelMap[role]}
                 <ChevronDown className="ml-1 h-3.5 w-3.5" />
               </Button>
@@ -197,6 +283,9 @@ export function SiteHeader() {
                 Switch Workspace
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate({ to: "/home" })}>
+                <Compass className="mr-2 h-4 w-4" /> My Circle Feed (/home)
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
                   setRole("student");
@@ -213,8 +302,11 @@ export function SiteHeader() {
               >
                 <Handshake className="mr-2 h-4 w-4" /> Supporter Hub &amp; Streak
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate({ to: "/opportunities" })}>
-                <Briefcase className="mr-2 h-4 w-4" /> Student Businesses &amp; Bursaries
+              <DropdownMenuItem onClick={() => navigate({ to: "/businesses" })}>
+                <Briefcase className="mr-2 h-4 w-4" /> Student Businesses
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate({ to: "/scholarships" })}>
+                <School className="mr-2 h-4 w-4" /> Scholarships &amp; Partners
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
@@ -234,7 +326,7 @@ export function SiteHeader() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate({ to: "/onboarding" })}>
-                <UserPlus className="mr-2 h-4 w-4" /> 4-Step Onboarding Wizard
+                <UserPlus className="mr-2 h-4 w-4" /> Onboarding Wizard
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
                 <Info className="mr-2 h-4 w-4" /> About Ed-Bridge
@@ -261,7 +353,7 @@ export function SiteHeader() {
               setRole("student");
               navigate({ to: "/student" });
             }}
-            className="hidden h-9 rounded-full px-4 text-xs sm:inline-flex"
+            className="hidden h-11 rounded-full px-4 text-xs sm:inline-flex"
           >
             <Shield className="h-3.5 w-3.5" />
             Seek Quiet Aid

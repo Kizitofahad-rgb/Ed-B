@@ -13,6 +13,7 @@ import type {
   LedgerEntry,
   Opportunity,
   Organization,
+  PartnerCharter,
   PartnerCommitment,
   PartnerNextStep,
   PayoutLedgerEntry,
@@ -166,7 +167,11 @@ export function disbursementToRecipient(mode: DisbursementMode): PayoutRecipient
 export function requestRefPrefix(request: Pick<SupportRequest, "id" | "aliasLabel">): string {
   const match = request.aliasLabel.match(/#?(EB-\d+)/i);
   if (match?.[1]) return match[1].toUpperCase();
-  const suffix = request.id.replace(/[^a-z0-9]/gi, "").slice(-3).toUpperCase() || "000";
+  const suffix =
+    request.id
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(-3)
+      .toUpperCase() || "000";
   return `EB-${suffix}`;
 }
 
@@ -183,12 +188,8 @@ export function summarizeLedger(request: SupportRequest) {
   const surplusUGX = computeSurplus(raisedUGX, goalUGX);
   const prefix = requestRefPrefix(request);
 
-  const existingPayout = request.ledger.find(
-    (e): e is PayoutLedgerEntry => e.kind === "payout",
-  );
-  const existingSurplus = request.ledger.find(
-    (e): e is SurplusLedgerEntry => e.kind === "surplus",
-  );
+  const existingPayout = request.ledger.find((e): e is PayoutLedgerEntry => e.kind === "payout");
+  const existingSurplus = request.ledger.find((e): e is SurplusLedgerEntry => e.kind === "surplus");
 
   const payoutEntry: PayoutLedgerEntry = existingPayout
     ? { ...existingPayout, amount: payoutUGX, recipient: request.payoutRecipient }
@@ -258,6 +259,25 @@ export function aggregateLedgerTotals(requests: SupportRequest[]) {
   const totalSurplusUGX = byRequest.reduce((sum, r) => sum + r.surplusUGX, 0);
 
   return { byChannel, byRequest, totalRaisedUGX, totalPayoutUGX, totalSurplusUGX };
+}
+
+export function getVerificationGate(req: SupportRequest) {
+  if (req.verificationGate) return req.verificationGate;
+  return {
+    enrolmentVerified: Boolean(req.checks.studentStatus && req.checks.humanReview),
+    needDocumented: Boolean(req.checks.documents && req.checks.humanReview),
+    recipientDetailsVerified: Boolean(req.checks.identity && req.checks.humanReview),
+  };
+}
+
+export function isPayoutVerificationComplete(req: SupportRequest): boolean {
+  const gate = getVerificationGate(req);
+  return (
+    gate.enrolmentVerified &&
+    gate.needDocumented &&
+    gate.recipientDetailsVerified &&
+    req.status === "verified"
+  );
 }
 
 export const DISBURSEMENT_META: Record<DisbursementMode, { label: string; badge: string }> = {
@@ -1070,10 +1090,7 @@ export const opportunities: Opportunity[] = [
       "Partial tuition scholarships planned for continuing students (planned: subject to agreement with the institution).",
     matchReason: "Matched via CoCIS & verified alumni circles.",
     communities: ["cocis", "cedat", "chuss"],
-    eligibilityCriteria: [
-      "Valid Makerere ID & current registration",
-      "Official fee invoice",
-    ],
+    eligibilityCriteria: ["Valid Makerere ID & current registration", "Official fee invoice"],
     applicationSteps: [
       "Pick Shielded Alias or Circle Trusted",
       "Attach fee invoice for verification",
@@ -1169,8 +1186,7 @@ export const organizations: Organization[] = [
     campaigns: 6,
     mentorshipSessions: 132,
     opportunitiesCreated: 47,
-    blurb:
-      "Coordinates alumni tuition matching pools and mentorship cohorts.",
+    blurb: "Coordinates alumni tuition matching pools and mentorship cohorts.",
     planTier: "Ed-Bridge Enterprise",
   },
   {
@@ -1252,13 +1268,13 @@ export function createStandardCommitments(): PartnerCommitment[] {
       platformControl: "Aggregated cohort ledger & dual focal sign-off receipts.",
     },
     {
-      area: "Student welfare",
+      area: "Student welfare and dignity",
       mutualCommitment:
         "Prioritising students' educational continuity, dignity, and best interests.",
       platformControl: "Shielded Alias (#EB-xxx) keeps classmate privacy intact.",
     },
     {
-      area: "Data protection",
+      area: "Data protection and consent",
       mutualCommitment:
         "Safeguarding academic & financial records; sharing only with lawful consent.",
       platformControl: "Consent-gated referrals & zero partner database scraping.",
@@ -1297,6 +1313,18 @@ export function createStandardNextSteps(initialDoneCount = 1): PartnerNextStep[]
     done: idx < initialDoneCount,
   }));
 }
+
+export const PARTNER_CHARTER_HEADER = "Draft for discussion: not a signed agreement";
+
+export const seedPartnerCharters: PartnerCharter[] = [
+  {
+    id: "charter-default",
+    partnerId: "org-mumsa",
+    headerNotice: PARTNER_CHARTER_HEADER,
+    status: "proposed-framework",
+    commitments: createStandardCommitments(),
+  },
+];
 
 export const seedStakeholderPartners: StakeholderPartner[] = [
   {

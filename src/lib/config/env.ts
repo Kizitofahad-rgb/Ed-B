@@ -14,6 +14,7 @@ export interface AppConfig {
     realPayments: boolean;
     realDocumentStorage: boolean;
   };
+  feedbackFormUrl: string;
 }
 
 // Safely extract environment variables without hardcoding secrets
@@ -26,6 +27,8 @@ const getEnvVar = (key: string, defaultValue = ""): string => {
 
 const supabaseUrl = getEnvVar("VITE_SUPABASE_URL");
 const supabaseAnonKey = getEnvVar("VITE_SUPABASE_ANON_KEY");
+
+export const FEEDBACK_FORM_URL = getEnvVar("VITE_FEEDBACK_FORM_URL");
 
 export const config: AppConfig = {
   env: (getEnvVar("MODE", "development") as AppConfig["env"]) || "development",
@@ -41,4 +44,5 @@ export const config: AppConfig = {
     realPayments: Boolean(getEnvVar("VITE_ENABLE_REAL_PAYMENTS")),
     realDocumentStorage: Boolean(getEnvVar("VITE_ENABLE_REAL_STORAGE")),
   },
+  feedbackFormUrl: FEEDBACK_FORM_URL,
 };

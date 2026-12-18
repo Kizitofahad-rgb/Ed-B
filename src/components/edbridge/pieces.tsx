@@ -483,7 +483,7 @@ export function VerificationChecks({ checks }: { checks: SupportRequest["checks"
   const items: [string, boolean][] = [
     ["University identity & student number", checks.identity],
     ["Current semester enrollment standing", checks.studentStatus],
-    ["Official bursar invoice / hostel quote", checks.documents],
+    ["Fee invoice / hostel quote", checks.documents],
     ["Human reviewer sign-off", checks.humanReview],
   ];
   return (

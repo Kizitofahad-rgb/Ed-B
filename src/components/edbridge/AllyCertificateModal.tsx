@@ -81,7 +81,7 @@ export function AllyCertificateModal({
     allyCertificate.credentialId,
   )}&certUrl=${encodeURIComponent(verifyUrl)}`;
 
-  const linkedInPostText = `Honored to earn my Verified Campus Impact & Peer-Support Ally credential from Ed-Bridge (${allyCertificate.credentialId}).\n\nOver ${allyCertificate.totalShares} verified broadcasts across WhatsApp, Instagram, Facebook & TikTok helped Makerere students access direct bursar support without public begging—and boosted student-owned small businesses hiring peers.\n\nWe rise by lifting others. #Makerere #EdBridge #SocialImpact #EducationAccess #PeerSupport`;
+  const linkedInPostText = `Honored to earn my Verified Campus Impact & Peer-Support Ally credential from Ed-Bridge (${allyCertificate.credentialId}).\n\nOver ${allyCertificate.totalShares} verified broadcasts across WhatsApp, Instagram, Facebook & TikTok helped Makerere students access verified tuition support with identity shielded—and boosted student-owned small businesses hiring peers.\n\nWe rise by lifting others. #Makerere #EdBridge #SocialImpact #EducationAccess #PeerSupport`;
 
   const handleDownloadPng = () => {
     if (!allyCertificate.unlocked || !previewUrl) return;

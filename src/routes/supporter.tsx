@@ -143,7 +143,7 @@ function SupporterDashboardScreen() {
           <EmptyStateCard
             icon={SearchX}
             title={`No requests in "${activeFilter}"`}
-            subtitle="Switch back to All Verified to browse students seeking direct bursar settlement or mentorship."
+            subtitle="Switch back to All Verified to browse verified student support requests or mentorship."
             actionLabel="Show All Verified"
             onAction={() => setActiveFilter("All Verified")}
           />

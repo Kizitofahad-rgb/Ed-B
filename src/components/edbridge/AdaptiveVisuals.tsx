@@ -9,15 +9,23 @@ const LazyNetworkGraph = lazy(() =>
   })),
 );
 
-/** Avoids downloading animated/WebGL visuals for reduced-motion and data-saving visitors. */
+/** Avoids downloading animated/WebGL visuals for reduced-motion, data-saving, or slow/small devices. */
 function useCanLoadRichVisuals() {
   const [canLoad, setCanLoad] = useState(false);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
-      .connection;
-    setCanLoad(!reducedMotion && !connection?.saveData);
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection;
+    const slowNet =
+      connection?.saveData ||
+      connection?.effectiveType === "slow-2g" ||
+      connection?.effectiveType === "2g";
+    const lowCores =
+      typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2;
+    const smallViewport = window.innerWidth < 480 && lowCores;
+    setCanLoad(!reducedMotion && !slowNet && !lowCores && !smallViewport);
   }, []);
 
   return canLoad;

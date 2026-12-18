@@ -59,8 +59,8 @@ export function ShieldedBroadcastStudioDialog({
         typeof window !== "undefined" ? window.location.origin : "https://edbridge.mak";
       const shareUrl = `${origin}/support/${req.id}`;
       const caption = isShielded
-        ? `Verified Makerere student (${req.aliasLabel}) needs ${req.category.toLowerCase()} support: "${req.title}". 100% ${DISBURSEMENT_META[req.disbursementMode].badge} — zero cash leaks & identity shielded from classmates. Help directly here: ${shareUrl} #EdBridge #Makerere`
-        : `${displayName} is verified on Ed-Bridge for ${req.category.toLowerCase()}: "${req.title}". Settled directly via ${DISBURSEMENT_META[req.disbursementMode].badge}. Verify & support here: ${shareUrl} #EdBridge #Makerere`;
+        ? `Verified Makerere student (${req.aliasLabel}) needs ${req.category.toLowerCase()} support: "${req.title}". Planned recipient: ${DISBURSEMENT_META[req.disbursementMode].badge} — identity shielded from classmates. Help directly here: ${shareUrl} #EdBridge #Makerere`
+        : `${displayName} is verified on Ed-Bridge for ${req.category.toLowerCase()}: "${req.title}". Planned recipient: ${DISBURSEMENT_META[req.disbursementMode].badge}. Verify & support here: ${shareUrl} #EdBridge #Makerere`;
 
       return {
         id: req.id,
@@ -131,11 +131,12 @@ export function ShieldedBroadcastStudioDialog({
       /* ignore clipboard denial */
     }
 
-    // Platform dispatch
+    // Platform dispatch (demo-safe: no external wa.me navigation)
     if (platform === "whatsapp") {
       downloadImage();
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(targetMeta.caption)}`;
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+      toast.info(
+        "Demo: card PNG & caption copied. In production this shares directly to WhatsApp.",
+      );
     } else if (platform === "facebook") {
       downloadImage();
       const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
@@ -229,7 +230,7 @@ export function ShieldedBroadcastStudioDialog({
               <Users className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p className="font-bold">
-                  Circle Trusted Mode — Share Inside Alumni &amp; MUMSA Groups
+                  Circle Trusted Mode — Share Inside Alumni &amp; Circle Groups
                 </p>
                 <p className="mt-0.5 text-[11px] opacity-90">
                   Student consented to share their name within verified alumni/hall circles rather
@@ -243,7 +244,8 @@ export function ShieldedBroadcastStudioDialog({
               <div>
                 <p className="font-bold">Public Verified Mode — Student Opted to Be Identified</p>
                 <p className="mt-0.5 text-[11px] opacity-90">
-                  Includes verified student portrait, name, and Direct Bursar link for open sharing.
+                  Includes verified student portrait, name, and verified request link for open
+                  sharing.
                 </p>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import { Button } from "@/components/ui/button";
+import { daysUntil, deadlineProgress } from "@/lib/dates";
 import { useEdBridge } from "@/lib/edbridge/store";
 import { displayPartnerName } from "@/lib/edbridge/data";
 import type { Opportunity } from "@/lib/edbridge/types";
@@ -25,13 +26,13 @@ function ScholarshipsPage() {
         <nav aria-label="Explore opportunities" className="flex gap-2 border-b border-border pb-3">
           <Link
             to="/businesses"
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground"
+            className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground"
           >
             Businesses
           </Link>
           <Link
             to="/scholarships"
-            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
           >
             Scholarships
           </Link>
@@ -55,8 +56,11 @@ function ScholarshipsPage() {
 function ScholarshipCard({ item }: { item: Opportunity }) {
   const { appliedOpportunities, applyOpportunity } = useEdBridge();
   const applied = appliedOpportunities.includes(item.id);
-  const days = Math.max(0, item.closesInDays);
-  const progress = Math.max(5, Math.min(100, (days / 30) * 100));
+  const computed = item.deadlineDate ? daysUntil(item.deadlineDate) : Number.NaN;
+  const days = Number.isFinite(computed) ? Math.max(0, computed) : Math.max(0, item.closesInDays);
+  const progress = Math.max(5, deadlineProgress(days, 30));
+  const closingSoon = days <= 14;
+  const ringColor = closingSoon ? "#F59E0B" : "var(--primary)";
   const steps = item.applicationSteps?.length
     ? item.applicationSteps
     : ["Review eligibility", "Prepare required documents", "Submit to the provider"];
@@ -64,9 +68,16 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
     <article className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-            Scholarship
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+              Scholarship
+            </p>
+            {closingSoon ? (
+              <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]">
+                Closing soon
+              </span>
+            ) : null}
+          </div>
           <h2 className="mt-1 text-lg font-bold text-foreground">{item.title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Provider: {displayPartnerName(item.partnerId, item.fundingPartner ?? item.org)}
@@ -75,7 +86,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
         <div
           className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
           style={{
-            background: `conic-gradient(var(--primary) ${progress}%, var(--border) ${progress}% 100%)`,
+            background: `conic-gradient(${ringColor} ${progress}%, var(--border) ${progress}% 100%)`,
           }}
           role="img"
           aria-label={`${days} days left`}

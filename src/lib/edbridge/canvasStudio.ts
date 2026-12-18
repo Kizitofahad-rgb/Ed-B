@@ -223,7 +223,7 @@ export async function renderBroadcastCardDataUrl(
         ctx,
         padX,
         cursorY,
-        "CIRCLE TRUSTED · SHARE IN ALUMNI / MUMSA GROUPS",
+        "CIRCLE TRUSTED · SHARE IN ALUMNI & CIRCLE GROUPS",
         "#FEF3C7",
         "#78350F",
       );
@@ -384,7 +384,7 @@ export async function renderBroadcastCardDataUrl(
     ctx.fillStyle = isShielded || isCircle ? "#132B1F" : "#CEF8A6";
     ctx.font = "800 28px Plus Jakarta Sans, sans-serif";
     ctx.fillText(
-      `100% ${DISBURSEMENT_META[req.disbursementMode].badge}`,
+      `Planned: ${DISBURSEMENT_META[req.disbursementMode].badge}`,
       padX + 34,
       footerY + (isStory ? 34 : 24),
     );
@@ -664,7 +664,7 @@ export async function renderCertificateDataUrl(params: {
   const citation =
     `For advancing dignified student continuity at Makerere University by verifying and amplifying ` +
     `${certificate.totalShares} shielded tuition requests and student-founded small businesses across ` +
-    `campus and alumni networks—driving direct bursar support and peer employment without public begging.`;
+    `campus and alumni networks—driving transparent support and peer hiring with student dignity protected.`;
   const citLines = wrapLines(ctx, citation, 1080, 3);
   let citY = 550;
   for (const line of citLines) {
@@ -680,7 +680,7 @@ export async function renderCertificateDataUrl(params: {
   const pillars = [
     { val: `${certificate.totalShares} Verified`, lbl: "Shielded Social Broadcasts" },
     { val: `${impactCount} Logged`, lbl: "Passport Impact Actions" },
-    { val: "100% Privacy", lbl: "Dignity & Direct Bursar Standard" },
+    { val: "Privacy First", lbl: "Dignity & Verified Records Standard" },
   ];
 
   pillars.forEach((p, idx) => {

@@ -53,7 +53,7 @@ function ImpactPassportScreen() {
   const [showCertModal, setShowCertModal] = useState(false);
 
   const [title, setTitle] = useState("");
-  const [fileLabel, setFileLabel] = useState("Makerere_Bursar_Receipt.pdf");
+  const [fileLabel, setFileLabel] = useState("Makerere_Fee_Receipt.pdf");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -188,7 +188,7 @@ function ImpactPassportScreen() {
         {/* Proof of Impact Receipts */}
         <SectionHeader
           title="Proof of Impact Receipts"
-          subtitle="Direct bursar & hostel receipts verifying funds reached their goal"
+          subtitle="Verified fee & hostel receipts showing funds reached their goal"
           actionLabel="Upload"
           onActionClick={() => {
             setError(null);

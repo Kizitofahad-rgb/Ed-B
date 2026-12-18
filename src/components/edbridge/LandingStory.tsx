@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   BadgeCheck,
@@ -326,30 +324,48 @@ export function LandingStory() {
 
   useEffect(() => {
     const root = containerRef.current;
-    if (!root) return;
+    if (!root || typeof window === "undefined") return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection;
+    const lowDataOrSlow =
+      Boolean(connection?.saveData) ||
+      connection?.effectiveType === "slow-2g" ||
+      connection?.effectiveType === "2g" ||
+      (typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2) ||
+      window.innerWidth < 768;
 
-    if (prefersReduced) return;
+    if (prefersReduced || lowDataOrSlow) return;
 
-    gsap.registerPlugin(ScrollTrigger);
+    let cancelled = false;
+    let revertFn: (() => void) | undefined;
 
-    const ctx = gsap.context(() => {
-      const blocks = gsap.utils.toArray<HTMLElement>("[data-story-chapter]");
-      blocks.forEach((block, index) => {
-        ScrollTrigger.create({
-          trigger: block,
-          start: "top 58%",
-          end: "bottom 42%",
-          onEnter: () => setActiveChapter(index),
-          onEnterBack: () => setActiveChapter(index),
-        });
-      });
-    }, root);
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ default: gsap }, { ScrollTrigger }]) => {
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const ctx = gsap.context(() => {
+          const blocks = gsap.utils.toArray<HTMLElement>("[data-story-chapter]");
+          blocks.forEach((block, index) => {
+            ScrollTrigger.create({
+              trigger: block,
+              start: "top 58%",
+              end: "bottom 42%",
+              onEnter: () => setActiveChapter(index),
+              onEnterBack: () => setActiveChapter(index),
+            });
+          });
+        }, root);
+        revertFn = () => ctx.revert();
+      },
+    );
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      revertFn?.();
+    };
   }, []);
 
   return (

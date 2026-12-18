@@ -126,12 +126,19 @@ export function HeroVisual() {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    )?.connection;
+    const slowConnection =
+      Boolean(connection?.saveData) ||
+      connection?.effectiveType === "slow-2g" ||
+      connection?.effectiveType === "2g";
     const lowCores =
       typeof navigator !== "undefined" &&
       typeof navigator.hardwareConcurrency === "number" &&
       navigator.hardwareConcurrency <= 2;
 
-    if (prefersReduced || lowCores) return;
+    if (prefersReduced || lowCores || slowConnection) return;
 
     try {
       const canvas = document.createElement("canvas");

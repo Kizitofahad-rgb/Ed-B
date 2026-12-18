@@ -218,7 +218,7 @@ export function ConsentedReferralDialog({
                 setSummary(e.target.value);
                 setError(null);
               }}
-              placeholder="e.g., Semester 2 tuition balance confirmed; student requested direct bursar settlement under shielded alias."
+              placeholder="e.g., Semester 2 tuition balance confirmed; student requested shielded institutional support."
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
           </div>
@@ -249,7 +249,7 @@ export function ConsentedReferralDialog({
               <span>
                 <strong className="text-foreground">Queue in Verification Desk:</strong>{" "}
                 <span className="text-muted-foreground">
-                  Create a linked request for human document review &amp; direct bursar routing.
+                  Create a linked request for human document review &amp; planned recipient routing.
                 </span>
               </span>
             </label>
@@ -709,7 +709,7 @@ export function PartnerSummaryReportDialog({
       `- Students reached: ${partner.metrics.studentsReached}`,
       `- Consented referrals: ${partner.metrics.referralsSubmitted}`,
       `- Membership verifications confirmed: ${partner.metrics.verificationsConfirmed}`,
-      `- Direct bursaries/equipment matched: ${partner.metrics.bursariesMatched}`,
+      `- Tuition & equipment support matched: ${partner.metrics.bursariesMatched}`,
       `- Capacity & mentorship sessions: ${partner.metrics.capacitySessions + partner.metrics.mentorshipSessions}`,
       `- MoU readiness steps complete: ${completedSteps}/${partner.nextSteps.length}`,
       ``,
@@ -734,10 +734,10 @@ export function PartnerSummaryReportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-primary" />
-            Privacy-Safe Stakeholder Update &amp; Audit
+            Privacy-Safe Stakeholder Summary
           </DialogTitle>
           <DialogDescription>
-            Aggregated progress &amp; direct-bursar records for{" "}
+            Aggregated progress &amp; funds records for{" "}
             {displayPartnerName(partner.id, partner.shortName)} leadership — student personal
             identities stay shielded.
           </DialogDescription>
@@ -806,7 +806,7 @@ export function PartnerSummaryReportDialog({
 
           <div>
             <p className="mb-1.5 font-bold text-foreground">
-              Platform-Wide Direct Settlement Proofs ({proofItems.length})
+              Platform-Wide Verified Funds Proofs ({proofItems.length})
             </p>
             <div className="space-y-1.5">
               {proofItems.slice(0, 3).map((item) => (

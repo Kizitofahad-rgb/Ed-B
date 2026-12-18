@@ -27,7 +27,13 @@ import {
 } from "@/components/edbridge/StakeholderPortalPanels";
 import { EmptyStateCard, MetricStatCard, SectionHeader } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
-import { STAKEHOLDER_SAFEGUARDS, displayPartnerName } from "@/lib/edbridge/data";
+import {
+  PARTNER_CHARTER_HEADER,
+  STAKEHOLDER_SAFEGUARDS,
+  aggregateLedgerTotals,
+  displayPartnerName,
+  ugx,
+} from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { PartnerAgreementStatus } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -45,6 +51,7 @@ type PortalTab = "overview" | "referrals" | "charter" | "programs";
 function OrganizationScreen() {
   const navigate = useNavigate();
   const {
+    requests,
     stakeholderPartners,
     referrals,
     jointFundLedger,
@@ -56,6 +63,7 @@ function OrganizationScreen() {
     updatePartnerFocalPersons,
     confirmReferralMembership,
   } = useEdBridge();
+  const ledgerTotals = useMemo(() => aggregateLedgerTotals(requests), [requests]);
 
   const [selectedPartnerId, setSelectedPartnerId] = useState(
     stakeholderPartners[0]?.id ?? "org-mumsa",
@@ -171,7 +179,7 @@ function OrganizationScreen() {
           <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-secondary/40 p-1 sm:grid-cols-4">
             {(
               [
-                { id: "overview", label: "Overview & Audit" },
+                { id: "overview", label: "Overview & Funds" },
                 { id: "referrals", label: `Referrals (${partnerReferrals.length})` },
                 { id: "charter", label: `Charter (${stepsDone}/${partner.nextSteps.length})` },
                 { id: "programs", label: "Programs & Aid" },
@@ -217,13 +225,41 @@ function OrganizationScreen() {
                 icon={GraduationCap}
               />
               <MetricStatCard
-                label="Bursar Audit Rate"
-                value="100%"
-                caption="Verifiable records"
+                label="Funds Records"
+                value={partnerLedger.length + proofItems.length}
+                caption="Privacy-safe totals"
                 icon={Receipt}
                 accentColorClass="bg-[var(--success)]/15 text-[var(--success)]"
               />
             </div>
+
+            <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-foreground">
+                  Aggregate Counts Only (Demo — No Student Identities Exposed)
+                </h2>
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  Demo payment: no real money moved
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {ledgerTotals.byChannel.map((ch) => (
+                  <div key={ch.channel} className="rounded-xl bg-secondary/45 p-2.5 text-xs">
+                    <p className="text-[11px] text-muted-foreground">{ch.channel}</p>
+                    <p className="mt-0.5 font-bold text-foreground">{ugx(ch.totalUGX)}</p>
+                    <p className="text-[11px] text-muted-foreground">{ch.count} gifts</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs text-muted-foreground">
+                Total demo gifts:{" "}
+                <strong className="text-foreground">{ugx(ledgerTotals.totalRaisedUGX)}</strong> ·
+                Planned payouts:{" "}
+                <strong className="text-primary">{ugx(ledgerTotals.totalPayoutUGX)}</strong> ·
+                Surplus:{" "}
+                <strong className="text-foreground">{ugx(ledgerTotals.totalSurplusUGX)}</strong>
+              </p>
+            </section>
 
             <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
               <h2 className="text-sm font-bold text-foreground">
@@ -273,7 +309,7 @@ function OrganizationScreen() {
                   className="h-11 rounded-xl text-xs font-semibold"
                 >
                   <Download className="h-4 w-4" />
-                  Privacy-Safe Audit Report ({partnerLedger.length + proofItems.length})
+                  Privacy-Safe Funds Summary ({partnerLedger.length + proofItems.length})
                 </Button>
                 <Button
                   variant="outline"
@@ -402,7 +438,7 @@ function OrganizationScreen() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {partner.status === "proposed-framework"
                       ? "Current status: Proposed discussion framework — non-binding until a separate written MoU is approved by both parties."
-                      : "Active pilot/MoU protocols enforced across referrals, consent, and audit records."}
+                      : "Active pilot/MoU protocols enforced across referrals, consent, and funds records."}
                   </p>
                 </div>
                 <StakeholderStatusBadge status={partner.status} />
@@ -566,8 +602,11 @@ function OrganizationScreen() {
 
             {/* 7 Mutual Commitments Matrix */}
             <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+              <div className="mb-3 rounded-xl border border-[#F59E0B]/35 bg-[#FEF3C7]/60 px-3 py-2 text-xs font-bold text-[#78350F] dark:bg-[#78350F]/35 dark:text-[#FCD34D]">
+                {PARTNER_CHARTER_HEADER}
+              </div>
               <h2 className="text-sm font-bold text-foreground">
-                7 Mutual Commitments &amp; Platform Enforcement
+                Partner Charter · 7 Shared Commitments
               </h2>
               <div className="mt-3 space-y-2">
                 {partner.commitments.map((c) => (
@@ -685,8 +724,7 @@ function OrganizationScreen() {
                 Multi-Stakeholder Ecosystem ({stakeholderPartners.length} Partners)
               </h2>
               <p className="text-xs text-muted-foreground">
-                Same privacy, consent &amp; direct-bursar standard ready for any Makerere
-                association
+                Same privacy, consent &amp; funds record standard ready for any Makerere association
               </p>
             </div>
             <Button

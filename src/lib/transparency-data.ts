@@ -273,7 +273,7 @@ export const proofItems: ProofOfImpactItem[] = [
     fileLabel: "UNILAG_Receipt_S8.pdf",
     amountVerified: 1240,
     thumbColor: "from-primary/30 to-primary/5",
-    note: "Tuition fully credited by bursary office.",
+    note: "Tuition credited in demo ledger.",
     verified: true,
   },
   {

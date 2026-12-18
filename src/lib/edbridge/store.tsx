@@ -11,16 +11,23 @@ import {
   ALLY_CERT_THRESHOLD,
   AUDIENCE_META,
   CURRENT_USER_ID,
-  DISBURSEMENT_META,
   DISCLOSURE_META,
+  GIFT_CHANNELS,
+  PAYOUT_RECIPIENT_LABEL,
   STANDARD_NON_GUARANTEE_NOTICE,
+  SURPLUS_POLICY,
+  SURPLUS_POLICY_TEXT,
   communitiesById,
+  computePayout,
+  computeSurplus,
   createStandardCommitments,
   createStandardNextSteps,
   displayPartnerName,
+  nextGiftReference,
   opportunities as seedOpportunities,
   people,
   peopleById,
+  requestRefPrefix,
   seedBroadcastShares,
   seedImpact,
   seedJointFundLedger,
@@ -41,10 +48,14 @@ import type {
   BroadcastTargetKind,
   DisbursementMode,
   DisclosureLevel,
+  GiftChannel,
+  GiftLedgerEntry,
   ImpactEvent,
   JointFundRecord,
+  LedgerEntry,
   Opportunity,
   PartnerAgreementStatus,
+  PayoutLedgerEntry,
   Privacy,
   ProofOfImpactRecord,
   RequestCategory,
@@ -53,6 +64,7 @@ import type {
   StudentReferral,
   SupportRequest,
   SupportType,
+  SurplusLedgerEntry,
   VerificationState,
 } from "./types";
 
@@ -83,15 +95,17 @@ interface Ctx extends State {
   setRole: (r: DemoRole) => void;
   completeOnboarding: (opts?: {
     name?: string;
+    role?: DemoRole;
     institution?: string;
     field?: string;
+    communities?: string[];
     defaultShielded?: boolean;
   }) => void;
   supportFinancially: (
     requestId: string,
     amount: number,
     privacy: Privacy,
-    paymentRail?: string,
+    channel?: GiftChannel,
     encouragementNote?: string,
   ) => void;
   offerSupport: (
@@ -132,6 +146,10 @@ interface Ctx extends State {
     consentConfirmed?: boolean;
   }) => string;
   updateRequestStatus: (requestId: string, status: VerificationState) => void;
+  toggleVerificationGate: (
+    requestId: string,
+    field: "enrolmentVerified" | "needDocumented" | "recipientDetailsVerified",
+  ) => void;
   onboardStakeholderPartner: (input: {
     name: string;
     shortName: string;
@@ -280,32 +298,68 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     requestId,
     amount,
     privacy,
-    paymentRail = "Direct Bursar (MTN MoMo)",
+    channelInput = "MTN MoMo",
     encouragementNote = "",
   ) =>
     update((s) => {
       const req = s.requests.find((r) => r.id === requestId);
       if (!req) return s;
+      const channel: GiftChannel = GIFT_CHANNELS.includes(channelInput) ? channelInput : "MTN MoMo";
       const studentLabel =
         req.disclosureLevel === "shielded-alias"
           ? req.aliasLabel
           : (peopleById[req.personId]?.name ?? req.aliasLabel);
 
-      const previousRaised = req.amountRaised ?? 0;
+      const previousRaised = req.raisedUGX ?? req.amountRaised ?? 0;
       const nextRaised = previousRaised + amount;
-      const target = req.amountNeeded ?? 0;
+      const goal = req.goalUGX ?? req.amountNeeded ?? 0;
+      const nextPayout = computePayout(nextRaised, goal);
+      const nextSurplus = computeSurplus(nextRaised, goal);
+      const nextFundingStatus = goal > 0 && nextRaised >= goal ? "goal_reached" : req.fundingStatus;
+
+      const timestamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+      const prefix = requestRefPrefix(req);
+      const giftEntry: GiftLedgerEntry = {
+        id: `g-${uid()}`,
+        kind: "gift",
+        channel,
+        reference: nextGiftReference(req),
+        amount,
+        time: timestamp,
+      };
+      const payoutEntry: PayoutLedgerEntry = {
+        id: `pay-${req.id}`,
+        kind: "payout",
+        recipient: req.payoutRecipient,
+        reference: `${prefix}-PAYOUT`,
+        amount: nextPayout,
+        time: "Planned (simulated)",
+        simulated: true,
+      };
+      const surplusEntry: SurplusLedgerEntry = {
+        id: `sur-${req.id}`,
+        kind: "surplus",
+        policy: SURPLUS_POLICY,
+        reference: `${prefix}-SURPLUS`,
+        amount: nextSurplus,
+        time: nextSurplus > 0 ? "Calculated" : "None",
+      };
+      const existingGifts = (req.ledger ?? []).filter(
+        (e): e is GiftLedgerEntry => e.kind === "gift",
+      );
+      const nextLedger: LedgerEntry[] = [...existingGifts, giftEntry, payoutEntry, surplusEntry];
 
       let milestoneUpdate: RequestUpdate | null = null;
-      if (target > 0) {
-        const prevPct = (previousRaised * 100) / target;
-        const nextPct = (nextRaised * 100) / target;
+      if (goal > 0) {
+        const prevPct = (previousRaised * 100) / goal;
+        const nextPct = (nextRaised * 100) / goal;
         if (prevPct < 100 && nextPct >= 100) {
           milestoneUpdate = {
             id: `u-${uid()}`,
             authorLabel: "Ed-Bridge Milestone",
             date: "Just now",
-            milestoneTag: "100% Funded!",
-            message: `Goal reached! Funds are queued for ${DISBURSEMENT_META[req.disbursementMode].badge}.`,
+            milestoneTag: "Goal reached",
+            message: `Goal reached! Up to ${ugx(goal)} goes to ${PAYOUT_RECIPIENT_LABEL[req.payoutRecipient]}. Any extra ${SURPLUS_POLICY_TEXT[SURPLUS_POLICY]}.`,
           };
         } else if (prevPct < 75 && nextPct >= 75) {
           milestoneUpdate = {
@@ -313,7 +367,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             authorLabel: "Ed-Bridge Milestone",
             date: "Just now",
             milestoneTag: "75% Milestone",
-            message: `75% of the ${req.category.toLowerCase()} target is now covered!`,
+            message: `75% of the ${req.category.toLowerCase()} goal is now covered.`,
           };
         } else if (prevPct < 50 && nextPct >= 50) {
           milestoneUpdate = {
@@ -321,8 +375,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             authorLabel: "Ed-Bridge Milestone",
             date: "Just now",
             milestoneTag: "50% Milestone",
-            message:
-              "Halfway milestone reached! Every contribution moves this student closer to exams.",
+            message: "Halfway milestone reached toward this student's goal.",
           };
         }
       }
@@ -346,6 +399,9 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             ? {
                 ...r,
                 amountRaised: nextRaised,
+                raisedUGX: nextRaised,
+                fundingStatus: nextFundingStatus,
+                ledger: nextLedger,
                 supporters: r.supporters + 1,
                 updates: [...addedUpdates, ...r.updates],
               }
@@ -359,15 +415,15 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             id: uid(),
             date: today(),
             type: "financial",
-            label: `Direct settlement via ${paymentRail}`,
+            label: `Demo gift via ${channel} (no real money moved)`,
             detail: `${studentLabel} — ${req.title} (${ugx(amount)})`,
             privacy,
           },
           ...s.impact,
         ],
         notifications: notify(s, {
-          title: `Impact recorded (${ugx(amount)})`,
-          body: `Simulated ${paymentRail} settlement to ${studentLabel} added to your Impact Passport.`,
+          title: `Demo gift recorded (${ugx(amount)})`,
+          body: `Demo payment: no real money moved. ${channel} gift to ${studentLabel} added to Funds record.`,
           tone: "impact",
         }),
       };
@@ -558,6 +614,13 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     const disclosureLevel = r.disclosureLevel ?? "shielded-alias";
     const audienceScope = r.audienceScope ?? "alumni-mentors-only";
     const disbursementMode = r.disbursementMode ?? "direct-bursar";
+    const payoutRecipient =
+      disbursementMode === "direct-bursar"
+        ? "institution"
+        : disbursementMode === "direct-vendor"
+          ? "vendor"
+          : "student";
+    const goalUGX = r.amountNeeded ?? 0;
     const aliasLabel =
       disclosureLevel === "shielded-alias"
         ? `Verified CoCIS Year 2 Student · #EB-${Math.floor(100 + Math.random() * 899)}`
@@ -575,11 +638,21 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           why: r.why.trim(),
           amountNeeded: r.amountNeeded,
           amountRaised: 0,
+          goalUGX,
+          raisedUGX: 0,
+          payoutRecipient,
+          fundingStatus: "open",
+          ledger: [],
           deadlineDays: r.deadlineDays,
           supporters: 0,
           supportTypes: r.supportTypes,
           status: "pending",
           checks: { identity: true, studentStatus: true, documents: true, humanReview: false },
+          verificationGate: {
+            enrolmentVerified: false,
+            needDocumented: false,
+            recipientDetailsVerified: false,
+          },
           createdAt: today(),
           disclosureLevel,
           audienceScope,
@@ -614,6 +687,18 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
               ...r,
               status,
               checks: { ...r.checks, humanReview: status === "verified" },
+              verificationGate:
+                status === "verified"
+                  ? {
+                      enrolmentVerified: true,
+                      needDocumented: true,
+                      recipientDetailsVerified: true,
+                    }
+                  : (r.verificationGate ?? {
+                      enrolmentVerified: false,
+                      needDocumented: false,
+                      recipientDetailsVerified: false,
+                    }),
             }
           : r,
       ),
@@ -621,6 +706,36 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         title: `Verification updated to ${status}`,
         body: "Request status updated by human review.",
         tone: "verification",
+      }),
+    }));
+
+  const toggleVerificationGate: Ctx["toggleVerificationGate"] = (requestId, field) =>
+    update((s) => ({
+      ...s,
+      requests: s.requests.map((r) => {
+        if (r.id !== requestId) return r;
+        const current = r.verificationGate ?? {
+          enrolmentVerified: Boolean(r.checks.studentStatus && r.checks.humanReview),
+          needDocumented: Boolean(r.checks.documents && r.checks.humanReview),
+          recipientDetailsVerified: Boolean(r.checks.identity && r.checks.humanReview),
+        };
+        const updatedGate = { ...current, [field]: !current[field] };
+        const allThree =
+          updatedGate.enrolmentVerified &&
+          updatedGate.needDocumented &&
+          updatedGate.recipientDetailsVerified;
+        return {
+          ...r,
+          verificationGate: updatedGate,
+          status: !allThree && r.status === "verified" ? "pending" : r.status,
+          checks: {
+            ...r.checks,
+            studentStatus: updatedGate.enrolmentVerified,
+            documents: updatedGate.needDocumented,
+            identity: updatedGate.recipientDetailsVerified,
+            humanReview: allThree && r.status === "verified",
+          },
+        };
       }),
     }));
 
@@ -795,9 +910,14 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
               title: `${input.category} Support — ${input.hallOrCollege}`,
               category: input.category,
               need: input.referralSummary.trim(),
-              why: `Consented referral coordinated via ${displayPartnerName(partner?.id, partner?.shortName ?? "Partner Desk")} (${input.courseAndYear}). Direct bursar/vendor settlement preserves student dignity.`,
+              why: `Consented referral coordinated via ${displayPartnerName(partner?.id, partner?.shortName ?? "Partner Desk")} (${input.courseAndYear}). Planned recipient settlement preserves student dignity.`,
               amountNeeded: input.amountNeeded ?? 300000,
               amountRaised: 0,
+              goalUGX: input.amountNeeded ?? 300000,
+              raisedUGX: 0,
+              payoutRecipient: "institution" as const,
+              fundingStatus: "open" as const,
+              ledger: [],
               deadlineDays: 14,
               supporters: 0,
               supportTypes: ["financial", "mentorship"] as SupportType[],
@@ -1032,16 +1152,23 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     });
 
   const completeOnboarding: Ctx["completeOnboarding"] = (opts) =>
-    update((s) => ({
-      ...s,
-      onboarded: true,
-      role: "student",
-      notifications: notify(s, {
-        title: "Profile submitted for verification",
-        body: `Welcome, ${opts?.name ?? "Kizito Fahad"} (${opts?.institution ?? "Makerere University"} · ${opts?.field ?? "Computer Science"}). Privacy default: ${opts?.defaultShielded === false ? "Circle Trusted" : "Shielded Alias"}.`,
-        tone: "verification",
-      }),
-    }));
+    update((s) => {
+      const nextRole = opts?.role ?? "student";
+      const nextCommunities = opts?.communities?.length
+        ? Array.from(new Set([...s.joinedCommunities, ...opts.communities]))
+        : s.joinedCommunities;
+      return {
+        ...s,
+        onboarded: true,
+        role: nextRole,
+        joinedCommunities: nextCommunities,
+        notifications: notify(s, {
+          title: "Profile saved with your privacy settings",
+          body: `Welcome${opts?.name ? `, ${opts.name}` : ""} (${opts?.institution ?? "Makerere University"}${opts?.field ? ` · ${opts.field}` : ""}). Privacy default: ${opts?.defaultShielded === false ? "Circle Trusted" : "Shielded Alias"}.`,
+          tone: "verification",
+        }),
+      };
+    });
 
   const recordBroadcastShare: Ctx["recordBroadcastShare"] = (input) => {
     const prevCount = state.broadcastShares.length;
@@ -1163,6 +1290,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       addProofItem,
       createRequest,
       updateRequestStatus,
+      toggleVerificationGate,
       onboardStakeholderPartner,
       togglePartnerNextStep,
       togglePartnerBrandingAuth,
