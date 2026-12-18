@@ -72,10 +72,10 @@ function LandingScreen() {
   return (
     <AppShell>
       {/* 1. Responsive Split Hero with Lightweight Animated SVG Bridge */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#F6FAF4] via-[#FFFFFF] to-[#F6FAF4] pb-10 pt-8 sm:pb-14 sm:pt-12">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFE8D6] via-[#FFF1E4] to-[#FFE8D6] pb-10 pt-8 sm:pb-14 sm:pt-12">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-8">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3.5 py-1.5 text-xs font-bold text-[#027A43] shadow-2xs">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-[#FFF4EA] px-3.5 py-1.5 text-xs font-bold text-[#027A43] shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-[#02A95C]" aria-hidden="true" />
               Makerere University student network
             </span>

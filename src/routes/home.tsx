@@ -356,7 +356,7 @@ function HomeFeedPage() {
           <Link
             to="/student"
             search={{ ask: "1" }}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#027A43] px-5 text-xs font-bold text-white hover:bg-[#016436]"
+            className="btn-glow-green inline-flex min-h-11 items-center justify-center rounded-full px-5 text-xs font-bold transition-all hover:-translate-y-0.5"
           >
             Ask for support
           </Link>
@@ -461,7 +461,7 @@ function FeedRequestMilestoneCard({ request }: { request: SupportRequest }) {
       <Link
         to="/support/$id"
         params={{ id: request.id }}
-        className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-95"
+        className="btn-glow-green mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-xs font-bold transition-all hover:-translate-y-0.5"
       >
         View request &amp; surplus terms
       </Link>

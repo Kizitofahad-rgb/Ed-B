@@ -22,7 +22,7 @@ export function AnimatedBridgeSvg() {
   const animate = useShouldAnimateSvg();
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
+    <div className="relative overflow-hidden rounded-3xl border border-border bg-[#FFF4EA] p-4 shadow-[var(--shadow-card)] sm:p-6">
       <svg
         viewBox="0 0 360 220"
         role="img"
@@ -31,7 +31,7 @@ export function AnimatedBridgeSvg() {
       >
         <defs>
           <linearGradient id="bridgeWarmSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F6FAF4" />
+            <stop offset="0%" stopColor="#FFE8D6" />
             <stop offset="100%" stopColor="#E6F5EA" />
           </linearGradient>
           <radialGradient id="amberSun" cx="50%" cy="50%" r="50%">
