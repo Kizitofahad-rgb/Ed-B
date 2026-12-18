@@ -167,7 +167,7 @@ function HomeFeedPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         <PageHeader
           eyebrow="MY CIRCLE FEED"
           title="For you today"
@@ -343,6 +343,23 @@ function HomeFeedPage() {
                 onContactDemo={() => setContactDemoBiz(biz)}
               />
             ))}
+        </div>
+
+        {/* One clear next step */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+          <div>
+            <p className="text-sm font-bold text-foreground">Need help with tuition or tools?</p>
+            <p className="text-xs text-muted-foreground">
+              Start a private 3-step request or check your verification ticks.
+            </p>
+          </div>
+          <Link
+            to="/student"
+            search={{ ask: "1" }}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#027A43] px-5 text-xs font-bold text-white hover:bg-[#016436]"
+          >
+            Ask for support
+          </Link>
         </div>
       </div>
 
@@ -523,7 +540,7 @@ function FeedScholarshipCard({
   const daysLeft = resolveDaysLeft(item);
   const progress = Math.max(6, deadlineProgress(daysLeft, 30));
   const closingSoon = daysLeft <= 14;
-  const ringColor = closingSoon ? "#F59E0B" : "var(--primary)";
+  const ringColor = closingSoon ? "#FFB020" : "#02A95C";
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">

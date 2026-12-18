@@ -106,10 +106,10 @@ function AdminScreen() {
             type="button"
             onClick={() => setFilterStatus(null)}
             className={cn(
-              "shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+              "min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold",
               filterStatus === null
-                ? "border-primary bg-primary/20 text-foreground"
-                : "border-border bg-card text-muted-foreground",
+                ? "border-[#027A43] bg-[#027A43] text-white"
+                : "border-border bg-card text-foreground",
             )}
           >
             All ({requests.length})
@@ -122,10 +122,10 @@ function AdminScreen() {
                 type="button"
                 onClick={() => setFilterStatus(st.value)}
                 className={cn(
-                  "shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+                  "min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold",
                   filterStatus === st.value
-                    ? "border-primary bg-primary/20 text-foreground"
-                    : "border-border bg-card text-muted-foreground",
+                    ? "border-[#027A43] bg-[#027A43] text-white"
+                    : "border-border bg-card text-foreground",
                 )}
               >
                 {st.label} ({count})
@@ -284,11 +284,11 @@ function AdminScreen() {
                 <p className="font-bold text-foreground">
                   Real Identity (Private): {peopleById[inspected.personId]?.name ?? "Student"}
                 </p>
-                <p className="font-semibold text-[#7D93FF]">
-                  Public Shield Label: {inspected.aliasLabel}
+                <p className="font-semibold text-[#027A43]">
+                  Private label: {inspected.aliasLabel}
                 </p>
-                <p>Audience Scope: {AUDIENCE_META[inspected.audienceScope].label}</p>
-                <p>Settlement Mode: {DISBURSEMENT_META[inspected.disbursementMode].label}</p>
+                <p>Who can see this: {AUDIENCE_META[inspected.audienceScope].label}</p>
+                <p>Where the money goes: {DISBURSEMENT_META[inspected.disbursementMode].label}</p>
                 {inspected.referringPartnerName ? (
                   <p className="font-semibold text-[var(--success)]">
                     Partner Referral Channel:{" "}

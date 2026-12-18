@@ -12,4 +12,11 @@ export default defineConfig({
     server: { entry: "server" },
   },
   nitro: { preset: "vercel" },
+  vite: {
+    server: {
+      host: "0.0.0.0",
+      port: Number(process.env.DEFAULT_APP_PORT) || 3000,
+      allowedHosts: true,
+    },
+  },
 });

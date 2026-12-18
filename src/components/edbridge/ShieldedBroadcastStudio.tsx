@@ -216,8 +216,8 @@ export function ShieldedBroadcastStudioDialog({
             <div className="flex items-start gap-2.5 rounded-2xl border border-[#02A95C]/30 bg-[#132B1F] p-3 text-xs text-white">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#CEF8A6]" />
               <div>
-                <p className="font-bold text-[#CEF8A6]">
-                  Shielded Alias Active — Face &amp; Name Protected
+                <p className="font-bold text-[#E3F6EA]">
+                  Private by default — Face &amp; Name Protected
                 </p>
                 <p className="mt-0.5 text-[11px] text-white/80">
                   This student requested full campus privacy. The generated card removes their photo

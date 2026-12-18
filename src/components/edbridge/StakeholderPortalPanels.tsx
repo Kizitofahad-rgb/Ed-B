@@ -232,9 +232,9 @@ export function ConsentedReferralDialog({
                 className="mt-0.5 h-4 w-4 accent-primary"
               />
               <span>
-                <strong className="text-foreground">Protect with Shielded Alias (#EB-xxx):</strong>{" "}
+                <strong className="text-foreground">Private by default (#EB-xxx):</strong>{" "}
                 <span className="text-muted-foreground">
-                  Hide student name &amp; photo from classmates while verifying privately.
+                  Hide student name &amp; photo from classmates while checking privately.
                 </span>
               </span>
             </label>

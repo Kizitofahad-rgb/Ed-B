@@ -76,34 +76,34 @@ export const DISCLOSURE_META: Record<
   { label: string; subtitle: string; badge: string }
 > = {
   "shielded-alias": {
-    label: "Shielded Alias",
-    subtitle: "Identity verified by Ed-Bridge; real name & face hidden from peers",
-    badge: "Shielded Alias",
+    label: "Private by default",
+    subtitle: "Checked by Ed-Bridge. Your name and photo stay hidden from classmates.",
+    badge: "Private by default",
   },
   "circle-trusted": {
-    label: "Circle Trusted",
-    subtitle: "Visible only to verified alumni & mentors in your college/school",
-    badge: "Circle Trusted",
+    label: "Circle members",
+    subtitle: "Visible only to verified members in your college and school circles.",
+    badge: "Circle members",
   },
   "public-verified": {
-    label: "Public Verified",
-    subtitle: "Name & profile visible across the verified Ed-Bridge network",
-    badge: "Public Verified",
+    label: "Verified network",
+    subtitle: "Your name is visible across verified Ed-Bridge members.",
+    badge: "Verified network",
   },
 };
 
 export const AUDIENCE_META: Record<AudienceScope, { label: string; description: string }> = {
   "alumni-mentors-only": {
-    label: "Alumni & Mentors Only",
-    description: "Hidden from current students & classmates so you keep full privacy on campus",
+    label: "Alumni & mentors only",
+    description: "Hidden from current classmates so your privacy stays protected on campus.",
   },
   "my-communities": {
-    label: "My Communities Only",
-    description: "Shared strictly with your college, course & secondary school alumni circles",
+    label: "My circles only",
+    description: "Shared strictly with the college, course, and school circles you chose.",
   },
   "full-network": {
-    label: "Verified Ed-Bridge Network",
-    description: "Reach all verified alumni, supporters & partner organizations",
+    label: "All verified members",
+    description: "Visible to verified alumni, supporters, and partner teams.",
   },
 };
 
@@ -280,9 +280,21 @@ export function isPayoutVerificationComplete(req: SupportRequest): boolean {
   );
 }
 
+export function getStudentVerificationSteps(req: SupportRequest) {
+  const gate = getVerificationGate(req);
+  const ambassadorChecked =
+    req.status === "verified" || (gate.enrolmentVerified && gate.needDocumented);
+  const edBridgeApproved = req.status === "verified";
+  return [
+    { key: "submitted", label: "Submitted", done: true },
+    { key: "ambassador", label: "Checked by a campus ambassador", done: ambassadorChecked },
+    { key: "approved", label: "Approved by Ed-Bridge", done: edBridgeApproved },
+  ] as const;
+}
+
 export const DISBURSEMENT_META: Record<DisbursementMode, { label: string; badge: string }> = {
   "direct-bursar": {
-    label: "Institution (planned: subject to agreement)",
+    label: "Institution via Makerere PRN (planned: subject to agreement)",
     badge: "Institution (planned)",
   },
   "direct-vendor": {
@@ -290,8 +302,8 @@ export const DISBURSEMENT_META: Record<DisbursementMode, { label: string; badge:
     badge: "Vendor (planned)",
   },
   "milestone-stipend": {
-    label: "Student / Milestone Support",
-    badge: "Student Recipient",
+    label: "Student",
+    badge: "Student",
   },
 };
 
@@ -758,7 +770,7 @@ export const supportRequests: SupportRequest[] = [
     title: "One month hostel & campus sustenance voucher",
     category: "Accommodation",
     need: "UGX 280,000 hostel & meal support while district support processes.",
-    why: "Disbursement shifted by 4 weeks. Hostel support prevents a 3-hour daily commute during coursework weeks.",
+    why: "Payment date shifted by 4 weeks. Hostel support prevents a 3-hour daily commute during coursework weeks.",
     amountNeeded: 280000,
     amountRaised: 145000,
     goalUGX: 280000,
@@ -1092,7 +1104,7 @@ export const opportunities: Opportunity[] = [
     communities: ["cocis", "cedat", "chuss"],
     eligibilityCriteria: ["Valid Makerere ID & current registration", "Official fee invoice"],
     applicationSteps: [
-      "Pick Shielded Alias or Circle Trusted",
+      "Pick Private by default or Circle members",
       "Attach fee invoice for verification",
     ],
     fairAccessNotice: STANDARD_NON_GUARANTEE_NOTICE,
@@ -1271,7 +1283,7 @@ export function createStandardCommitments(): PartnerCommitment[] {
       area: "Student welfare and dignity",
       mutualCommitment:
         "Prioritising students' educational continuity, dignity, and best interests.",
-      platformControl: "Shielded Alias (#EB-xxx) keeps classmate privacy intact.",
+      platformControl: "Private by default (#EB-xxx) keeps classmate privacy intact.",
     },
     {
       area: "Data protection and consent",
@@ -1511,7 +1523,7 @@ export const seedReferrals: StudentReferral[] = [
     consentConfirmed: true,
     nonGuaranteeAcknowledged: true,
     consentScopeNote:
-      "Voluntary referral consent signed; student requested Shielded Alias to protect privacy from peers.",
+      "Voluntary referral consent signed; student requested Private by default to protect privacy from peers.",
     referralSummary:
       "Clinical rotation hostel fee gap while external support processes; planned vendor payout subject to agreement with the institution.",
     membershipVerificationStatus: "pending-partner-check",

@@ -106,24 +106,24 @@ export const Avatar = UserAvatar;
 export function StatusBadge({ status }: { status: SupportRequest["status"] }) {
   const map = {
     verified: {
-      label: "Verified",
+      label: "Approved by Ed-Bridge",
       icon: BadgeCheck,
-      cls: "bg-[#E6F8ED] text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]",
+      cls: "bg-[#E2F5E9] text-[#027A43]",
     },
     pending: {
-      label: "Pending Review",
+      label: "Submitted",
       icon: Clock,
-      cls: "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/50 dark:text-[#FCD34D]",
+      cls: "bg-[#FFF3D6] text-[#8A4B00]",
     },
     "needs-info": {
-      label: "Needs Info",
+      label: "Checked by a campus ambassador",
       icon: BadgeCheck,
-      cls: "bg-[#E0F2FE] text-[#0369A1] dark:bg-[#0369A1]/25 dark:text-[#38BDF8]",
+      cls: "bg-[#E0F2FE] text-[#075985]",
     },
     rejected: {
-      label: "Rejected",
+      label: "Not approved",
       icon: XCircle,
-      cls: "bg-[#FEE2E2] text-[#DC2626] dark:bg-[#DC2626]/25 dark:text-[#FCA5A5]",
+      cls: "bg-[#FEE2E2] text-[#991B1B]",
     },
   } as const;
   const s = map[status];
@@ -143,17 +143,17 @@ export function StatusBadge({ status }: { status: SupportRequest["status"] }) {
 export function ShieldedIdentityBadge({ disclosureLevel }: { disclosureLevel: DisclosureLevel }) {
   const map = {
     "shielded-alias": {
-      label: "Shielded Alias",
+      label: "Private by default",
       icon: EyeOff,
-      cls: "bg-[#132B1F] text-[#CEF8A6] dark:bg-[#1B3A2A] dark:text-[#CEF8A6]",
+      cls: "bg-[#10231A] text-[#E6F7EB]",
     },
     "circle-trusted": {
-      label: "Circle Trusted",
+      label: "Circle members",
       icon: Users,
-      cls: "bg-[#E8F8EE] text-[#132B1F] dark:bg-[#183628] dark:text-[#A8F0C4]",
+      cls: "bg-[#E3F6EA] text-[#10231A]",
     },
     "public-verified": {
-      label: "Public Verified",
+      label: "Verified network",
       icon: Globe,
       cls: "bg-secondary text-foreground",
     },
@@ -174,8 +174,8 @@ export function ShieldedIdentityBadge({ disclosureLevel }: { disclosureLevel: Di
 
 export function DisbursementPill({ mode }: { mode: DisbursementMode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-      <Landmark className="h-3 w-3 text-primary" />
+    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground">
+      <Landmark className="h-3 w-3 text-[#02A95C]" />
       <span className="truncate">{DISBURSEMENT_META[mode].badge}</span>
     </span>
   );
@@ -253,7 +253,7 @@ export function SectionHeader({
       {actionLabel && actionTo ? (
         <Link
           to={actionTo}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-accent"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-accent"
         >
           {actionLabel}
           <ArrowRight className="h-3.5 w-3.5" />
@@ -262,7 +262,7 @@ export function SectionHeader({
         <button
           type="button"
           onClick={onActionClick}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-accent"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-accent"
         >
           {actionLabel}
           <ArrowRight className="h-3.5 w-3.5" />
@@ -363,14 +363,14 @@ export function SupportRequestCard({
     >
       {/* GoFundMe-style top media banner (Shielded Deep Forest vs Verified Photo) */}
       {isShielded ? (
-        <div className="relative flex h-36 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#132B1F] via-[#193A29] to-[#0E2017] p-4 text-white">
+        <div className="relative flex h-36 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#10231A] via-[#173628] to-[#0E2017] p-4 text-white">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#02A95C]/30 blur-2xl"
           />
           <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CEF8A6] px-2.5 py-0.5 text-[11px] font-bold text-[#132B1F]">
-              <Lock className="h-3 w-3" /> Shielded Alias
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F6EA] px-2.5 py-0.5 text-[11px] font-bold text-[#10231A]">
+              <Lock className="h-3 w-3" /> Private by default
             </span>
             <StatusBadge status={request.status} />
           </div>
@@ -378,7 +378,7 @@ export function SupportRequestCard({
             <UserAvatar name={displayName} size={38} isShielded />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{displayName}</p>
-              <p className="truncate text-[11px] text-[#CEF8A6]/85">
+              <p className="truncate text-[11px] text-[#E3F6EA]/90">
                 Name &amp; photo hidden from classmates
               </p>
             </div>

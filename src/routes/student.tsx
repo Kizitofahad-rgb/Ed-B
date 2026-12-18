@@ -1,19 +1,21 @@
-import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowRight,
   BadgeCheck,
   Briefcase,
+  Camera,
+  CheckCircle2,
+  Circle,
   EyeOff,
   Lock,
-  Network,
   PlusCircle,
   Shield,
-  Users,
+  Upload,
 } from "lucide-react";
-import { AppShell } from "@/components/edbridge/AppShell";
+import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import {
   EmptyStateCard,
-  MetricStatCard,
   SectionHeader,
   SupportRequestCard,
   UserAvatar,
@@ -31,8 +33,9 @@ import {
   CURRENT_USER_ID,
   DISBURSEMENT_META,
   DISCLOSURE_META,
-  displayPartnerName,
+  getStudentVerificationSteps,
   peopleById,
+  ugx,
 } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type {
@@ -45,457 +48,703 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/student")({
+  validateSearch: (search: Record<string, unknown>): { ask?: string } => ({
+    ...(typeof search.ask === "string" ? { ask: search.ask } : {}),
+  }),
   head: () => ({
-    meta: [{ title: "Student Hub — Ed-Bridge" }],
+    meta: [{ title: "Me · Ed-Bridge" }],
   }),
   component: StudentDashboardScreen,
 });
 
+const REASON_OPTIONS: {
+  category: RequestCategory;
+  label: string;
+  defaultMode: DisbursementMode;
+}[] = [
+  { category: "Tuition", label: "Tuition", defaultMode: "direct-bursar" },
+  { category: "Accommodation", label: "Hostel", defaultMode: "direct-vendor" },
+  { category: "Laptop / Equipment", label: "Laptop / Tools", defaultMode: "direct-vendor" },
+  { category: "Academic Resources", label: "Books / Fees", defaultMode: "milestone-stipend" },
+  { category: "Mentorship", label: "Mentorship", defaultMode: "milestone-stipend" },
+];
+
+const AMOUNT_PRESETS = ["150000", "350000", "500000", "1000000"] as const;
+
+function getTodaysVerificationCode(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `EB-${mm}${dd}`;
+}
+
 function StudentDashboardScreen() {
   const navigate = useNavigate();
-  const { requests, joinedCommunities, onboarded, createRequest, stakeholderPartners } =
-    useEdBridge();
+  const { ask } = Route.useSearch();
+  const { requests, joinedCommunities, onboarded, createRequest } = useEdBridge();
   const currentUser = peopleById[CURRENT_USER_ID];
   const myRequests = requests.filter((r) => r.personId === CURRENT_USER_ID);
 
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [title, setTitle] = useState("");
+  const [showCreateDialog, setShowCreateDialog] = useState(ask === "1");
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Step 1: How much and why
   const [category, setCategory] = useState<RequestCategory>("Tuition");
-  const [need, setNeed] = useState("");
-  const [why, setWhy] = useState("");
   const [amountText, setAmountText] = useState("350000");
+  const [disbursement, setDisbursement] = useState<DisbursementMode>("direct-bursar");
+  const [prnInput, setPrnInput] = useState("");
+
+  // Step 2: Your story in plain words + default privacy with "Change" link
+  const [title, setTitle] = useState("");
+  const [why, setWhy] = useState("");
   const [disclosure, setDisclosure] = useState<DisclosureLevel>("shielded-alias");
   const [audience, setAudience] = useState<AudienceScope>("alumni-mentors-only");
-  const [disbursement, setDisbursement] = useState<DisbursementMode>("direct-bursar");
-  const [referringPartnerId, setReferringPartnerId] = useState("");
+  const [showPrivacyChange, setShowPrivacyChange] = useState(false);
+
+  // Step 3: Simulated upload (nothing is stored, transmitted, or displayed)
+  const [simulatedPhotoReady, setSimulatedPhotoReady] = useState(false);
   const [consentConfirmed, setConsentConfirmed] = useState(false);
-  const [showPeerPreview, setShowPeerPreview] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const previewText =
-    showPeerPreview && audience === "alumni-mentors-only"
-      ? "HIDDEN FROM CLASSMATES. Current students will never see this request in their feed."
-      : disclosure === "shielded-alias"
-        ? 'Shown as "Verified CoCIS Year 2 Student · #EB-219" — real name & photo hidden.'
-        : disclosure === "circle-trusted"
-          ? 'Shown as "Kizito Fahad" only inside verified CoCIS & Busia SS circles.'
-          : "Shown with your verified name across the Ed-Bridge network.";
+  useEffect(() => {
+    if (ask === "1") {
+      setShowCreateDialog(true);
+    }
+  }, [ask]);
+
+  const todaysCode = getTodaysVerificationCode();
+
+  const openRequestFlow = () => {
+    setStep(1);
+    setError(null);
+    setSimulatedPhotoReady(false);
+    setConsentConfirmed(false);
+    setShowPrivacyChange(false);
+    setShowCreateDialog(true);
+  };
+
+  const handleSelectReason = (opt: (typeof REASON_OPTIONS)[number]) => {
+    setCategory(opt.category);
+    // Tuition defaults to institution via Makerere PRN; keep options for other needs
+    setDisbursement(opt.defaultMode);
+    setError(null);
+  };
+
+  const handleNextStep = () => {
+    setError(null);
+    if (step === 1) {
+      const amt = Number(amountText);
+      if (category !== "Mentorship" && (!Number.isFinite(amt) || amt < 10000)) {
+        setError("Please enter an amount of at least UGX 10,000 (or pick Mentorship).");
+        return;
+      }
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (title.trim().length < 5) {
+        setError("Write a short title of at least 5 characters.");
+        return;
+      }
+      if (why.trim().length < 15) {
+        setError("Add a sentence on why this helps right now (at least 15 characters).");
+        return;
+      }
+      setStep(3);
+    }
+  };
 
   const handleSubmit = () => {
-    if (title.trim().length < 5) {
-      setError("Title must be at least 5 characters.");
-      return;
-    }
-    if (need.trim().length < 5) {
-      setError("Please summarize the exact need.");
-      return;
-    }
-    if (why.trim().length < 20) {
-      setError("Context must be at least 20 characters for reviewers.");
+    if (!simulatedPhotoReady) {
+      setError("Attach a demo photo of your Bills and Invoices page (nothing is stored).");
       return;
     }
     if (!consentConfirmed) {
-      setError(
-        "Please confirm voluntary consent and acknowledge that submitting does not guarantee aid.",
-      );
+      setError("Please tick the box to confirm your details and that aid is not guaranteed.");
       return;
     }
-    const partnerObj = stakeholderPartners.find((p) => p.id === referringPartnerId);
-    const amt = Number(amountText) > 0 ? Number(amountText) : undefined;
+    const amt = category === "Mentorship" ? undefined : Number(amountText) || undefined;
+    const summaryNeed =
+      amt && amt > 0 ? `${ugx(amt)} needed for ${category.toLowerCase()}.` : `${category} support.`;
+
     const newId = createRequest({
-      title,
+      title: title.trim(),
       category,
-      need,
-      why,
+      need: summaryNeed,
+      why: why.trim(),
       amountNeeded: amt,
       deadlineDays: 14,
-      supportTypes: ["financial", "mentorship"],
+      supportTypes: amt ? ["financial", "mentorship"] : ["mentorship"],
       disclosureLevel: disclosure,
       audienceScope: audience,
       disbursementMode: disbursement,
-      referringPartnerId: partnerObj?.id,
-      referringPartnerName: partnerObj
-        ? displayPartnerName(partnerObj.id, partnerObj.shortName)
-        : undefined,
       consentConfirmed,
+      prnProvided: Boolean(prnInput.trim()),
     });
-    setShowCreateDialog(false);
+
+    // Clear simulated upload & sensitive inputs immediately
+    setPrnInput("");
+    setSimulatedPhotoReady(false);
     setTitle("");
-    setNeed("");
     setWhy("");
-    setReferringPartnerId("");
     setConsentConfirmed(false);
-    toast.success("Shielded request submitted for human verification");
+    setShowCreateDialog(false);
+    toast.success("Submitted privately for checks");
     navigate({ to: "/support/$id", params: { id: newId } });
   };
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
-        {/* Student Profile Summary & Dignified CTA */}
-        <section className="rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
-          <div className="flex items-center gap-3">
-            <UserAvatar
-              name={currentUser?.name ?? "Kizito Fahad"}
-              size={54}
-              photoKey={currentUser?.photoKey}
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+        <PageHeader
+          eyebrow="ME"
+          title={currentUser?.name ?? "Kizito Fahad"}
+          subtitle={`${currentUser?.headline ?? "Makerere Student"} · ${joinedCommunities.length} circles joined`}
+          action={
+            <Button onClick={openRequestFlow} className="min-h-11">
+              <PlusCircle className="h-4.5 w-4.5" /> Ask for support
+            </Button>
+          }
+        />
+
+        {/* Desktop 2-column responsive layout */}
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          {/* Left column: Profile & Privacy default card */}
+          <div className="space-y-4">
+            <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+              <div className="flex items-center gap-3.5">
+                <UserAvatar
+                  name={currentUser?.name ?? "Kizito Fahad"}
+                  size={56}
+                  photoKey={currentUser?.photoKey}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-bold text-foreground">
+                    {currentUser?.name ?? "Kizito Fahad"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {currentUser?.headline ?? "Computer Science, Year 2"}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F6EA] px-3 py-1 text-xs font-bold text-[#027A43]">
+                  <BadgeCheck className="h-3.5 w-3.5" /> Checked
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-[#E9F5EC] p-3.5 text-xs leading-relaxed text-foreground">
+                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#027A43]" />
+                <span>
+                  <strong>Private by default:</strong> Classmates never see your name or photo on
+                  support requests unless you choose to change it.
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <Button onClick={openRequestFlow} className="min-h-11 w-full">
+                  <PlusCircle className="h-4 w-4" /> New 3-step request
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate({ to: "/businesses" })}
+                  className="min-h-11 w-full"
+                >
+                  <Briefcase className="h-4 w-4" /> My businesses
+                </Button>
+              </div>
+            </section>
+
+            {!onboarded ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#FFB020]/50 bg-[#FFF5DF] p-4">
+                <div>
+                  <p className="text-sm font-bold text-foreground">Finish 4-step setup</p>
+                  <p className="text-xs text-muted-foreground">
+                    Pick your Makerere college and circles in under a minute.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate({ to: "/onboarding" })}
+                  className="min-h-11 shrink-0"
+                >
+                  Start
+                </Button>
+              </div>
+            ) : null}
+
+            {/* Quick links to secondary tools without cluttering top nav */}
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Quick shortcuts
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <Link
+                  to="/home"
+                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  Today&apos;s feed <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                </Link>
+                <Link
+                  to="/explore-communities"
+                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  My circles <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                </Link>
+                <Link
+                  to="/impact"
+                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  My gift records <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                </Link>
+                <Link
+                  to="/notifications"
+                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  Reminders <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Right column: My Support Requests + 3 Verification States */}
+          <div className="space-y-4">
+            <SectionHeader
+              title="My support requests"
+              subtitle="Track verification ticks and progress at a glance"
             />
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base font-bold text-foreground">
-                {currentUser?.name ?? "Kizito Fahad"}
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                {currentUser?.headline ?? "Computer Science, Year 2 — CoCIS"}
+
+            {myRequests.length === 0 ? (
+              <EmptyStateCard
+                icon={Lock}
+                title="No requests yet"
+                subtitle="Need help with tuition, hostel, or study gear? Start a private 3-step request."
+                actionLabel="Ask for support"
+                onAction={openRequestFlow}
+              />
+            ) : (
+              <div className="space-y-4">
+                {myRequests.map((req) => {
+                  const steps = getStudentVerificationSteps(req);
+                  return (
+                    <div key={req.id} className="space-y-2">
+                      {/* 3 visual verification state ticks */}
+                      <div className="rounded-2xl border border-border bg-card p-3.5 shadow-2xs">
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {steps.map((st) => (
+                            <div
+                              key={st.key}
+                              className={cn(
+                                "flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold",
+                                st.done
+                                  ? "bg-[#E3F6EA] text-[#027A43]"
+                                  : "bg-secondary/60 text-muted-foreground",
+                              )}
+                            >
+                              {st.done ? (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#02A95C]" />
+                              ) : (
+                                <Circle className="h-4 w-4 shrink-0" />
+                              )}
+                              <span className="leading-tight">{st.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <SupportRequestCard request={req} />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* One clear next step */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <p className="text-sm font-semibold text-foreground">
+                Looking for deadlines or student businesses?
               </p>
+              <Button
+                variant="outline"
+                onClick={() => navigate({ to: "/scholarships" })}
+                className="min-h-11"
+              >
+                Browse scholarships <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#D1FAE5] px-2.5 py-1 text-[11px] font-bold text-[#064E3B] dark:bg-[#064E3B]/60 dark:text-[#6EE7B7]">
-              <BadgeCheck className="h-3.5 w-3.5" /> Trust 88
-            </span>
-          </div>
-
-          <div
-            className="mt-3 flex items-center gap-2.5 rounded-xl p-3 text-xs leading-relaxed"
-            style={{ backgroundColor: "var(--shield-bg)", color: "var(--shield-fg)" }}
-          >
-            <Shield className="h-4.5 w-4.5 shrink-0" />
-            <span>
-              You control who sees your identity. Choose Shielded Alias to hide your name &amp;
-              photo from classmates while verifying privately.
-            </span>
-          </div>
-
-          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-            <Button
-              onClick={() => {
-                setError(null);
-                setShowCreateDialog(true);
-              }}
-              className="h-12 rounded-xl font-bold"
-            >
-              <PlusCircle className="h-4.5 w-4.5" /> Create Request
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate({ to: "/opportunities" })}
-              className="h-12 rounded-xl"
-            >
-              <Briefcase className="h-4.5 w-4.5" /> Small Businesses
-            </Button>
-          </div>
-        </section>
-
-        {/* Quick Stats */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <MetricStatCard
-            label="My Circles"
-            value={joinedCommunities.length}
-            caption="CoCIS, CS, Busia SS"
-            icon={Network}
-          />
-          <MetricStatCard
-            label="Active Requests"
-            value={myRequests.length}
-            caption="Private or circle-scoped"
-            icon={EyeOff}
-            accentColorClass="bg-[#E8F8EE] text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]"
-          />
-        </div>
-
-        {/* Onboarding Verification Prompt */}
-        {!onboarded ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-[var(--connection)]/30 bg-[var(--connection)]/10 p-3.5">
-            <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--connection)]" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-foreground">Complete 4-Step Verification</p>
-              <p className="text-xs text-muted-foreground">
-                Upload Student ID &amp; set your default Shielded Alias level.
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate({ to: "/onboarding" })}
-              className="text-primary"
-            >
-              Start
-            </Button>
-          </div>
-        ) : null}
-
-        {/* My Support Requests */}
-        <SectionHeader
-          title="My Support Requests"
-          subtitle="Post milestone updates & thank-you notes to keep alumni engaged"
-        />
-
-        {myRequests.length === 0 ? (
-          <EmptyStateCard
-            icon={Lock}
-            title="No personal requests yet"
-            subtitle="Need help with tuition, hostel sustenance, or a laptop? Create a verified request — you can keep your real name hidden from classmates."
-            actionLabel="Create Shielded Request"
-            onAction={() => setShowCreateDialog(true)}
-          />
-        ) : (
-          <div className="space-y-3">
-            {myRequests.map((req) => (
-              <SupportRequestCard key={req.id} request={req} />
-            ))}
-          </div>
-        )}
-
-        {/* Why Students Stay Every Week */}
-        <SectionHeader
-          title="Why Students Stay Every Week"
-          subtitle="Your circle also backs student small businesses & peer mentoring"
-        />
-        <div className="divide-y divide-border rounded-2xl border border-border bg-card p-3.5 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-3 pb-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/15 text-primary">
-              <Briefcase className="h-4.5 w-4.5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-foreground">
-                Student Small Businesses &amp; Ventures
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Showcase your venture so classmates support you &amp; peers hire one another
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate({ to: "/opportunities" })}
-              className="text-primary"
-            >
-              Businesses
-            </Button>
-          </div>
-          <div className="flex items-center gap-3 pt-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/15 text-primary">
-              <Users className="h-4.5 w-4.5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-foreground">You Mentor Joel T. (Year 1)</p>
-              <p className="text-xs text-muted-foreground">
-                Pay it forward — logging mentorship boosts your Trust Score
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate({ to: "/discover" })}
-              className="text-primary"
-            >
-              Circle
-            </Button>
           </div>
         </div>
       </div>
 
-      {/* Create Dignified Request Modal */}
+      {/* 3-Step Request Modal */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto bg-card">
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto bg-card">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-primary" />
-              New Dignified Request
+            <DialogTitle className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-[#02A95C]" />
+                Ask for support
+              </span>
+              <span className="rounded-full bg-[#E3F6EA] px-3 py-1 text-xs font-bold text-[#027A43]">
+                Step {step} of 3
+              </span>
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3">
-            <div
-              className="rounded-xl p-3"
-              style={{ backgroundColor: "var(--shield-bg)", color: "var(--shield-fg)" }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold">
-                  {showPeerPreview ? "Preview: What Classmates See" : "Preview: What Alumni See"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowPeerPreview((v) => !v)}
-                  className="text-[11px] font-bold underline"
+          {/* Visual progress bar (3 ticks) */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { n: 1, label: "1. Amount & why" },
+              { n: 2, label: "2. Story" },
+              { n: 3, label: "3. Prove safely" },
+            ].map((item) => (
+              <div key={item.n} className="space-y-1">
+                <div
+                  className={cn(
+                    "h-2 rounded-full transition-colors",
+                    step >= item.n ? "bg-[#02A95C]" : "bg-secondary",
+                  )}
+                />
+                <p
+                  className={cn(
+                    "text-[11px] font-semibold",
+                    step === item.n ? "text-foreground" : "text-muted-foreground",
+                  )}
                 >
-                  Switch View
-                </button>
+                  {item.label}
+                </p>
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed">{previewText}</p>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-xs font-bold">1. Identity Privacy Tier</p>
-              <div className="space-y-1.5">
-                {(Object.keys(DISCLOSURE_META) as DisclosureLevel[]).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setDisclosure(lvl)}
-                    className={cn(
-                      "w-full rounded-xl border px-3 py-2 text-left text-[11px]",
-                      disclosure === lvl
-                        ? "border-primary bg-primary/15 text-foreground"
-                        : "border-border bg-secondary/40 text-muted-foreground",
-                    )}
-                  >
-                    <strong className="font-semibold">{DISCLOSURE_META[lvl].label}:</strong>{" "}
-                    {DISCLOSURE_META[lvl].subtitle}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-xs font-bold">2. Audience Scope</p>
-              <div className="space-y-1.5">
-                {(Object.keys(AUDIENCE_META) as AudienceScope[]).map((scope) => (
-                  <button
-                    key={scope}
-                    type="button"
-                    onClick={() => setAudience(scope)}
-                    className={cn(
-                      "w-full rounded-xl border px-3 py-2 text-left text-[11px] font-medium",
-                      audience === scope
-                        ? "border-primary bg-primary/15 text-foreground"
-                        : "border-border bg-secondary/40 text-muted-foreground",
-                    )}
-                  >
-                    {AUDIENCE_META[scope].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-xs font-bold">3. Direct Settlement Mode</p>
-              <div className="space-y-1.5">
-                {(Object.keys(DISBURSEMENT_META) as DisbursementMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setDisbursement(mode)}
-                    className={cn(
-                      "w-full rounded-xl border px-3 py-2 text-left text-[11px] font-medium",
-                      disbursement === mode
-                        ? "border-primary bg-primary/15 text-foreground"
-                        : "border-border bg-secondary/40 text-muted-foreground",
-                    )}
-                  >
-                    {DISBURSEMENT_META[mode].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-xs font-bold">4. Request Details</p>
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    "Tuition",
-                    "Accommodation",
-                    "Laptop / Equipment",
-                    "Mentorship",
-                  ] as RequestCategory[]
-                ).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={cn(
-                      "rounded-lg border px-2.5 py-1 text-[11px] font-semibold",
-                      category === cat
-                        ? "border-primary bg-primary/20 text-foreground"
-                        : "border-border bg-secondary/40 text-muted-foreground",
-                    )}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setError(null);
-              }}
-              placeholder="Request Title (e.g., Semester 2 Exam Permit Balance)"
-              className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <input
-              type="text"
-              value={need}
-              onChange={(e) => {
-                setNeed(e.target.value);
-                setError(null);
-              }}
-              placeholder="Exact Need (1 line)"
-              className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <textarea
-              rows={2}
-              value={why}
-              onChange={(e) => {
-                setWhy(e.target.value);
-                setError(null);
-              }}
-              placeholder="Brief academic standing & how this helps you finish exams (20+ chars)"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <input
-              type="number"
-              value={amountText}
-              onChange={(e) => setAmountText(e.target.value.replace(/\D/g, ""))}
-              placeholder="Target Amount UGX (optional for mentorship)"
-              className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-
-            <div>
-              <p className="mb-1 text-xs font-bold">
-                5. Optional Association / Welfare Focal Referral
-              </p>
-              <select
-                value={referringPartnerId}
-                onChange={(e) => setReferringPartnerId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value="">Self-submitted (No association endorsement)</option>
-                {stakeholderPartners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {displayPartnerName(p.id, p.shortName)} — Consented Referral Channel
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <label className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/40 p-2.5 text-[11px] leading-relaxed">
-              <input
-                type="checkbox"
-                checked={consentConfirmed}
-                onChange={(e) => {
-                  setConsentConfirmed(e.target.checked);
-                  setError(null);
-                }}
-                className="mt-0.5 h-4 w-4 accent-primary"
-              />
-              <span>
-                <strong className="text-foreground">Voluntary Informed Consent:</strong> I consent
-                to private review of my enrollment &amp; invoice only for verified support matching,
-                and understand that submitting a request does not guarantee financial aid.
-              </span>
-            </label>
-
-            {error ? <p className="text-xs font-semibold text-destructive">{error}</p> : null}
+            ))}
           </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setShowCreateDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit}>Submit Privately</Button>
+          {/* STEP 1: How much and why */}
+          {step === 1 ? (
+            <div className="space-y-4 pt-1">
+              <div>
+                <p className="mb-2 text-xs font-bold text-foreground">
+                  What do you need help with?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {REASON_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.category}
+                      type="button"
+                      onClick={() => handleSelectReason(opt)}
+                      className={cn(
+                        "min-h-11 rounded-full border px-4 text-xs font-bold transition-colors",
+                        category === opt.category
+                          ? "border-[#027A43] bg-[#027A43] text-white"
+                          : "border-border bg-background text-foreground hover:bg-secondary",
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {category !== "Mentorship" ? (
+                <div>
+                  <label className="text-xs font-bold text-foreground">How much (UGX)?</label>
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {AMOUNT_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setAmountText(preset);
+                          setError(null);
+                        }}
+                        className={cn(
+                          "min-h-11 rounded-xl border text-xs font-bold",
+                          amountText === preset
+                            ? "border-[#027A43] bg-[#E3F6EA] text-[#027A43]"
+                            : "border-border bg-background text-foreground hover:bg-secondary",
+                        )}
+                      >
+                        {Number(preset) >= 1000000 ? "1M" : `${Math.round(Number(preset) / 1000)}k`}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="number"
+                    value={amountText}
+                    onChange={(e) => {
+                      setAmountText(e.target.value.replace(/\D/g, ""));
+                      setError(null);
+                    }}
+                    placeholder="Enter amount in UGX"
+                    className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+              ) : null}
+
+              {/* Where the money goes (Tuition defaults to Institution + PRN) */}
+              <div className="space-y-2 rounded-2xl border border-border bg-secondary/45 p-3.5">
+                <p className="text-xs font-bold text-foreground">Where the money goes</p>
+                {category === "Tuition" ? (
+                  <>
+                    <p className="text-xs text-foreground">
+                      <strong>Institution</strong> — paid against your Makerere Payment Reference
+                      Number (PRN).
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#8A4B00]">
+                      Planned: subject to agreement with the institution
+                    </p>
+                    <input
+                      type="text"
+                      value={prnInput}
+                      onChange={(e) => setPrnInput(e.target.value)}
+                      placeholder="Makerere PRN from Bills & Invoices (optional in demo)"
+                      className="h-11 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                    />
+                  </>
+                ) : (
+                  <div className="grid gap-1.5">
+                    {(Object.keys(DISBURSEMENT_META) as DisbursementMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setDisbursement(mode)}
+                        className={cn(
+                          "min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold",
+                          disbursement === mode
+                            ? "border-[#027A43] bg-[#E3F6EA] text-[#027A43]"
+                            : "border-border bg-card text-foreground",
+                        )}
+                      >
+                        {DISBURSEMENT_META[mode].label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : null}
+
+          {/* STEP 2: Your story in plain words */}
+          {step === 2 ? (
+            <div className="space-y-4 pt-1">
+              <div>
+                <label className="text-xs font-bold text-foreground">
+                  Short headline (e.g., Semester 2 exam permit balance)
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="What does this help you pay for?"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-foreground">
+                  Why this matters right now
+                </label>
+                <textarea
+                  rows={3}
+                  value={why}
+                  onChange={(e) => {
+                    setWhy(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="One or two plain sentences (e.g., Helps me sit my Year 2 finals next week)."
+                  className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              {/* Privacy defaults to Private with "Change" link */}
+              <div className="rounded-2xl border border-border bg-[#E9F5EC] p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <EyeOff className="h-4 w-4 text-[#027A43]" />
+                    <span className="font-bold text-foreground">
+                      {DISCLOSURE_META[disclosure].label} · {AUDIENCE_META[audience].label}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrivacyChange((v) => !v)}
+                    className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-[#027A43] underline"
+                  >
+                    {showPrivacyChange ? "Done" : "Change"}
+                  </button>
+                </div>
+                <p className="mt-0.5 text-muted-foreground">
+                  {DISCLOSURE_META[disclosure].subtitle}
+                </p>
+
+                {showPrivacyChange ? (
+                  <div className="mt-3 space-y-3 border-t border-border pt-3">
+                    <div className="space-y-1.5">
+                      <p className="font-bold text-foreground">Privacy setting</p>
+                      {(Object.keys(DISCLOSURE_META) as DisclosureLevel[]).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setDisclosure(lvl)}
+                          className={cn(
+                            "min-h-11 w-full rounded-xl border px-3 py-2 text-left text-xs",
+                            disclosure === lvl
+                              ? "border-[#027A43] bg-card font-bold text-[#027A43]"
+                              : "border-border bg-card/70 text-foreground",
+                          )}
+                        >
+                          {DISCLOSURE_META[lvl].label} — {DISCLOSURE_META[lvl].subtitle}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="font-bold text-foreground">Who can see this</p>
+                      {(Object.keys(AUDIENCE_META) as AudienceScope[]).map((scope) => (
+                        <button
+                          key={scope}
+                          type="button"
+                          onClick={() => setAudience(scope)}
+                          className={cn(
+                            "min-h-11 w-full rounded-xl border px-3 py-2 text-left text-xs",
+                            audience === scope
+                              ? "border-[#027A43] bg-card font-bold text-[#027A43]"
+                              : "border-border bg-card/70 text-foreground",
+                          )}
+                        >
+                          {AUDIENCE_META[scope].label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* STEP 3: Prove it's you, safely (SIMULATED upload — nothing stored) */}
+          {step === 3 ? (
+            <div className="space-y-3.5 pt-1">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#FFB020]/50 bg-[#FFF5DF] px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-[#8A4B00]">Demo: no photo is stored</span>
+                <span className="rounded-full bg-white px-2.5 py-0.5 font-extrabold text-[#10231A]">
+                  Today&apos;s code: {todaysCode}
+                </span>
+              </div>
+
+              <div className="space-y-2 rounded-2xl border border-border bg-secondary/45 p-3.5 text-xs leading-relaxed text-foreground">
+                <p className="font-bold">What to include in your photo:</p>
+                <ul className="space-y-1 text-muted-foreground">
+                  <li>• Your student portal &ldquo;Bills and Invoices&rdquo; page</li>
+                  <li>
+                    • Name, student number, programme, balance, and payment reference number (PRN)
+                  </li>
+                  <li>
+                    • Today&apos;s code (<strong>{todaysCode}</strong>) written on paper beside the
+                    screen
+                  </li>
+                </ul>
+                <p className="pt-1 font-semibold text-[#027A43]">
+                  Only the Ed-Bridge team sees this, never donors or classmates. We delete it after
+                  checking.
+                </p>
+              </div>
+
+              {/* Simulated file input — never stores, sends, or previews image */}
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-primary/45 bg-background p-4 hover:bg-secondary/50">
+                <span className="flex items-center gap-3 text-xs font-semibold text-foreground">
+                  <Camera className="h-5 w-5 shrink-0 text-[#02A95C]" />
+                  <span>
+                    {simulatedPhotoReady
+                      ? "Demo check attached (nothing saved or uploaded)"
+                      : "Tap to pick a photo (Demo: no photo is stored)"}
+                  </span>
+                </span>
+                <span className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary px-3 text-xs font-bold text-foreground">
+                  <Upload className="h-3.5 w-3.5" />
+                  {simulatedPhotoReady ? "Ready" : "Choose"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const hasFile = Boolean(e.target.files && e.target.files.length > 0);
+                    // Clear immediately so no file reference or bytes are kept
+                    e.target.value = "";
+                    if (hasFile) {
+                      setSimulatedPhotoReady(true);
+                      setError(null);
+                    }
+                  }}
+                />
+              </label>
+
+              {!simulatedPhotoReady ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimulatedPhotoReady(true);
+                    setError(null);
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-border bg-secondary/45 px-3 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  Or mark demo check ready without picking a file
+                </button>
+              ) : null}
+
+              <label className="flex min-h-12 cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-background p-3 text-xs leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={consentConfirmed}
+                  onChange={(e) => {
+                    setConsentConfirmed(e.target.checked);
+                    setError(null);
+                  }}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#027A43]"
+                />
+                <span className="text-foreground">
+                  I agree to private checks by the Ed-Bridge team, and I understand submitting does
+                  not guarantee financial aid.
+                </span>
+              </label>
+            </div>
+          ) : null}
+
+          {error ? <p className="text-xs font-bold text-destructive">{error}</p> : null}
+
+          <DialogFooter className="gap-2">
+            {step > 1 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setError(null);
+                  setStep((s) => (s === 3 ? 2 : 1));
+                }}
+                className="min-h-11"
+              >
+                Back
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowCreateDialog(false)}
+                className="min-h-11"
+              >
+                Cancel
+              </Button>
+            )}
+
+            {step < 3 ? (
+              <Button type="button" onClick={handleNextStep} className="min-h-11">
+                Continue <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button type="button" onClick={handleSubmit} className="min-h-11">
+                Submit privately
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

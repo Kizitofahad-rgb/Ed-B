@@ -144,6 +144,7 @@ interface Ctx extends State {
     referringPartnerId?: string;
     referringPartnerName?: string;
     consentConfirmed?: boolean;
+    prnProvided?: boolean;
   }) => string;
   updateRequestStatus: (requestId: string, status: VerificationState) => void;
   toggleVerificationGate: (
@@ -653,6 +654,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             needDocumented: false,
             recipientDetailsVerified: false,
           },
+          prnProvided: Boolean(r.prnProvided),
           createdAt: today(),
           disclosureLevel,
           audienceScope,
@@ -671,7 +673,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       ],
       notifications: notify(s, {
         title: `Request submitted (${DISCLOSURE_META[disclosureLevel].label})`,
-        body: `Your request is queued for document verification. Audience: ${AUDIENCE_META[audienceScope].label}.${r.referringPartnerName ? ` Referral channel: ${r.referringPartnerName}.` : ""}`,
+        body: `Your request is queued for checks. Who can see this: ${AUDIENCE_META[audienceScope].label}.${r.referringPartnerName ? ` Referral: ${r.referringPartnerName}.` : ""}`,
         tone: "verification",
       }),
     }));
@@ -1164,7 +1166,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         joinedCommunities: nextCommunities,
         notifications: notify(s, {
           title: "Profile saved with your privacy settings",
-          body: `Welcome${opts?.name ? `, ${opts.name}` : ""} (${opts?.institution ?? "Makerere University"}${opts?.field ? ` · ${opts.field}` : ""}). Privacy default: ${opts?.defaultShielded === false ? "Circle Trusted" : "Shielded Alias"}.`,
+          body: `Welcome${opts?.name ? `, ${opts.name}` : ""} (${opts?.institution ?? "Makerere University"}${opts?.field ? ` · ${opts.field}` : ""}). Privacy default: ${opts?.defaultShielded === false ? "Circle members" : "Private by default"}.`,
           tone: "verification",
         }),
       };

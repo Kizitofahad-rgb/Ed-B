@@ -49,6 +49,7 @@ import {
   displayMatchingSponsor,
   displayPartnerName,
   formatSurplusDisclosure,
+  getStudentVerificationSteps,
   isPayoutVerificationComplete,
   peopleById,
   recipientAgreementNote,
@@ -156,7 +157,7 @@ function SupportDetailScreen() {
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -169,7 +170,7 @@ function SupportDetailScreen() {
               <ArrowLeft className="h-4.5 w-4.5" />
             </button>
             <h1 className="font-display text-lg font-bold">
-              {isShielded ? "Shielded Request" : "Support Request"}
+              {isShielded ? "Private Student Request" : "Support Request"}
             </h1>
           </div>
 
@@ -206,7 +207,7 @@ function SupportDetailScreen() {
               <h2 className="text-base font-bold text-foreground">{displayName}</h2>
               <p className="text-xs text-muted-foreground">
                 {isShielded
-                  ? `Identity protected by Ed-Bridge Shield · ${AUDIENCE_META[request.audienceScope].label}`
+                  ? `Private by default · Who can see this: ${AUDIENCE_META[request.audienceScope].label}`
                   : (person?.headline ?? "Makerere University")}
               </p>
             </div>
@@ -219,16 +220,14 @@ function SupportDetailScreen() {
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold",
-                goalReached
-                  ? "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]"
-                  : "bg-secondary text-foreground",
+                goalReached ? "bg-[#E3F6EA] text-[#027A43]" : "bg-secondary text-foreground",
               )}
             >
               {goalReached ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
               {FUNDING_STATUS_LABEL[request.fundingStatus]}
             </span>
             {request.referringPartnerName ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#D1FAE5]/70 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#6EE7B7]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-[#E3F6EA] px-2.5 py-1 text-[11px] font-semibold text-[#027A43]">
                 Consented Referral:{" "}
                 {displayPartnerName(request.referringPartnerId, request.referringPartnerName)}
               </span>
@@ -240,10 +239,9 @@ function SupportDetailScreen() {
               className="mt-3 flex items-start gap-2 rounded-[10px] p-3 text-xs leading-relaxed"
               style={{ backgroundColor: "var(--shield-bg)", color: "var(--shield-fg)" }}
             >
-              <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#027A43]" />
               <span>
-                Student ID, fee invoice, and academic standing were verified privately by Ed-Bridge
-                staff. Classmates cannot see this student&apos;s real name.
+                Only the Ed-Bridge team sees the student portal slip, never donors or classmates.
               </span>
             </div>
           ) : null}
@@ -268,16 +266,17 @@ function SupportDetailScreen() {
                   {request.supporters} supporters · {request.deadlineDays} days left
                 </span>
                 <span>
-                  Recipient:{" "}
+                  Where the money goes:{" "}
                   <strong className="text-foreground">
                     {PAYOUT_RECIPIENT_TITLE[request.payoutRecipient]}
+                    {request.payoutRecipient === "institution" ? " (Makerere PRN)" : ""}
                   </strong>
-                  {agreementNote ? ` (${agreementNote})` : ""}
+                  {agreementNote ? ` · ${agreementNote}` : ""}
                 </span>
               </div>
 
               {goalReached ? (
-                <div className="rounded-xl border border-primary/35 bg-[#E8F8EE] p-3 text-xs text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]">
+                <div className="rounded-xl border border-primary/35 bg-[#E3F6EA] p-3 text-xs text-[#10231A]">
                   <strong>Goal reached.</strong> Every shilling up to {ugx(ledgerSummary.goalUGX)}{" "}
                   goes to {PAYOUT_RECIPIENT_TITLE[request.payoutRecipient].toLowerCase()}. Extra
                   gifts ({ugx(ledgerSummary.surplusUGX)}) follow the surplus policy below.
@@ -296,10 +295,29 @@ function SupportDetailScreen() {
           ) : null}
         </section>
 
-        {/* Verification Checklist */}
-        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-          <h2 className="text-sm font-bold text-foreground">Verification Checklist</h2>
-          <div className="mt-2.5">
+        {/* Verification Progress (3 ticks) + Detailed Checks */}
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
+          <h2 className="text-sm font-bold text-foreground">Where this request stands</h2>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {getStudentVerificationSteps(request).map((st) => (
+              <div
+                key={st.key}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold",
+                  st.done ? "bg-[#E3F6EA] text-[#027A43]" : "bg-secondary/60 text-muted-foreground",
+                )}
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    st.done ? "text-[#02A95C]" : "text-muted-foreground/50",
+                  )}
+                />
+                <span>{st.label}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 border-t border-border pt-3">
             <VerificationChecks checks={request.checks} />
           </div>
         </section>
@@ -514,6 +532,18 @@ function SupportDetailScreen() {
             <Flag className="h-4 w-4" /> Report a concern
           </Button>
         </section>
+
+        {/* One clear next step */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+          <p className="text-sm font-semibold text-foreground">Want to see other verified needs?</p>
+          <Button
+            variant="outline"
+            onClick={() => navigate({ to: "/explore-support" })}
+            className="min-h-11"
+          >
+            See all requests <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Demo Gift Confirmation Dialog */}

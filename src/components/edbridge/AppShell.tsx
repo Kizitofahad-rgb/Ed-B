@@ -1,27 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import {
-  Bell,
-  Briefcase,
-  Building2,
-  ChevronDown,
-  Compass,
-  Handshake,
-  HeartHandshake,
-  Info,
-  Moon,
-  RotateCcw,
-  School,
-  Shield,
-  ShieldCheck,
-  Sun,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { Bell, Briefcase, HeartHandshake, School, Shield, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark, BrandWordmark } from "@/components/edbridge/BrandMark";
-import { useEdBridge, type DemoRole } from "@/lib/edbridge/store";
-import { useTheme } from "@/lib/theme";
+import { useEdBridge } from "@/lib/edbridge/store";
 import { cn } from "@/lib/utils";
 import { FEEDBACK_FORM_URL } from "@/lib/config/env";
 import {
@@ -32,42 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
-/** Exact 5 primary tabs preserved for mobile bottom bar */
-const primaryTabs = [
+/** Three main pillars + Me across desktop and mobile */
+const mainNavItems = [
   { to: "/explore-support", label: "Support", icon: HeartHandshake },
   { to: "/businesses", label: "Businesses", icon: Briefcase },
   { to: "/scholarships", label: "Scholarships", icon: School },
-  { to: "/explore-communities", label: "Circle", icon: Users },
-  { to: "/student", label: "Me", icon: UserPlus },
+  { to: "/student", label: "Me", icon: UserRound },
 ] as const;
-
-const desktopNavLinks = [
-  { to: "/home", label: "Feed" },
-  { to: "/explore-support", label: "Support" },
-  { to: "/businesses", label: "Businesses" },
-  { to: "/scholarships", label: "Scholarships" },
-  { to: "/explore-communities", label: "Circle" },
-  { to: "/student", label: "Me" },
-] as const;
-
-const roleLabelMap: Record<DemoRole, string> = {
-  visitor: "Views",
-  student: "Student",
-  supporter: "Supporter",
-  community: "Community",
-  organization: "Organization",
-  admin: "Admin",
-};
 
 export function AppShell({ children }: { children: ReactNode; headerTone?: "auto" | "dark" }) {
   return (
@@ -98,14 +53,14 @@ function PrototypeRibbon() {
       <div
         role="region"
         aria-label="Prototype notice"
-        className="border-b border-border bg-[#132B1F] px-3 py-1 text-xs text-white"
+        className="border-b border-border bg-[#10231A] px-3 py-1 text-xs text-white"
       >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
           <p className="font-medium text-white">Prototype: sample data, no real money.</p>
           <button
             type="button"
             onClick={handleOpenFeedback}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#CEF8A6]/60 bg-[#1B3D2C] px-3.5 text-xs font-semibold text-[#CEF8A6] transition-colors hover:bg-[#234E39] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CEF8A6]"
+            className="inline-flex min-h-11 items-center rounded-full border border-[#8CE99A]/60 bg-[#183628] px-3.5 text-xs font-semibold text-[#E2F7E8] transition-colors hover:bg-[#214836] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8CE99A]"
           >
             Send feedback
           </button>
@@ -117,7 +72,7 @@ function PrototypeRibbon() {
           <DialogHeader>
             <DialogTitle>Send prototype feedback</DialogTitle>
             <DialogDescription>
-              Share what felt confusing or slow on your phone. In deployed builds this opens{" "}
+              Tell us what felt confusing or slow. In live builds this opens{" "}
               <code className="text-xs">VITE_FEEDBACK_FORM_URL</code>.
             </DialogDescription>
           </DialogHeader>
@@ -158,11 +113,11 @@ function MobileBottomBar() {
 
   return (
     <nav
-      aria-label="Bottom navigation"
+      aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-lg md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1">
-        {primaryTabs.map((tab) => {
+      <div className="mx-auto grid max-w-lg grid-cols-4 px-1 py-1">
+        {mainNavItems.map((tab) => {
           const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
           const Icon = tab.icon;
           return (
@@ -183,8 +138,8 @@ function MobileBottomBar() {
               </span>
               <span
                 className={cn(
-                  "text-[11px] leading-tight",
-                  active ? "font-semibold text-foreground" : "text-muted-foreground",
+                  "text-xs leading-tight",
+                  active ? "font-bold text-primary" : "font-medium text-muted-foreground",
                 )}
               >
                 {tab.label}
@@ -198,36 +153,34 @@ function MobileBottomBar() {
 }
 
 export function SiteHeader() {
-  const { role, setRole, notifications, reset } = useEdBridge();
-  const { theme, toggleTheme } = useTheme();
+  const { notifications } = useEdBridge();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [menuOpen, setMenuOpen] = useState(false);
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/92 text-foreground backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border/90 bg-background/95 text-foreground backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="flex min-h-11 shrink-0 items-center transition-opacity hover:opacity-90"
         >
-          <BrandWordmark subtitle={role !== "visitor" ? `${roleLabelMap[role]} Mode` : undefined} />
+          <BrandWordmark />
         </Link>
 
-        {/* Centered navigation strip */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
-          {desktopNavLinks.map((item) => {
+        {/* Three main pillars + Me */}
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+          {mainNavItems.map((item) => {
             const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
             return (
               <Link
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors",
                   active
-                    ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-fg)]"
-                    : "text-foreground/80 hover:bg-secondary hover:text-foreground",
+                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)]"
+                    : "text-foreground hover:bg-secondary",
                 )}
               >
                 {item.label}
@@ -236,127 +189,29 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {/* Right utility actions + primary CTA */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          <Link
-            to="/businesses"
-            aria-label="Student Businesses"
-            title="Student Businesses"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
-          >
-            <Briefcase className="h-4.5 w-4.5" />
-          </Link>
-
+        {/* Clean right actions: notifications + single primary CTA */}
+        <div className="flex items-center gap-2">
           <Link
             to="/notifications"
             aria-label="Notifications"
             title="Notifications"
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
           >
-            <Bell className="h-4.5 w-4.5" />
+            <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              <span className="absolute right-1.5 top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#FFB020] px-1 text-[10px] font-extrabold text-[#10231A]">
                 {unread}
               </span>
             )}
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            title={theme === "dark" ? "Light mode" : "Dark mode"}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            {theme === "dark" ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
-          </button>
-
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-11 rounded-full px-3.5 text-xs">
-                {role === "visitor" ? "Views" : roleLabelMap[role]}
-                <ChevronDown className="ml-1 h-3.5 w-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Switch Workspace
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate({ to: "/home" })}>
-                <Compass className="mr-2 h-4 w-4" /> My Circle Feed (/home)
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setRole("student");
-                  navigate({ to: "/student" });
-                }}
-              >
-                <School className="mr-2 h-4 w-4" /> Student Hub (Shielded Aid)
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setRole("supporter");
-                  navigate({ to: "/supporter" });
-                }}
-              >
-                <Handshake className="mr-2 h-4 w-4" /> Supporter Hub &amp; Streak
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate({ to: "/businesses" })}>
-                <Briefcase className="mr-2 h-4 w-4" /> Student Businesses
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate({ to: "/scholarships" })}>
-                <School className="mr-2 h-4 w-4" /> Scholarships &amp; Partners
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setRole("organization");
-                  navigate({ to: "/organization" });
-                }}
-              >
-                <Building2 className="mr-2 h-4 w-4" /> Stakeholder &amp; Partner Portal
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setRole("admin");
-                  navigate({ to: "/admin" });
-                }}
-              >
-                <ShieldCheck className="mr-2 h-4 w-4" /> Admin Verification Queue
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate({ to: "/onboarding" })}>
-                <UserPlus className="mr-2 h-4 w-4" /> Onboarding Wizard
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
-                <Info className="mr-2 h-4 w-4" /> About Ed-Bridge
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate({ to: "/discover" })}>
-                <Compass className="mr-2 h-4 w-4" /> Your Relational Circle
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  reset();
-                  navigate({ to: "/" });
-                  toast.success("Demo data reset");
-                }}
-              >
-                <RotateCcw className="mr-2 h-4 w-4" /> Reset Demo Data
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
           <Button
             size="sm"
-            onClick={() => {
-              setRole("student");
-              navigate({ to: "/student" });
-            }}
-            className="hidden h-11 rounded-full px-4 text-xs sm:inline-flex"
+            onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
+            className="min-h-11 rounded-full px-4 text-xs font-bold"
           >
             <Shield className="h-3.5 w-3.5" />
-            Seek Quiet Aid
+            Ask for support
           </Button>
         </div>
       </div>
@@ -366,48 +221,88 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-secondary/45 text-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+    <footer className="border-t border-border bg-card text-foreground">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-2.5">
             <div className="flex items-center gap-2.5">
               <BrandMark size={34} />
               <div>
-                <p className="font-display text-base font-bold">Ed-Bridge</p>
-                <p className="text-[11px] font-medium text-primary">
-                  Makerere Relational Safety Net
-                </p>
+                <p className="font-display text-base font-bold text-foreground">Ed-Bridge</p>
+                <p className="text-xs font-semibold text-primary">Makerere student network</p>
               </div>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Turning colleges, courses, and alumni circles into verified, private support for
-              tuition, sustenance, mentorship, equipment, and paid work.
+              Private tuition help, student small businesses, and clear scholarship paths across
+              Makerere circles.
             </p>
           </div>
 
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Get Support
-            </p>
+            <p className="text-xs font-bold uppercase tracking-wider text-foreground">Explore</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>
-                <Link to="/student" className="hover:text-primary">
-                  Seek Quiet Aid (Shielded)
+                <Link to="/home" className="inline-flex min-h-8 items-center hover:text-primary">
+                  Today&apos;s Feed
                 </Link>
               </li>
               <li>
-                <Link to="/onboarding" className="hover:text-primary">
-                  4-Step Verification Wizard
+                <Link
+                  to="/explore-support"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Support a Student
                 </Link>
               </li>
               <li>
-                <Link to="/opportunities" className="hover:text-primary">
-                  Student Businesses &amp; Bursaries
+                <Link
+                  to="/businesses"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Student Businesses
                 </Link>
               </li>
               <li>
-                <Link to="/discover" className="hover:text-primary">
-                  Find Your Alumni Circle
+                <Link
+                  to="/scholarships"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Scholarships
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-foreground">Your Space</p>
+            <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
+              <li>
+                <Link to="/student" className="inline-flex min-h-8 items-center hover:text-primary">
+                  Me &amp; My Requests
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/onboarding"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Quick Join (4 steps)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/explore-communities"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Campus Circles
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/notifications"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Updates &amp; Reminders
                 </Link>
               </li>
             </ul>
@@ -415,64 +310,39 @@ export function SiteFooter() {
 
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Ways to Help
+              Trust &amp; Partners
             </p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>
-                <Link to="/explore-support" className="hover:text-primary">
-                  Verified Student Requests
+                <Link to="/about" className="inline-flex min-h-8 items-center hover:text-primary">
+                  How Ed-Bridge Works
                 </Link>
               </li>
               <li>
-                <Link to="/supporter" className="hover:text-primary">
-                  Supporter Hub &amp; Streak
+                <Link
+                  to="/organization"
+                  className="inline-flex min-h-8 items-center hover:text-primary"
+                >
+                  Partner Portal
                 </Link>
               </li>
               <li>
-                <Link to="/impact" className="hover:text-primary">
-                  Impact Passport &amp; Receipts
-                </Link>
-              </li>
-              <li>
-                <Link to="/explore-communities" className="hover:text-primary">
-                  College &amp; Alumni Circles
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Governance &amp; Trust
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
-              <li>
-                <Link to="/organization" className="hover:text-primary">
-                  Campus Association (demo) &amp; Partner Charters
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin" className="hover:text-primary">
+                <Link to="/admin" className="inline-flex min-h-8 items-center hover:text-primary">
                   Verification Queue
                 </Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-primary">
-                  Request Recipient &amp; Funds Records
-                </Link>
-              </li>
-              <li>
-                <Link to="/notifications" className="hover:text-primary">
-                  Activity &amp; Updates
+                <Link to="/impact" className="inline-flex min-h-8 items-center hover:text-primary">
+                  Gift &amp; Outcome Records
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Ed-Bridge — Makerere University Student Safety Net.</p>
-          <p>We rise by lifting others · Private circles, businesses and scholarships</p>
+        <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Ed-Bridge — Makerere University student network.</p>
+          <p>We rise by lifting others · Private by default</p>
         </div>
       </div>
     </footer>
@@ -494,9 +364,9 @@ export function PageHeader({
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
         {eyebrow && (
-          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{eyebrow}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-primary">{eyebrow}</p>
         )}
-        <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="font-display mt-0.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}

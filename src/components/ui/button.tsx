@@ -10,21 +10,21 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_6px_18px_-6px_rgba(2,169,92,0.5)] hover:bg-[#018749] hover:-translate-y-0.5",
+          "bg-[#027A43] text-white shadow-[0_6px_18px_-6px_rgba(2,122,67,0.45)] hover:bg-[#016436]",
         destructive: "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90",
         outline:
-          "border border-border bg-card text-foreground hover:bg-secondary hover:border-primary/45",
+          "border border-border bg-card text-foreground hover:bg-secondary hover:border-primary/50",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-secondary hover:text-foreground",
+        ghost: "text-foreground hover:bg-secondary hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        hero: "bg-primary text-primary-foreground font-semibold shadow-[0_12px_26px_-10px_rgba(2,169,92,0.55)] hover:bg-[#018749] hover:-translate-y-0.5",
-        soft: "bg-accent text-accent-foreground hover:bg-accent/80 border border-primary/20",
+        hero: "bg-[#027A43] text-white font-semibold shadow-[0_12px_26px_-10px_rgba(2,122,67,0.5)] hover:bg-[#016436]",
+        soft: "bg-accent text-accent-foreground hover:bg-accent/80 border border-primary/25",
       },
       size: {
-        default: "h-11 px-5 py-2",
-        sm: "h-9 px-3.5 text-xs",
-        lg: "h-12 px-7 text-sm",
-        icon: "h-10 w-10",
+        default: "min-h-11 px-5 py-2",
+        sm: "min-h-11 px-4 text-xs",
+        lg: "min-h-12 px-7 text-sm",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { MessageCircle, Star, UserRoundCheck } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, MessageCircle, Star, UserRoundCheck } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,38 +22,26 @@ export const Route = createFileRoute("/businesses")({
 
 function BusinessesPage() {
   const { opportunities } = useEdBridge();
+  const navigate = useNavigate();
   const [followed, setFollowed] = useState<string[]>([]);
   const [whatsappDemoItem, setWhatsappDemoItem] = useState<Opportunity | null>(null);
   const listings = opportunities.filter((item) => item.kind === "Student Business");
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         <PageHeader
-          eyebrow="PILLAR 2 · MUTUAL PROMOTION"
-          title="Student businesses"
-          subtitle="Spotlight a student venture, follow peers, and contact a business when it shares a WhatsApp number. No orders, inventory, or payments."
+          eyebrow="STUDENT BUSINESSES"
+          title="Grow a student business"
+          subtitle="Follow campus founders and message them directly. No cart, inventory, or middleman."
         />
-        <nav aria-label="Explore opportunities" className="flex gap-2 border-b border-border pb-3">
-          <Link
-            to="/businesses"
-            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            Businesses
-          </Link>
-          <Link
-            to="/scholarships"
-            className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground"
-          >
-            Scholarships
-          </Link>
-        </nav>
+
         {listings.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
             No business spotlights are available yet.
           </p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {listings.map((item) => (
               <BusinessSpotlight
                 key={item.id}
@@ -66,8 +54,8 @@ function BusinessesPage() {
                   setFollowed(next);
                   toast.success(
                     next.includes(item.id)
-                      ? "Following this spotlight in the demo"
-                      : "Unfollowed spotlight",
+                      ? "Following this business in the demo"
+                      : "Unfollowed business",
                   );
                 }}
                 onWhatsAppDemo={() => setWhatsappDemoItem(item)}
@@ -75,9 +63,29 @@ function BusinessesPage() {
             ))}
           </div>
         )}
+
         <p className="text-xs text-muted-foreground">
-          Spotlights and follows in this prototype are demo interactions.
+          Follows and contact buttons in this prototype are demo interactions.
         </p>
+
+        {/* One clear next step */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+          <div>
+            <p className="text-sm font-bold text-foreground">
+              Looking for tuition or study grants?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Check verified scholarships with clear closing dates and steps.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => navigate({ to: "/scholarships" })}
+            className="min-h-11"
+          >
+            Find scholarships <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       <Dialog
@@ -86,19 +94,20 @@ function BusinessesPage() {
       >
         <DialogContent className="max-w-sm bg-card">
           <DialogHeader>
-            <DialogTitle>WhatsApp contact (Demo)</DialogTitle>
+            <DialogTitle>Contact business (Demo)</DialogTitle>
             <DialogDescription>
-              Demo: in the live app this opens WhatsApp with the business owner.
+              Demo: in the live app this opens a chat with the student founder. No orders or
+              payments happen here.
             </DialogDescription>
           </DialogHeader>
           {whatsappDemoItem ? (
             <p className="text-xs text-muted-foreground">
-              Spotlight:{" "}
+              Business:{" "}
               <span className="font-semibold text-foreground">{whatsappDemoItem.title}</span>
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" onClick={() => setWhatsappDemoItem(null)}>
+            <Button type="button" onClick={() => setWhatsappDemoItem(null)} className="min-h-11">
               Close
             </Button>
           </DialogFooter>
@@ -121,44 +130,54 @@ function BusinessSpotlight({
 }) {
   const hasDemoContact = Boolean(item.whatsappContact?.trim());
   return (
-    <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
-      {item.imageUrl ? (
-        <img src={item.imageUrl} alt="" loading="lazy" className="h-40 w-full object-cover" />
-      ) : null}
-      <div className="space-y-3 p-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-            {item.businessCategory ?? "Business spotlight"}
-          </p>
-          <h2 className="mt-1 text-lg font-bold text-foreground">{item.title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Makerere student · {item.location}</p>
-        </div>
-        <p className="text-sm text-foreground">{item.summary}</p>
-        {item.productsOrServices?.length ? (
-          <p className="text-xs text-muted-foreground">
-            Offers: {item.productsOrServices.join(" · ")}
-          </p>
+    <article className="flex flex-col justify-between overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-card)]">
+      <div>
+        {item.imageUrl ? (
+          <img
+            src={item.imageUrl}
+            alt={item.title}
+            loading="lazy"
+            className="h-44 w-full object-cover"
+          />
         ) : null}
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" onClick={onFollow} className="h-11">
-            <Star className="h-4 w-4" aria-hidden="true" /> {isFollowed ? "Following" : "Follow"}
-          </Button>
-          {hasDemoContact ? (
-            <Button type="button" onClick={onWhatsAppDemo} className="h-11">
-              <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled
-              className="h-11"
-              title="This demo spotlight has no contact number."
-            >
-              <UserRoundCheck className="h-4 w-4" aria-hidden="true" /> No contact yet
-            </Button>
-          )}
+        <div className="space-y-2.5 p-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-primary">
+              {item.businessCategory ?? "Student business"}
+            </p>
+            <h2 className="font-display mt-1 text-lg font-bold text-foreground">{item.title}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Makerere student · {item.location}
+            </p>
+          </div>
+          <p className="text-sm leading-relaxed text-foreground">{item.summary}</p>
+          {item.productsOrServices?.length ? (
+            <p className="text-xs text-muted-foreground">
+              Offers: {item.productsOrServices.join(" · ")}
+            </p>
+          ) : null}
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 px-5 pb-5">
+        <Button type="button" variant="outline" onClick={onFollow} className="min-h-11">
+          <Star className="h-4 w-4" aria-hidden="true" /> {isFollowed ? "Following" : "Follow"}
+        </Button>
+        {hasDemoContact ? (
+          <Button type="button" onClick={onWhatsAppDemo} className="min-h-11">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Contact (Demo)
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            disabled
+            className="min-h-11"
+            title="This demo business has no contact yet."
+          >
+            <UserRoundCheck className="h-4 w-4" aria-hidden="true" /> No contact yet
+          </Button>
+        )}
       </div>
     </article>
   );

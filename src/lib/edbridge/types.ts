@@ -130,6 +130,7 @@ export interface SupportRequest {
     needDocumented: boolean;
     recipientDetailsVerified: boolean;
   };
+  prnProvided?: boolean;
   createdAt: string;
   disclosureLevel: DisclosureLevel;
   audienceScope: AudienceScope;

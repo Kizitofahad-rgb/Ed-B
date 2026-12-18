@@ -22,7 +22,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -41,6 +41,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand-green);
+  --color-amber: var(--amber);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -69,95 +71,56 @@
 :root {
   --radius: 1rem;
 
-  /* GoFundMe 2026 White, Light Green & Warm Grey Palette */
-  --background: #ffffff;
-  --foreground: #141916;
+  /* Light, warm & alive Ed-Bridge palette */
+  --background: #f6faf4;
+  --foreground: #10231a;
   --card: #ffffff;
-  --card-foreground: #141916;
+  --card-foreground: #10231a;
   --popover: #ffffff;
-  --popover-foreground: #141916;
+  --popover-foreground: #10231a;
 
-  --primary: #02a95c;
+  /* Deep green for accessible buttons & interactive text (>= 4.5:1 on white) */
+  --primary: #027a43;
   --primary-foreground: #ffffff;
+  /* Brand green for graphics, arches & rings */
+  --brand-green: #02a95c;
   --primary-glow: #8ce99a;
+  --amber: #ffb020;
 
-  --secondary: #f3f5f4;
-  --secondary-foreground: #141916;
-  --muted: #f0f3f1;
-  --muted-foreground: #5c6663;
+  --secondary: #eaf3e7;
+  --secondary-foreground: #10231a;
+  --muted: #eef5eb;
+  --muted-foreground: #465b50;
 
-  --accent: #e8f8ee;
-  --accent-foreground: #132b1f;
+  --accent: #e3f6ea;
+  --accent-foreground: #10231a;
 
-  --success: #018749;
+  --success: #027a43;
   --success-foreground: #ffffff;
-  --warning: #b45309;
-  --connection: #1b4d3e;
+  --warning: #8a4b00;
+  --connection: #10231a;
   --cyan: #0f766e;
 
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
 
-  --border: #e4e8e5;
-  --input: #d1d8d4;
-  --ring: #02a95c;
+  --border: #d7e4d3;
+  --input: #bfd2ba;
+  --ring: #027a43;
 
-  --shield-bg: #eef7f1;
-  --shield-fg: #132b1f;
-  --nav-active-bg: #e6f8ed;
-  --nav-active-fg: #018749;
+  --shield-bg: #e9f5ec;
+  --shield-fg: #10231a;
+  --nav-active-bg: #e2f5e9;
+  --nav-active-fg: #027a43;
 
-  --shadow-card: 0 1px 2px rgba(19, 43, 31, 0.04), 0 8px 24px -10px rgba(19, 43, 31, 0.08);
-  --shadow-elegant: 0 20px 44px -16px rgba(2, 169, 92, 0.22);
+  --shadow-card: 0 1px 2px rgba(16, 35, 26, 0.04), 0 8px 24px -12px rgba(16, 35, 26, 0.09);
+  --shadow-elegant: 0 18px 40px -16px rgba(2, 122, 67, 0.22);
 
   --chart-1: #02a95c;
-  --chart-2: #1b4d3e;
-  --chart-3: #8ce99a;
-  --chart-4: #5c6663;
-  --chart-5: #d97706;
-}
-
-.dark {
-  /* Deep Forest-Charcoal Dark Theme */
-  --background: #0e1411;
-  --foreground: #f4f7f5;
-  --card: #151d19;
-  --card-foreground: #f4f7f5;
-  --popover: #151d19;
-  --popover-foreground: #f4f7f5;
-
-  --primary: #2fd184;
-  --primary-foreground: #091d13;
-  --primary-glow: #a8f0c4;
-
-  --secondary: #1d2822;
-  --secondary-foreground: #f4f7f5;
-  --muted: #1d2822;
-  --muted-foreground: #9aa7a1;
-
-  --accent: #183628;
-  --accent-foreground: #cef8a6;
-
-  --success: #34d399;
-  --success-foreground: #06291a;
-  --warning: #fbbf24;
-  --connection: #a8f0c4;
-  --cyan: #5eead4;
-
-  --destructive: #f87171;
-  --destructive-foreground: #450a0a;
-
-  --border: #26342d;
-  --input: #2c3d35;
-  --ring: #2fd184;
-
-  --shield-bg: #172820;
-  --shield-fg: #cef8a6;
-  --nav-active-bg: #183628;
-  --nav-active-fg: #a8f0c4;
-
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
-  --shadow-elegant: 0 20px 52px -18px rgba(47, 209, 132, 0.24);
+  --chart-2: #027a43;
+  --chart-3: #ffb020;
+  --chart-4: #465b50;
+  --chart-5: #8ce99a;
 }
 
 @layer base {
@@ -175,9 +138,6 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    transition:
-      background-color 0.22s ease,
-      color 0.22s ease;
   }
 }
 
@@ -200,40 +160,52 @@
   }
 }
 
-@keyframes kenBurnsSoft {
+@keyframes drawBridgeArch {
+  from {
+    stroke-dashoffset: 480;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes walkAcrossBridge {
   0% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: translateX(-18px) translateY(2px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
   }
   50% {
-    transform: scale(1.05) translate3d(-0.6%, -0.6%, 0);
+    transform: translateX(135px) translateY(-10px);
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
   }
   100% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: translateX(286px) translateY(2px);
+    opacity: 0;
   }
 }
 
-.ken-burns-soft {
-  animation: kenBurnsSoft 18s ease-in-out infinite;
+.bridge-arch-draw {
+  stroke-dasharray: 480;
+  stroke-dashoffset: 480;
+  animation: drawBridgeArch 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.visual-sheen {
-  position: relative;
-  overflow: hidden;
+.bridge-walker {
+  animation: walkAcrossBridge 7.5s linear infinite;
 }
 
-.visual-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-110%) skewX(-18deg);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+.bridge-walker-delay-1 {
+  animation: walkAcrossBridge 7.5s linear 2.5s infinite;
 }
 
-.group:hover .visual-sheen::after,
-.visual-sheen:hover::after {
-  transform: translateX(120%) skewX(-18deg);
+.bridge-walker-delay-2 {
+  animation: walkAcrossBridge 7.5s linear 5s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -244,5 +216,16 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .bridge-arch-draw {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .bridge-walker,
+  .bridge-walker-delay-1,
+  .bridge-walker-delay-2 {
+    animation: none !important;
+    opacity: 1 !important;
   }
 }

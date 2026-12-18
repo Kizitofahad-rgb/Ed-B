@@ -327,7 +327,8 @@ function OnboardingScreen() {
                 </p>
                 <p>
                   <strong>Who sees it:</strong> Only the circles and roles you pick. Support
-                  requests use a <strong>Shielded Alias</strong> so classmates never see your name.
+                  requests stay <strong>Private by default</strong> so classmates never see your
+                  name.
                 </p>
                 <p>
                   <strong>No guarantees:</strong> Joining or applying on Ed-Bridge is voluntary and
@@ -340,10 +341,10 @@ function OnboardingScreen() {
                   <EyeOff className="h-4.5 w-4.5 shrink-0 text-primary" />
                   <span>
                     <strong className="block text-foreground">
-                      Keep Shielded Alias on by default
+                      Keep my requests private by default
                     </strong>
                     <span className="text-muted-foreground">
-                      Hide my name from classmates on support requests
+                      Hide my name and photo from classmates on support requests
                     </span>
                   </span>
                 </span>
@@ -351,7 +352,7 @@ function OnboardingScreen() {
                   type="checkbox"
                   checked={defaultShielded}
                   onChange={(e) => setDefaultShielded(e.target.checked)}
-                  className="h-5 w-5 shrink-0 accent-primary"
+                  className="h-5 w-5 shrink-0 accent-[#027A43]"
                 />
               </label>
 

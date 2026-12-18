@@ -9,23 +9,33 @@ const LazyNetworkGraph = lazy(() =>
   })),
 );
 
-/** Avoids downloading animated/WebGL visuals for reduced-motion, data-saving, or slow/small devices. */
-function useCanLoadRichVisuals() {
+/**
+ * Loads 3D/rich canvas visuals ONLY on desktop (>= 1024px) with fast connections,
+ * respecting prefers-reduced-motion and saveData.
+ */
+function useCanLoadDesktop3D() {
   const [canLoad, setCanLoad] = useState(false);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const connection = (
-      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-    ).connection;
-    const slowNet =
-      connection?.saveData ||
-      connection?.effectiveType === "slow-2g" ||
-      connection?.effectiveType === "2g";
-    const lowCores =
-      typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2;
-    const smallViewport = window.innerWidth < 480 && lowCores;
-    setCanLoad(!reducedMotion && !slowNet && !lowCores && !smallViewport);
+    const update = () => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const connection = (
+        navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+      ).connection;
+      const slowNet =
+        Boolean(connection?.saveData) ||
+        connection?.effectiveType === "slow-2g" ||
+        connection?.effectiveType === "2g" ||
+        connection?.effectiveType === "3g";
+      const lowCores =
+        typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2;
+      const isDesktop = window.innerWidth >= 1024;
+      setCanLoad(isDesktop && !reducedMotion && !slowNet && !lowCores);
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
   }, []);
 
   return canLoad;
@@ -35,10 +45,10 @@ function StaticNetwork({ label }: { label: string }) {
   return (
     <div className="flex aspect-[4/3] w-full items-center justify-center rounded-3xl border border-border bg-card p-5">
       <svg viewBox="0 0 360 240" role="img" aria-label={label} className="h-full w-full">
-        <g fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="2">
+        <g fill="none" stroke="#02A95C" strokeOpacity=".35" strokeWidth="2.5">
           <path d="M180 120 70 55M180 120 290 55M180 120 70 185M180 120 290 185" />
         </g>
-        <g fill="var(--color-card)" stroke="var(--color-primary)" strokeWidth="3">
+        <g fill="#FFFFFF" stroke="#02A95C" strokeWidth="3">
           <circle cx="180" cy="120" r="34" />
           <circle cx="70" cy="55" r="24" />
           <circle cx="290" cy="55" r="24" />
@@ -46,10 +56,10 @@ function StaticNetwork({ label }: { label: string }) {
           <circle cx="290" cy="185" r="24" />
         </g>
         <g
-          fill="currentColor"
-          fontFamily="sans-serif"
-          fontSize="12"
-          fontWeight="600"
+          fill="#10231A"
+          fontFamily="Plus Jakarta Sans, sans-serif"
+          fontSize="11"
+          fontWeight="700"
           textAnchor="middle"
         >
           <text x="180" y="124">
@@ -73,9 +83,9 @@ function StaticNetwork({ label }: { label: string }) {
   );
 }
 
-/** Lazy 3D hero with a static low-data/reduced-motion fallback. */
+/** Lazy 3D hero restricted to fast desktop, with static SVG fallback. */
 export function AdaptiveHeroVisual() {
-  const canLoad = useCanLoadRichVisuals();
+  const canLoad = useCanLoadDesktop3D();
   return canLoad ? (
     <Suspense fallback={<StaticNetwork label="Student support network" />}>
       <LazyHeroVisual />
@@ -85,9 +95,9 @@ export function AdaptiveHeroVisual() {
   );
 }
 
-/** Lazy interactive circle graph with a static low-data/reduced-motion fallback. */
+/** Lazy interactive circle graph restricted to fast desktop, with static SVG fallback. */
 export function AdaptiveNetworkGraph({ interactive = false }: { interactive?: boolean }) {
-  const canLoad = useCanLoadRichVisuals();
+  const canLoad = useCanLoadDesktop3D();
   return canLoad ? (
     <Suspense fallback={<StaticNetwork label="A student and connected circles" />}>
       <LazyNetworkGraph interactive={interactive} />
