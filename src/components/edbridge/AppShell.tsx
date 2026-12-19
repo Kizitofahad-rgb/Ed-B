@@ -340,9 +340,16 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Ed-Bridge — Makerere University student network.</p>
-          <p>We rise by lifting others · Private by default</p>
+        <div className="mt-8 space-y-2 border-t border-border pt-6 text-xs text-muted-foreground">
+          <p className="text-foreground/90">
+            <strong>Honest prototype notice:</strong> Demo payment: no real money moved. Posting or
+            applying never guarantees aid. If a request is found to be false, gifts are refunded
+            where possible.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} Ed-Bridge — Makerere University student network.</p>
+            <p>To rise by lifting others · Private by default</p>
+          </div>
         </div>
       </div>
     </footer>

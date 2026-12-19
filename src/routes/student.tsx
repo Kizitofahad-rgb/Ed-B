@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Briefcase,
   Camera,
+  Check,
   CheckCircle2,
   Circle,
   EyeOff,
@@ -12,6 +13,7 @@ import {
   PlusCircle,
   Shield,
   Upload,
+  UserPlus,
 } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
 import {
@@ -33,6 +35,8 @@ import {
   CURRENT_USER_ID,
   DISBURSEMENT_META,
   DISCLOSURE_META,
+  communities,
+  displayPartnerName,
   getStudentVerificationSteps,
   peopleById,
   ugx,
@@ -61,13 +65,7 @@ const REASON_OPTIONS: {
   category: RequestCategory;
   label: string;
   defaultMode: DisbursementMode;
-}[] = [
-  { category: "Tuition", label: "Tuition", defaultMode: "direct-bursar" },
-  { category: "Accommodation", label: "Hostel", defaultMode: "direct-vendor" },
-  { category: "Laptop / Equipment", label: "Laptop / Tools", defaultMode: "direct-vendor" },
-  { category: "Academic Resources", label: "Books / Fees", defaultMode: "milestone-stipend" },
-  { category: "Mentorship", label: "Mentorship", defaultMode: "milestone-stipend" },
-];
+}[] = [{ category: "Tuition", label: "Tuition balance", defaultMode: "direct-bursar" }];
 
 const AMOUNT_PRESETS = ["150000", "350000", "500000", "1000000"] as const;
 
@@ -81,9 +79,19 @@ function getTodaysVerificationCode(): string {
 function StudentDashboardScreen() {
   const navigate = useNavigate();
   const { ask } = Route.useSearch();
-  const { requests, joinedCommunities, onboarded, createRequest } = useEdBridge();
+  const {
+    requests,
+    joinedCommunities,
+    savedOpportunities,
+    onboarded,
+    createRequest,
+    joinCommunity,
+  } = useEdBridge();
   const currentUser = peopleById[CURRENT_USER_ID];
   const myRequests = requests.filter((r) => r.personId === CURRENT_USER_ID);
+  const suggestedCircles = communities
+    .filter((c) => c.kind !== "organization" || c.id === "mak-alumni")
+    .slice(0, 5);
 
   const [showCreateDialog, setShowCreateDialog] = useState(ask === "1");
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -239,6 +247,23 @@ function StudentDashboardScreen() {
                 </span>
               </div>
 
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                <span className="text-muted-foreground">Circles joined</span>
+                <span className="font-bold text-foreground tabular-nums">
+                  {joinedCommunities.length}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">My requests</span>
+                <span className="font-bold text-foreground tabular-nums">{myRequests.length}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Saved opportunities</span>
+                <span className="font-bold text-foreground tabular-nums">
+                  {savedOpportunities.length}
+                </span>
+              </div>
+
               <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 <Button onClick={openRequestFlow} className="min-h-11 w-full">
                   <PlusCircle className="h-4 w-4" /> New 3-step request
@@ -251,6 +276,78 @@ function StudentDashboardScreen() {
                   <Briefcase className="h-4 w-4" /> My businesses
                 </Button>
               </div>
+            </section>
+
+            {/* Circles to join (moved from home page) */}
+            <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-bold text-foreground">Circles to join</h2>
+                <Link
+                  to="/explore-communities"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  All
+                </Link>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Opt-in only. Never auto-assigned.
+              </p>
+
+              <ul className="mt-3 divide-y divide-border/80">
+                {suggestedCircles.map((circle) => {
+                  const joined = joinedCommunities.includes(circle.id);
+                  const shortName =
+                    circle.kind === "organization"
+                      ? displayPartnerName(circle.id, circle.short)
+                      : circle.short;
+                  return (
+                    <li
+                      key={circle.id}
+                      className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                    >
+                      <Link
+                        to="/community/$id"
+                        params={{ id: circle.id }}
+                        className="min-w-0 flex-1 hover:text-primary"
+                      >
+                        <p className="truncate font-semibold text-foreground">{shortName}</p>
+                        <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+                          {circle.members.toLocaleString()} members
+                        </p>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!joined) {
+                            joinCommunity(circle.id);
+                            toast.success(`Joined ${shortName}`);
+                          } else {
+                            navigate({ to: "/community/$id", params: { id: circle.id } });
+                          }
+                        }}
+                        className={cn(
+                          "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-colors",
+                          joined
+                            ? "bg-accent text-primary"
+                            : "border border-border bg-background text-foreground hover:bg-secondary",
+                        )}
+                      >
+                        {joined ? (
+                          <>
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Joined
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-3 w-3" aria-hidden="true" />
+                            Join
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
 
             {!onboarded ? (
@@ -317,7 +414,7 @@ function StudentDashboardScreen() {
               <EmptyStateCard
                 icon={Lock}
                 title="No requests yet"
-                subtitle="Need help with tuition, hostel, or study gear? Start a private 3-step request."
+                subtitle="Need help clearing your tuition or exam permit balance? Start a private 3-step request."
                 actionLabel="Ask for support"
                 onAction={openRequestFlow}
               />

@@ -16,7 +16,16 @@ export const Route = createFileRoute("/scholarships")({
 function ScholarshipsPage() {
   const { opportunities } = useEdBridge();
   const navigate = useNavigate();
-  const scholarships = opportunities.filter((item) => item.kind === "Scholarship");
+  const scholarships = opportunities
+    .filter((item) => item.kind === "Scholarship")
+    .slice()
+    .sort((a, b) => {
+      const da = a.deadlineDate ? daysUntil(a.deadlineDate) : Number.NaN;
+      const db = b.deadlineDate ? daysUntil(b.deadlineDate) : Number.NaN;
+      const ra = Number.isFinite(da) ? Math.max(0, da) : Math.max(0, a.closesInDays);
+      const rb = Number.isFinite(db) ? Math.max(0, db) : Math.max(0, b.closesInDays);
+      return ra - rb;
+    });
   return (
     <AppShell>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
@@ -25,6 +34,42 @@ function ScholarshipsPage() {
           title="Scholarships & partners"
           subtitle="Check who qualifies, when it closes, and what steps to take before you apply."
         />
+
+        {scholarships.length > 0 ? (
+          <section
+            aria-label="Closing deadlines"
+            className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-card)]"
+          >
+            <h2 className="font-display text-sm font-bold text-foreground">Closing deadlines</h2>
+            <ul className="mt-3 divide-y divide-border/80 text-xs sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-x sm:divide-y-0">
+              {scholarships.slice(0, 3).map((opp) => {
+                const computed = opp.deadlineDate ? daysUntil(opp.deadlineDate) : Number.NaN;
+                const days = Number.isFinite(computed)
+                  ? Math.max(0, computed)
+                  : Math.max(0, opp.closesInDays);
+                return (
+                  <li key={opp.id} className="py-2.5 sm:py-0 sm:pl-4 first:sm:pl-0">
+                    <p className="line-clamp-1 font-semibold text-foreground">{opp.title}</p>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <span className="truncate">
+                        {displayPartnerName(opp.partnerId, opp.fundingPartner ?? opp.org)}
+                      </span>
+                      <span
+                        className={
+                          days <= 14
+                            ? "shrink-0 font-bold text-[#8A5A18] tabular-nums"
+                            : "shrink-0 font-bold text-primary tabular-nums"
+                        }
+                      >
+                        {days}d left
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
 
         {scholarships.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">

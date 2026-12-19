@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { ArrowLeft, EyeOff, Handshake, Repeat, ShieldCheck } from "lucide-react";
+import { ArrowLeft, EyeOff, Handshake, Lock, Repeat, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
 import { BrandMark } from "@/components/edbridge/BrandMark";
+import { NetworkGraph } from "@/components/edbridge/NetworkGraph";
 import { Button } from "@/components/ui/button";
 import { useEdBridge } from "@/lib/edbridge/store";
 
@@ -75,6 +76,24 @@ function AboutScreen() {
             body="Students support each other's businesses and hire peers."
           />
         </div>
+
+        {/* Evidence stays with reviewers (moved from home page) */}
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <div className="mb-4">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Why this isn&apos;t GoFundMe
+            </p>
+            <h2 className="font-display mt-1 text-lg font-bold text-foreground">
+              Evidence stays with reviewers
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Unlike public WhatsApp posters, your portal slip is checked once by our team and never
+              shown to classmates.
+            </p>
+          </div>
+          <NetworkGraph interactive />
+        </section>
 
         <div className="grid gap-2.5 sm:grid-cols-2">
           <Button

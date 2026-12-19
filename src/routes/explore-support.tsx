@@ -16,28 +16,15 @@ export const Route = createFileRoute("/explore-support")({
   component: ExploreSupportScreen,
 });
 
-const categories = [
-  "All",
-  "Tuition",
-  "Accommodation",
-  "Laptop / Equipment",
-  "Mentorship",
-  "Career / Internship",
-];
-
 const supportTypes: { value: SupportType; label: string }[] = [
-  { value: "financial", label: "Money gift (Demo)" },
-  { value: "mentorship", label: "Mentorship" },
-  { value: "resource", label: "Laptop / Books" },
-  { value: "opportunity", label: "Work / Lead" },
-  { value: "referral", label: "Warm intro" },
+  { value: "financial", label: "Tuition gift (Demo)" },
+  { value: "amplification", label: "Boost to circle" },
 ];
 
 function ExploreSupportScreen() {
   const { requests } = useEdBridge();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedSupportType, setSelectedSupportType] = useState<SupportType | null>(null);
   const [onlyPrivate, setOnlyPrivate] = useState(false);
   const [onlyApproved, setOnlyApproved] = useState(true);
@@ -45,6 +32,7 @@ function ExploreSupportScreen() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return requests.filter((req) => {
+      if (req.category !== "Tuition") return false;
       const personName = peopleById[req.personId]?.name ?? "";
       const matchesQuery =
         !q ||
@@ -52,21 +40,20 @@ function ExploreSupportScreen() {
         req.need.toLowerCase().includes(q) ||
         req.aliasLabel.toLowerCase().includes(q) ||
         personName.toLowerCase().includes(q);
-      const matchesCat = selectedCategory === "All" || req.category === selectedCategory;
       const matchesType = !selectedSupportType || req.supportTypes.includes(selectedSupportType);
       const matchesShield = !onlyPrivate || req.disclosureLevel === "shielded-alias";
       const matchesStatus = !onlyApproved || req.status === "verified";
-      return matchesQuery && matchesCat && matchesType && matchesShield && matchesStatus;
+      return matchesQuery && matchesType && matchesShield && matchesStatus;
     });
-  }, [requests, query, selectedCategory, selectedSupportType, onlyPrivate, onlyApproved]);
+  }, [requests, query, selectedSupportType, onlyPrivate, onlyApproved]);
 
   return (
     <AppShell>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
         <PageHeader
-          eyebrow="SUPPORT A STUDENT"
-          title="Verified student requests"
-          subtitle={`${filtered.length} active requests · Private by default, with clear rules on where every shilling goes.`}
+          eyebrow="TUITION SUPPORT"
+          title="Verified tuition appeals"
+          subtitle={`${filtered.length} tuition appeals · Private by default, backed by surrounding students and alumni.`}
           action={
             <Button
               onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
@@ -83,7 +70,7 @@ function ExploreSupportScreen() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tuition, hostel, laptop, CoCIS…"
+            placeholder="Search college, exam permit, or reference code…"
             className="h-12 w-full rounded-2xl border border-border bg-card pl-10 pr-12 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
           {query ? (
@@ -96,25 +83,6 @@ function ExploreSupportScreen() {
               <X className="h-4 w-4" />
             </button>
           ) : null}
-        </div>
-
-        {/* Category pills */}
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={cn(
-                "min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors",
-                selectedCategory === cat
-                  ? "border-[#027A43] bg-[#027A43] text-white"
-                  : "border-border bg-card text-foreground hover:bg-secondary",
-              )}
-            >
-              {cat}
-            </button>
-          ))}
         </div>
 
         {/* Privacy & Support type quick toggles */}
@@ -170,7 +138,6 @@ function ExploreSupportScreen() {
             actionLabel="Reset filters"
             onAction={() => {
               setQuery("");
-              setSelectedCategory("All");
               setSelectedSupportType(null);
               setOnlyPrivate(false);
               setOnlyApproved(false);

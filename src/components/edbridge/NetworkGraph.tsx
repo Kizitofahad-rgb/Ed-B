@@ -69,7 +69,7 @@ export function NetworkGraph({
   const activeLens = LENSES[lens];
 
   return (
-    <div className="flex flex-col rounded-2xl border border-border bg-[#FFE8D6]/45 p-4 sm:p-5">
+    <div className="flex flex-col rounded-2xl border border-border bg-background/80 p-4 sm:p-5">
       {/* Interactive segmented lens switcher */}
       <div
         role="tablist"
@@ -126,11 +126,11 @@ export function NetworkGraph({
             <dd
               className={cn(
                 "inline-flex items-center gap-1.5 text-right font-semibold tabular-nums",
-                row.visible ? "text-[#027A43]" : "text-foreground/75",
+                row.visible ? "text-[#0B6E4F]" : "text-foreground/75",
               )}
             >
               {row.visible ? (
-                <Check className="h-3.5 w-3.5 shrink-0 text-[#02A95C]" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#14855F]" aria-hidden="true" />
               ) : (
                 <EyeOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               )}

@@ -232,7 +232,7 @@ interface Ctx extends State {
   reset: () => void;
 }
 
-const KEY = "edbridge.prototype.v5";
+const KEY = "edbridge.prototype.v6";
 const C = createContext<Ctx | null>(null);
 
 const initial: State = {

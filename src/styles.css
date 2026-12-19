@@ -71,56 +71,57 @@
 :root {
   --radius: 1rem;
 
-  /* Warm peach light theme with high-contrast forest ink */
-  --background: #ffe8d6;
-  --foreground: #10231a;
-  --card: #fff4ea;
-  --card-foreground: #10231a;
-  --popover: #fff6ee;
-  --popover-foreground: #10231a;
+  /* Editorial Wealth palette — Warm Ivory Linen, Deep Forest Pine, Emerald & Brushed Gold */
+  --background: #f4f1ea;
+  --foreground: #132a22;
+  --card: #ffffff;
+  --card-foreground: #132a22;
+  --popover: #ffffff;
+  --popover-foreground: #132a22;
 
-  /* Deep green for accessible buttons & interactive text (>= 4.5:1 on white) */
-  --primary: #027a43;
+  /* Investment Emerald for accessible buttons & interactive text (>= 6.1:1 on white) */
+  --primary: #0b6e4f;
   --primary-foreground: #ffffff;
-  /* Brand green for graphics, arches & rings */
-  --brand-green: #02a95c;
-  --primary-glow: #4df59e;
-  --amber: #ffb020;
+  /* Brand green for graphics, arches & progress tracks */
+  --brand-green: #14855f;
+  --primary-glow: #34d399;
+  /* Brushed Gold for prestigious accents & closing-soon cues */
+  --amber: #b88b4a;
 
-  --secondary: #fae0cb;
-  --secondary-foreground: #10231a;
-  --muted: #f9e3d1;
-  --muted-foreground: #4c433b;
+  --secondary: #ebe6dc;
+  --secondary-foreground: #132a22;
+  --muted: #ede8de;
+  --muted-foreground: #525d56;
 
-  --accent: #dff5e7;
-  --accent-foreground: #10231a;
+  --accent: #e7f0eb;
+  --accent-foreground: #132a22;
 
-  --success: #027a43;
+  --success: #0b6e4f;
   --success-foreground: #ffffff;
-  --warning: #8a4b00;
-  --connection: #10231a;
-  --cyan: #0f766e;
+  --warning: #8a5a18;
+  --connection: #132a22;
+  --cyan: #0f5e56;
 
-  --destructive: #b91c1c;
+  --destructive: #a12622;
   --destructive-foreground: #ffffff;
 
-  --border: #e8c6ab;
-  --input: #ddb697;
-  --ring: #02a95c;
+  --border: #e1dbd0;
+  --input: #d2cabd;
+  --ring: #0b6e4f;
 
-  --shield-bg: #e3f5e8;
-  --shield-fg: #10231a;
-  --nav-active-bg: #dcf4e5;
-  --nav-active-fg: #027a43;
+  --shield-bg: #e7f0eb;
+  --shield-fg: #132a22;
+  --nav-active-bg: #e6efe9;
+  --nav-active-fg: #0b6e4f;
 
-  --shadow-card: 0 1px 2px rgba(60, 32, 16, 0.05), 0 8px 24px -12px rgba(60, 32, 16, 0.11);
-  --shadow-elegant: 0 18px 40px -16px rgba(2, 122, 67, 0.25);
+  --shadow-card: 0 1px 2px rgba(19, 42, 34, 0.04), 0 10px 28px -18px rgba(19, 42, 34, 0.14);
+  --shadow-elegant: 0 18px 42px -18px rgba(19, 42, 34, 0.22);
 
-  --chart-1: #02a95c;
-  --chart-2: #027a43;
-  --chart-3: #ffb020;
-  --chart-4: #4c433b;
-  --chart-5: #8ce99a;
+  --chart-1: #0b6e4f;
+  --chart-2: #132a22;
+  --chart-3: #b88b4a;
+  --chart-4: #525d56;
+  --chart-5: #8fb8a6;
 }
 
 @layer base {
@@ -153,34 +154,34 @@
   0%,
   100% {
     box-shadow:
-      0 0 0 1px rgba(77, 245, 158, 0.65),
-      0 0 14px rgba(18, 224, 122, 0.55),
-      0 8px 20px -6px rgba(2, 169, 92, 0.55);
+      0 0 0 1px rgba(52, 211, 153, 0.35),
+      0 4px 16px -4px rgba(11, 110, 79, 0.45),
+      0 0 12px -4px rgba(20, 184, 122, 0.32);
   }
   50% {
     box-shadow:
-      0 0 0 1px rgba(140, 233, 154, 0.9),
-      0 0 24px rgba(34, 240, 138, 0.78),
-      0 10px 26px -4px rgba(2, 169, 92, 0.7);
+      0 0 0 1px rgba(110, 231, 183, 0.52),
+      0 6px 22px -4px rgba(11, 110, 79, 0.55),
+      0 0 20px -3px rgba(20, 184, 122, 0.46);
   }
 }
 
 .btn-glow-green {
-  background: linear-gradient(135deg, #026e3c 0%, #028749 52%, #02743f 100%);
+  background: linear-gradient(135deg, #0b5d42 0%, #0b6e4f 55%, #0e7c59 100%);
   color: #ffffff;
   box-shadow:
-    0 0 0 1px rgba(77, 245, 158, 0.65),
-    0 0 16px rgba(18, 224, 122, 0.58),
-    0 8px 22px -6px rgba(2, 169, 92, 0.58);
-  animation: greenButtonGlow 3.2s ease-in-out infinite;
+    0 0 0 1px rgba(52, 211, 153, 0.35),
+    0 4px 16px -4px rgba(11, 110, 79, 0.45),
+    0 0 14px -4px rgba(20, 184, 122, 0.34);
+  animation: greenButtonGlow 3.6s ease-in-out infinite;
 }
 
 .btn-glow-green:hover {
-  background: linear-gradient(135deg, #025d33 0%, #027d44 50%, #026839 100%);
+  background: linear-gradient(135deg, #094e38 0%, #0b6145 55%, #0c6f50 100%);
   box-shadow:
-    0 0 0 1.5px rgba(140, 233, 154, 0.95),
-    0 0 28px rgba(34, 240, 138, 0.85),
-    0 12px 28px -6px rgba(2, 169, 92, 0.75);
+    0 0 0 1px rgba(110, 231, 183, 0.65),
+    0 8px 24px -4px rgba(11, 110, 79, 0.58),
+    0 0 24px -2px rgba(20, 184, 122, 0.5);
 }
 
 .btn-glow-green:disabled {
