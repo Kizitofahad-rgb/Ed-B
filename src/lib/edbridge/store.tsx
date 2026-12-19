@@ -145,6 +145,8 @@ interface Ctx extends State {
     referringPartnerName?: string;
     consentConfirmed?: boolean;
     prnProvided?: boolean;
+    yearOfStudy?: string;
+    displayPhotoUrl?: string;
   }) => string;
   updateRequestStatus: (requestId: string, status: VerificationState) => void;
   toggleVerificationGate: (
@@ -232,7 +234,7 @@ interface Ctx extends State {
   reset: () => void;
 }
 
-const KEY = "edbridge.prototype.v6";
+const KEY = "edbridge.prototype.v7";
 const C = createContext<Ctx | null>(null);
 
 const initial: State = {
@@ -622,10 +624,11 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           ? "vendor"
           : "student";
     const goalUGX = r.amountNeeded ?? 0;
+    const yearLabel = r.yearOfStudy?.trim() || "Year 2";
     const aliasLabel =
       disclosureLevel === "shielded-alias"
-        ? `Verified CoCIS Year 2 Student · #EB-${Math.floor(100 + Math.random() * 899)}`
-        : "Kizito Fahad (CoCIS Year 2)";
+        ? `Verified CoCIS ${yearLabel} Student · #EB-${Math.floor(100 + Math.random() * 899)}`
+        : `Kizito Fahad (CoCIS ${yearLabel})`;
 
     update((s) => ({
       ...s,
@@ -660,6 +663,11 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           audienceScope,
           disbursementMode,
           aliasLabel,
+          yearOfStudy: yearLabel,
+          displayPhotoUrl:
+            disclosureLevel !== "shielded-alias" && r.displayPhotoUrl
+              ? r.displayPhotoUrl
+              : undefined,
           updates: [],
           referringPartnerId: r.referringPartnerId,
           referringPartnerName: r.referringPartnerName,

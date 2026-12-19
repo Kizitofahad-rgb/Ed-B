@@ -1,6 +1,8 @@
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
+import { DiscoveryRibbon } from "@/components/edbridge/DiscoveryRibbon";
 import { Button } from "@/components/ui/button";
 import { daysUntil, deadlineProgress } from "@/lib/dates";
 import { useEdBridge } from "@/lib/edbridge/store";
@@ -13,22 +15,51 @@ export const Route = createFileRoute("/scholarships")({
   component: ScholarshipsPage,
 });
 
+function resolveDays(opp: Opportunity): number {
+  const computed = opp.deadlineDate ? daysUntil(opp.deadlineDate) : Number.NaN;
+  return Number.isFinite(computed) ? Math.max(0, computed) : Math.max(0, opp.closesInDays);
+}
+
 function ScholarshipsPage() {
-  const { opportunities } = useEdBridge();
+  const { opportunities, appliedOpportunities, applyOpportunity } = useEdBridge();
   const navigate = useNavigate();
-  const scholarships = opportunities
-    .filter((item) => item.kind === "Scholarship")
-    .slice()
-    .sort((a, b) => {
-      const da = a.deadlineDate ? daysUntil(a.deadlineDate) : Number.NaN;
-      const db = b.deadlineDate ? daysUntil(b.deadlineDate) : Number.NaN;
-      const ra = Number.isFinite(da) ? Math.max(0, da) : Math.max(0, a.closesInDays);
-      const rb = Number.isFinite(db) ? Math.max(0, db) : Math.max(0, b.closesInDays);
-      return ra - rb;
-    });
+  const [showRibbon, setShowRibbon] = useState(true);
+
+  const scholarships = useMemo(
+    () =>
+      opportunities
+        .filter((item) => item.kind === "Scholarship")
+        .slice()
+        .sort((a, b) => resolveDays(a) - resolveDays(b)),
+    [opportunities],
+  );
+
+  // Surface a mid-feed "scholarships to track" discovery ribbon after the first 2 cards
+  const leadingScholarships = scholarships.slice(0, 2);
+  const trailingScholarships = scholarships.slice(2);
+  const suggestedItems = scholarships.map((opp) => {
+    const days = resolveDays(opp);
+    const saved = appliedOpportunities.includes(opp.id);
+    return {
+      id: opp.id,
+      title: opp.title,
+      subtitle: displayPartnerName(opp.partnerId, opp.fundingPartner ?? opp.org),
+      meta: days <= 14 ? `Closing soon · ${days}d left` : `${days}d left`,
+      imageUrl: opp.imageUrl,
+      actionLabel: saved ? "Saved" : "Save checklist",
+      actionActive: saved,
+      onAction: () => {
+        if (!saved) {
+          applyOpportunity(opp.id, opp.title);
+          toast.info("Checklist saved. Applying does not guarantee support.");
+        }
+      },
+    };
+  });
+
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 lg:py-8">
         <PageHeader
           eyebrow="SCHOLARSHIPS"
           title="Scholarships & partners"
@@ -43,10 +74,7 @@ function ScholarshipsPage() {
             <h2 className="font-display text-sm font-bold text-foreground">Closing deadlines</h2>
             <ul className="mt-3 divide-y divide-border/80 text-xs sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-x sm:divide-y-0">
               {scholarships.slice(0, 3).map((opp) => {
-                const computed = opp.deadlineDate ? daysUntil(opp.deadlineDate) : Number.NaN;
-                const days = Number.isFinite(computed)
-                  ? Math.max(0, computed)
-                  : Math.max(0, opp.closesInDays);
+                const days = resolveDays(opp);
                 return (
                   <li key={opp.id} className="py-2.5 sm:py-0 sm:pl-4 first:sm:pl-0">
                     <p className="line-clamp-1 font-semibold text-foreground">{opp.title}</p>
@@ -76,8 +104,22 @@ function ScholarshipsPage() {
             No scholarship opportunities are available yet.
           </p>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
-            {scholarships.map((item) => (
+          <div className="space-y-6">
+            {leadingScholarships.map((item) => (
+              <ScholarshipCard key={item.id} item={item} />
+            ))}
+
+            {showRibbon && suggestedItems.length > 0 ? (
+              <DiscoveryRibbon
+                eyebrow="Matched to continuing Makerere students"
+                title="Scholarships you may want to track"
+                items={suggestedItems}
+                onDismiss={() => setShowRibbon(false)}
+                actionAriaPrefix="Save checklist for"
+              />
+            ) : null}
+
+            {trailingScholarships.map((item) => (
               <ScholarshipCard key={item.id} item={item} />
             ))}
           </div>
@@ -86,9 +128,9 @@ function ScholarshipsPage() {
         {/* One clear next step */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
           <div>
-            <p className="text-sm font-bold text-foreground">Need short-term help right now?</p>
+            <p className="text-sm font-bold text-foreground">Need tuition help right now?</p>
             <p className="text-xs text-muted-foreground">
-              Start a private 3-step request for your Makerere circle.
+              Start a private 3-step tuition request for your Makerere circle.
             </p>
           </div>
           <Button
@@ -106,31 +148,43 @@ function ScholarshipsPage() {
 function ScholarshipCard({ item }: { item: Opportunity }) {
   const { appliedOpportunities, applyOpportunity } = useEdBridge();
   const applied = appliedOpportunities.includes(item.id);
-  const computed = item.deadlineDate ? daysUntil(item.deadlineDate) : Number.NaN;
-  const days = Number.isFinite(computed) ? Math.max(0, computed) : Math.max(0, item.closesInDays);
+  const days = resolveDays(item);
   const progress = Math.max(6, deadlineProgress(days, 30));
   const closingSoon = days <= 14;
-  const ringColor = closingSoon ? "#FFB020" : "#02A95C";
+  const ringColor = closingSoon ? "#B88B4A" : "#0B6E4F";
   const steps = item.applicationSteps?.length
     ? item.applicationSteps
     : ["Check eligibility", "Prepare required documents", "Submit to the provider"];
 
   return (
-    <article className="flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-      <div>
+    <article className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+      {item.imageUrl ? (
+        <div className="aspect-[16/8] w-full overflow-hidden bg-secondary">
+          <img
+            src={item.imageUrl}
+            alt={item.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+        </div>
+      ) : null}
+
+      <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-[#E3F6EA] px-2.5 py-0.5 text-[11px] font-bold text-[#027A43]">
-                Scholarship
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+              <span className="text-[#0B6E4F]">Scholarship</span>
               {closingSoon ? (
-                <span className="rounded-full bg-[#FFF3D6] px-2.5 py-0.5 text-[11px] font-bold text-[#8A4B00]">
-                  Closing soon
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    ·
+                  </span>
+                  <span className="text-[#8A5A18]">Closing soon</span>
+                </>
               ) : null}
             </div>
-            <h2 className="font-display mt-2 text-lg font-bold text-foreground">{item.title}</h2>
+            <h2 className="font-display mt-1 text-lg font-bold text-foreground">{item.title}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Provider: {displayPartnerName(item.partnerId, item.fundingPartner ?? item.org)}
             </p>
@@ -143,7 +197,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
             role="img"
             aria-label={`${days} days left`}
           >
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-card text-center text-[11px] font-bold leading-tight text-foreground">
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-card text-center text-[11px] font-bold leading-tight text-foreground tabular-nums">
               {days}d
               <br />
               left
@@ -161,7 +215,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
               : ["Eligibility details are awaiting confirmation."]
             ).map((criterion) => (
               <li key={criterion} className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#02A95C]" />
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B6E4F]" />
                 <span>{criterion}</span>
               </li>
             ))}
@@ -176,24 +230,24 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
             ))}
           </ol>
         </div>
-      </div>
 
-      <div className="mt-4 space-y-2.5">
-        <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-semibold text-foreground">
-          Applying does not guarantee support.
-        </p>
-        <Button
-          type="button"
-          variant={applied ? "secondary" : "default"}
-          className="min-h-11 w-full"
-          disabled={applied}
-          onClick={() => {
-            applyOpportunity(item.id, item.title);
-            toast.info("Checklist saved. Applying does not guarantee support.");
-          }}
-        >
-          {applied ? "Checklist started" : "Start checklist"}
-        </Button>
+        <div className="mt-5 space-y-2.5 border-t border-border pt-4">
+          <p className="text-xs font-medium text-muted-foreground">
+            Applying does not guarantee support.
+          </p>
+          <Button
+            type="button"
+            variant={applied ? "secondary" : "default"}
+            className="min-h-11 w-full"
+            disabled={applied}
+            onClick={() => {
+              applyOpportunity(item.id, item.title);
+              toast.info("Checklist saved. Applying does not guarantee support.");
+            }}
+          >
+            {applied ? "Checklist started" : "Start checklist"}
+          </Button>
+        </div>
       </div>
     </article>
   );

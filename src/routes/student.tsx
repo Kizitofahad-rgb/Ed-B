@@ -102,9 +102,13 @@ function StudentDashboardScreen() {
   const [disbursement, setDisbursement] = useState<DisbursementMode>("direct-bursar");
   const [prnInput, setPrnInput] = useState("");
 
-  // Step 2: Your story in plain words + default privacy with "Change" link
+  // Step 2: Your story in plain words + year of study + default privacy with "Change" link
   const [title, setTitle] = useState("");
   const [why, setWhy] = useState("");
+  const [yearOfStudy, setYearOfStudy] = useState(
+    currentUser?.year ? `Year ${currentUser.year}` : "Year 2",
+  );
+  const [displayPhotoUrl, setDisplayPhotoUrl] = useState<string | undefined>(undefined);
   const [disclosure, setDisclosure] = useState<DisclosureLevel>("shielded-alias");
   const [audience, setAudience] = useState<AudienceScope>("alumni-mentors-only");
   const [showPrivacyChange, setShowPrivacyChange] = useState(false);
@@ -128,6 +132,7 @@ function StudentDashboardScreen() {
     setSimulatedPhotoReady(false);
     setConsentConfirmed(false);
     setShowPrivacyChange(false);
+    setDisplayPhotoUrl(undefined);
     setShowCreateDialog(true);
   };
 
@@ -182,22 +187,25 @@ function StudentDashboardScreen() {
       why: why.trim(),
       amountNeeded: amt,
       deadlineDays: 14,
-      supportTypes: amt ? ["financial", "mentorship"] : ["mentorship"],
+      supportTypes: ["financial", "amplification"],
       disclosureLevel: disclosure,
       audienceScope: audience,
       disbursementMode: disbursement,
       consentConfirmed,
       prnProvided: Boolean(prnInput.trim()),
+      yearOfStudy,
+      displayPhotoUrl: disclosure !== "shielded-alias" ? displayPhotoUrl : undefined,
     });
 
     // Clear simulated upload & sensitive inputs immediately
     setPrnInput("");
     setSimulatedPhotoReady(false);
+    setDisplayPhotoUrl(undefined);
     setTitle("");
     setWhy("");
     setConsentConfirmed(false);
     setShowCreateDialog(false);
-    toast.success("Submitted privately for checks");
+    toast.success("Submitted for checks — verify it in /admin to publish on Home.");
     navigate({ to: "/support/$id", params: { id: newId } });
   };
 
@@ -652,6 +660,27 @@ function StudentDashboardScreen() {
                 />
               </div>
 
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-foreground">Year of study</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {["Year 1", "Year 2", "Year 3", "Year 4"].map((yr) => (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => setYearOfStudy(yr)}
+                      className={cn(
+                        "min-h-10 rounded-xl border text-xs font-bold transition-colors",
+                        yearOfStudy === yr
+                          ? "border-[#0B6E4F] bg-accent text-[#0B6E4F]"
+                          : "border-border bg-background text-foreground hover:bg-secondary",
+                      )}
+                    >
+                      {yr}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Privacy defaults to Private with "Change" link */}
               <div className="rounded-2xl border border-border bg-[#E9F5EC] p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -712,6 +741,83 @@ function StudentDashboardScreen() {
                         </button>
                       ))}
                     </div>
+                  </div>
+                ) : null}
+
+                {disclosure !== "shielded-alias" ? (
+                  <div className="mt-3 space-y-2 border-t border-border pt-3">
+                    <p className="font-bold text-foreground">
+                      Preferred display photo (optional, shown on Home feed)
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Demo: stored locally in your browser only. Pick a portrait you want peers to
+                      see — never upload your portal fee slip here.
+                    </p>
+                    {displayPhotoUrl ? (
+                      <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2">
+                        <img
+                          src={displayPhotoUrl}
+                          alt="Selected display preview"
+                          className="h-14 w-14 shrink-0 rounded-lg object-cover object-top"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-foreground">Photo ready</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            Will display on Home after verification.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDisplayPhotoUrl(undefined)}
+                          className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-destructive hover:bg-secondary"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-[#0B6E4F]/45 bg-card px-3 py-2 hover:bg-secondary/50">
+                        <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                          <Camera className="h-4 w-4 shrink-0 text-[#0B6E4F]" />
+                          Choose a photo to display with your post
+                        </span>
+                        <span className="inline-flex min-h-9 items-center gap-1 rounded-full bg-secondary px-3 text-[11px] font-bold text-foreground">
+                          <Upload className="h-3 w-3" />
+                          Pick
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const raw = typeof reader.result === "string" ? reader.result : "";
+                              if (!raw) return;
+                              const img = new Image();
+                              img.onload = () => {
+                                const maxW = 640;
+                                const scale = Math.min(1, maxW / (img.width || maxW));
+                                const canvas = document.createElement("canvas");
+                                canvas.width = Math.max(1, Math.round(img.width * scale));
+                                canvas.height = Math.max(1, Math.round(img.height * scale));
+                                const ctx = canvas.getContext("2d");
+                                if (ctx) {
+                                  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                                  setDisplayPhotoUrl(canvas.toDataURL("image/jpeg", 0.72));
+                                } else {
+                                  setDisplayPhotoUrl(raw);
+                                }
+                              };
+                              img.src = raw;
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
                 ) : null}
               </div>

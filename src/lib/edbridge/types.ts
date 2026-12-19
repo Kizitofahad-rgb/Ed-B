@@ -136,6 +136,9 @@ export interface SupportRequest {
   audienceScope: AudienceScope;
   disbursementMode: DisbursementMode;
   aliasLabel: string;
+  yearOfStudy?: string;
+  /** Optional photo chosen by the student ONLY when opting out of Private by default (never the portal fee slip). */
+  displayPhotoUrl?: string;
   matchingSponsor?: string;
   matchingSponsorPartnerId?: string;
   matchingSponsorOffer?: string;

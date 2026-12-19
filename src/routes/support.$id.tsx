@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -233,6 +233,30 @@ function SupportDetailScreen() {
               </span>
             ) : null}
           </div>
+
+          {!isShielded && request.displayPhotoUrl ? (
+            <div className="mt-4 overflow-hidden rounded-2xl bg-secondary">
+              <img
+                src={request.displayPhotoUrl}
+                alt={`${displayName} appeal portrait`}
+                className="aspect-[16/10] w-full object-cover object-top"
+              />
+            </div>
+          ) : null}
+
+          {request.status === "pending" ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B88B4A]/45 bg-[#FFF5DF] px-3.5 py-2.5 text-xs">
+              <span className="font-semibold text-[#8A5A18]">
+                Awaiting verification — hidden from the Home feed until approved.
+              </span>
+              <Link
+                to="/admin"
+                className="font-bold text-[#132A22] underline underline-offset-2 hover:text-[#0B6E4F]"
+              >
+                Open Verification Queue
+              </Link>
+            </div>
+          ) : null}
 
           {isShielded ? (
             <div

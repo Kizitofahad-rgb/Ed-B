@@ -676,6 +676,7 @@ export const supportRequests: SupportRequest[] = [
     audienceScope: "alumni-mentors-only",
     disbursementMode: "direct-bursar",
     aliasLabel: "Verified CoCIS Year 2 Student · #EB-402",
+    yearOfStudy: "Year 2",
     matchingSponsor: "Mak Alumni matches 1:1 up to UGX 100,000",
     matchingSponsorPartnerId: "org-mak-alumni",
     matchingSponsorOffer: "matches 1:1 up to UGX 100,000",
@@ -753,10 +754,12 @@ export const supportRequests: SupportRequest[] = [
     status: "verified",
     checks: { identity: true, studentStatus: true, documents: true, humanReview: true },
     createdAt: "2026-12-11",
-    disclosureLevel: "shielded-alias",
-    audienceScope: "my-communities",
+    disclosureLevel: "public-verified",
+    audienceScope: "full-network",
     disbursementMode: "direct-bursar",
-    aliasLabel: "Verified CEDAT Year 3 Student · #EB-518",
+    aliasLabel: "David K. (CEDAT Year 3)",
+    yearOfStudy: "Year 3",
+    displayPhotoUrl: "/assets/edbridge/student_3.jpg",
     updates: [
       {
         id: "u-518-1",
@@ -827,6 +830,7 @@ export const supportRequests: SupportRequest[] = [
     audienceScope: "my-communities",
     disbursementMode: "direct-bursar",
     aliasLabel: "Verified CHUSS Year 2 Student · #EB-604",
+    yearOfStudy: "Year 2",
     updates: [
       {
         id: "u-604-1",
@@ -897,6 +901,8 @@ export const supportRequests: SupportRequest[] = [
     audienceScope: "my-communities",
     disbursementMode: "direct-bursar",
     aliasLabel: "Fatuma B. (CAES Year 2)",
+    yearOfStudy: "Year 2",
+    displayPhotoUrl: "/assets/edbridge/student_4.jpg",
     updates: [
       {
         id: "u-712-1",

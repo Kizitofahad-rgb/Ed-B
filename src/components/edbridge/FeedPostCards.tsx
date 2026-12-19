@@ -56,7 +56,11 @@ export function TuitionAppealPost({
   const person = peopleById[request.personId];
   const isShielded = request.disclosureLevel === "shielded-alias";
   const displayName = isShielded ? request.aliasLabel : (person?.name ?? request.aliasLabel);
-  const coverPhoto = !isShielded && person?.photoKey ? PHOTO_URL[person.photoKey] : undefined;
+  const yearLabel = request.yearOfStudy ?? (person?.year ? `Year ${person.year}` : undefined);
+  const collegeAndYear = [person?.college, yearLabel].filter(Boolean).join(" · ");
+  const coverPhoto = !isShielded
+    ? (request.displayPhotoUrl ?? (person?.photoKey ? PHOTO_URL[person.photoKey] : undefined))
+    : undefined;
   const agreementNote = recipientAgreementNote(request.payoutRecipient);
   const sponsorLine = displayMatchingSponsor(request);
   const latestUpdate = request.updates[0];
@@ -69,16 +73,20 @@ export function TuitionAppealPost({
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar
             name={displayName}
-            size={40}
+            size={42}
             isShielded={isShielded}
             photoKey={isShielded ? undefined : person?.photoKey}
           />
           <div className="min-w-0">
             <p className="truncate font-display text-sm font-bold text-foreground">{displayName}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {request.category} <span aria-hidden="true">·</span>{" "}
-              {AUDIENCE_META[request.audienceScope].label} <span aria-hidden="true">·</span>{" "}
-              {request.deadlineDays}d left
+              {collegeAndYear ? (
+                <>
+                  {collegeAndYear} <span aria-hidden="true">·</span>{" "}
+                </>
+              ) : null}
+              {isShielded ? "Private by default" : AUDIENCE_META[request.audienceScope].label}{" "}
+              <span aria-hidden="true">·</span> {request.deadlineDays}d left
             </p>
           </div>
         </div>
@@ -146,18 +154,25 @@ export function TuitionAppealPost({
           ) : null}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#132A22]/92 via-[#132A22]/35 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#132A22]/94 via-[#132A22]/38 to-transparent"
           />
-          <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+          <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#132A22]/80 px-3 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-xs">
+            <Lock className="h-3 w-3 text-[#D6B47C]" aria-hidden="true" />
+            Fee slip private
+          </div>
+          <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
+            <p className="text-[11px] font-medium tracking-wide text-[#D6B47C]">
+              Opt-in public appeal{yearLabel ? ` · ${yearLabel}` : ""}
+            </p>
             {request.goalUGX > 0 ? (
-              <p className="font-display text-2xl font-extrabold tracking-tight tabular-nums">
-                {ugx(request.goalUGX)} needed
+              <p className="font-display mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">
+                {ugx(request.goalUGX)}
               </p>
             ) : (
-              <p className="text-xs font-semibold text-[#D6B47C]">Non-cash support request</p>
+              <p className="text-xs font-semibold text-[#D6B47C]">Tuition support appeal</p>
             )}
             <h2 className="font-display mt-1 text-lg font-bold leading-snug">{request.title}</h2>
-            <p className="mt-1 line-clamp-2 text-xs text-white/80">{request.why}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">{request.why}</p>
           </div>
         </Link>
       )}

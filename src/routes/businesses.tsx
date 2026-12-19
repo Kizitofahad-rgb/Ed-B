@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, MessageCircle, Star, UserRoundCheck } from "lucide-react";
+import { ArrowRight, MessageCircle, Repeat2, UserCheck, UserPlus } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
+import { DiscoveryRibbon } from "@/components/edbridge/DiscoveryRibbon";
+import { UserAvatar } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { Opportunity } from "@/lib/edbridge/types";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/businesses")({
@@ -24,12 +27,53 @@ function BusinessesPage() {
   const { opportunities } = useEdBridge();
   const navigate = useNavigate();
   const [followed, setFollowed] = useState<string[]>([]);
-  const [whatsappDemoItem, setWhatsappDemoItem] = useState<Opportunity | null>(null);
-  const listings = opportunities.filter((item) => item.kind === "Student Business");
+  const [boosted, setBoosted] = useState<string[]>([]);
+  const [showRibbon, setShowRibbon] = useState(true);
+  const [contactDemoItem, setContactDemoItem] = useState<Opportunity | null>(null);
+
+  const listings = useMemo(
+    () => opportunities.filter((item) => item.kind === "Student Business"),
+    [opportunities],
+  );
+
+  const toggleFollow = (id: string, title: string) => {
+    setFollowed((prev) => {
+      const exists = prev.includes(id);
+      toast.success(exists ? `Unfollowed ${title}` : `Following ${title} (demo)`);
+      return exists ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+  };
+
+  const toggleBoost = (id: string, title: string) => {
+    setBoosted((prev) => {
+      const exists = prev.includes(id);
+      toast.success(
+        exists ? `Removed boost from ${title}` : `Boosted ${title} to your circles (demo)`,
+      );
+      return exists ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+  };
+
+  // Surface the mid-feed "businesses you may want to follow" ribbon after the first 2 posts
+  const leadingPosts = listings.slice(0, 2);
+  const trailingPosts = listings.slice(2);
+  const suggestedRibbonItems = listings.map((biz) => {
+    const isFollowed = followed.includes(biz.id);
+    return {
+      id: biz.id,
+      title: biz.title,
+      subtitle: biz.founderLabel ?? biz.location,
+      meta: `${biz.businessCategory ?? "Student Venture"} · ${biz.patronsCount ?? 18} backers`,
+      imageUrl: biz.imageUrl,
+      actionLabel: isFollowed ? "Following" : "Follow",
+      actionActive: isFollowed,
+      onAction: () => toggleFollow(biz.id, biz.title),
+    };
+  });
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 lg:py-8">
         <PageHeader
           eyebrow="STUDENT BUSINESSES"
           title="Grow a student business"
@@ -41,31 +85,45 @@ function BusinessesPage() {
             No business spotlights are available yet.
           </p>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((item) => (
-              <BusinessSpotlight
+          <div className="space-y-6">
+            {leadingPosts.map((item) => (
+              <BusinessFeedCard
                 key={item.id}
                 item={item}
                 isFollowed={followed.includes(item.id)}
-                onFollow={() => {
-                  const next = followed.includes(item.id)
-                    ? followed.filter((id) => id !== item.id)
-                    : [...followed, item.id];
-                  setFollowed(next);
-                  toast.success(
-                    next.includes(item.id)
-                      ? "Following this business in the demo"
-                      : "Unfollowed business",
-                  );
-                }}
-                onWhatsAppDemo={() => setWhatsappDemoItem(item)}
+                isBoosted={boosted.includes(item.id)}
+                onFollow={() => toggleFollow(item.id, item.title)}
+                onBoost={() => toggleBoost(item.id, item.title)}
+                onContactDemo={() => setContactDemoItem(item)}
+              />
+            ))}
+
+            {showRibbon && suggestedRibbonItems.length > 0 ? (
+              <DiscoveryRibbon
+                eyebrow="Suggested from your Makerere circles"
+                title="Student businesses you may want to follow"
+                items={suggestedRibbonItems}
+                onDismiss={() => setShowRibbon(false)}
+                actionAriaPrefix="Follow"
+              />
+            ) : null}
+
+            {trailingPosts.map((item) => (
+              <BusinessFeedCard
+                key={item.id}
+                item={item}
+                isFollowed={followed.includes(item.id)}
+                isBoosted={boosted.includes(item.id)}
+                onFollow={() => toggleFollow(item.id, item.title)}
+                onBoost={() => toggleBoost(item.id, item.title)}
+                onContactDemo={() => setContactDemoItem(item)}
               />
             ))}
           </div>
         )}
 
         <p className="text-xs text-muted-foreground">
-          Follows and contact buttons in this prototype are demo interactions.
+          Follows, boosts, and contact buttons in this prototype are demo interactions.
         </p>
 
         {/* One clear next step */}
@@ -89,8 +147,8 @@ function BusinessesPage() {
       </div>
 
       <Dialog
-        open={whatsappDemoItem !== null}
-        onOpenChange={(open) => !open && setWhatsappDemoItem(null)}
+        open={contactDemoItem !== null}
+        onOpenChange={(open) => !open && setContactDemoItem(null)}
       >
         <DialogContent className="max-w-sm bg-card">
           <DialogHeader>
@@ -100,14 +158,14 @@ function BusinessesPage() {
               payments happen here.
             </DialogDescription>
           </DialogHeader>
-          {whatsappDemoItem ? (
+          {contactDemoItem ? (
             <p className="text-xs text-muted-foreground">
               Business:{" "}
-              <span className="font-semibold text-foreground">{whatsappDemoItem.title}</span>
+              <span className="font-semibold text-foreground">{contactDemoItem.title}</span>
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" onClick={() => setWhatsappDemoItem(null)} className="min-h-11">
+            <Button type="button" onClick={() => setContactDemoItem(null)} className="min-h-11">
               Close
             </Button>
           </DialogFooter>
@@ -117,67 +175,116 @@ function BusinessesPage() {
   );
 }
 
-function BusinessSpotlight({
+function BusinessFeedCard({
   item,
   isFollowed,
+  isBoosted,
   onFollow,
-  onWhatsAppDemo,
+  onBoost,
+  onContactDemo,
 }: {
   item: Opportunity;
   isFollowed: boolean;
+  isBoosted: boolean;
   onFollow: () => void;
-  onWhatsAppDemo: () => void;
+  onBoost: () => void;
+  onContactDemo: () => void;
 }) {
-  const hasDemoContact = Boolean(item.whatsappContact?.trim());
+  const boostCount = (item.boostedCount ?? 12) + (isBoosted ? 1 : 0);
+
   return (
-    <article className="flex flex-col justify-between overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-card)]">
-      <div>
-        {item.imageUrl ? (
+    <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar name={item.founderLabel ?? item.title} size={40} />
+          <div className="min-w-0">
+            <p className="truncate font-display text-sm font-bold text-foreground">
+              {item.founderLabel ?? item.title}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {item.businessCategory ?? "Student business"} <span aria-hidden="true">·</span>{" "}
+              {item.location}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onFollow}
+          className={cn(
+            "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+            isFollowed
+              ? "border-[#0B6E4F]/30 bg-accent text-[#0B6E4F]"
+              : "border-border bg-card text-foreground hover:bg-secondary",
+          )}
+        >
+          {isFollowed ? (
+            <>
+              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Following
+            </>
+          ) : (
+            <>
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Follow
+            </>
+          )}
+        </button>
+      </div>
+
+      {item.imageUrl ? (
+        <div className="aspect-[16/10] w-full overflow-hidden bg-secondary">
           <img
             src={item.imageUrl}
             alt={item.title}
             loading="lazy"
-            className="h-44 w-full object-cover"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
           />
-        ) : null}
-        <div className="space-y-2.5 p-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-primary">
-              {item.businessCategory ?? "Student business"}
-            </p>
-            <h2 className="font-display mt-1 text-lg font-bold text-foreground">{item.title}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Makerere student · {item.location}
-            </p>
-          </div>
-          <p className="text-sm leading-relaxed text-foreground">{item.summary}</p>
-          {item.productsOrServices?.length ? (
-            <p className="text-xs text-muted-foreground">
-              Offers: {item.productsOrServices.join(" · ")}
-            </p>
-          ) : null}
         </div>
+      ) : null}
+
+      <div className="space-y-2 px-4 pb-3 pt-4 sm:px-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-foreground">{item.title}</h2>
+          <span className="text-xs font-semibold text-[#0B6E4F] tabular-nums">
+            {item.compensation}
+          </span>
+        </div>
+        <p className="text-sm leading-relaxed text-muted-foreground">{item.summary}</p>
+        {item.productsOrServices?.length ? (
+          <p className="text-xs text-foreground/80">
+            Offers: {item.productsOrServices.join(" · ")}
+          </p>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 px-5 pb-5">
-        <Button type="button" variant="outline" onClick={onFollow} className="min-h-11">
-          <Star className="h-4 w-4" aria-hidden="true" /> {isFollowed ? "Following" : "Follow"}
-        </Button>
-        {hasDemoContact ? (
-          <Button type="button" onClick={onWhatsAppDemo} className="min-h-11">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Contact (Demo)
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            disabled
-            className="min-h-11"
-            title="This demo business has no contact yet."
-          >
-            <UserRoundCheck className="h-4 w-4" aria-hidden="true" /> No contact yet
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-4">
+        <button
+          type="button"
+          onClick={onBoost}
+          aria-pressed={isBoosted}
+          className={cn(
+            "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+            isBoosted
+              ? "bg-accent text-[#0B6E4F]"
+              : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+          )}
+        >
+          <Repeat2 className="h-4 w-4" aria-hidden="true" />
+          <span className="tabular-nums">
+            {isBoosted ? `Boosted · ${boostCount}` : `Boost · ${boostCount}`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onContactDemo}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
+        >
+          <MessageCircle className="h-4 w-4 text-[#0B6E4F]" aria-hidden="true" />
+          Contact (Demo)
+        </button>
       </div>
     </article>
   );

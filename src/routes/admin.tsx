@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, FileText } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight, CheckCircle2, FileText } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
 import {
   EmptyStateCard,
@@ -193,6 +193,19 @@ function AdminScreen() {
 
                   <h3 className="mt-2 text-sm font-bold text-foreground">{req.title}</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">{req.need}</p>
+                  {req.disclosureLevel !== "shielded-alias" && req.displayPhotoUrl ? (
+                    <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-border bg-secondary/45 p-2 text-xs">
+                      <img
+                        src={req.displayPhotoUrl}
+                        alt={`Opt-in display photo for ${req.aliasLabel}`}
+                        className="h-11 w-11 shrink-0 rounded-lg object-cover object-top"
+                      />
+                      <span className="text-muted-foreground">
+                        <strong className="text-foreground">Opt-in display photo</strong> — will
+                        show on the Home feed once verified.
+                      </span>
+                    </div>
+                  ) : null}
 
                   {/* 3-item Verification Gate */}
                   <div className="mt-3 rounded-xl border border-border bg-secondary/35 p-3">
@@ -235,13 +248,27 @@ function AdminScreen() {
                       disabled={req.status === "verified" || !allThreeChecked}
                       onClick={() => {
                         updateRequestStatus(req.id, "verified");
-                        toast.success("Request verified");
+                        toast.success("Request verified — now live on the Home feed");
                       }}
                       className="h-11 rounded-xl text-xs"
                     >
-                      {allThreeChecked ? "Verify" : "Tick 3 checks first"}
+                      {req.status === "verified"
+                        ? "Verified"
+                        : allThreeChecked
+                          ? "Verify & publish"
+                          : "Tick 3 checks first"}
                     </Button>
                   </div>
+
+                  {req.status === "verified" && req.category === "Tuition" ? (
+                    <Link
+                      to="/"
+                      className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#0B6E4F]/30 bg-accent text-xs font-bold text-[#0B6E4F] hover:bg-accent/80"
+                    >
+                      View live on Home feed
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  ) : null}
 
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
                     <button
@@ -311,10 +338,15 @@ function AdminScreen() {
                   Close
                 </Button>
                 <Button
+                  disabled={
+                    !getVerificationGate(inspected).enrolmentVerified ||
+                    !getVerificationGate(inspected).needDocumented ||
+                    !getVerificationGate(inspected).recipientDetailsVerified
+                  }
                   onClick={() => {
                     updateRequestStatus(inspected.id, "verified");
                     setInspected(null);
-                    toast.success("Approved and verified");
+                    toast.success("Approved and verified — now live on Home feed");
                   }}
                 >
                   Approve &amp; Verify
