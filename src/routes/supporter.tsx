@@ -57,7 +57,7 @@ function SupporterDashboardScreen() {
     <AppShell>
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
         {/* Supporter Consistency Streak Banner */}
-        <section className="rounded-3xl border border-primary/25 bg-[#E8F8EE]/70 p-4 dark:bg-[#183628]/60">
+        <section className="rounded-3xl border border-primary/25 bg-accent p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Flame className="h-5.5 w-5.5" />
@@ -96,7 +96,7 @@ function SupporterDashboardScreen() {
                   : `${allyCertificate.remainingSteps} left`
               }
               icon={Award}
-              accentColorClass="bg-[#C9A227]/15 text-[#997714] dark:text-[#FCD34D]"
+              accentColorClass="bg-[#f5c97b]/12 text-[#f5c97b]"
             />
           </div>
 

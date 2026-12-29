@@ -18,6 +18,7 @@ import {
 import { AppShell } from "@/components/edbridge/AppShell";
 import { MintConnectionRipple } from "@/components/edbridge/MintConnectionRipple";
 import { ShieldedBroadcastStudioDialog } from "@/components/edbridge/ShieldedBroadcastStudio";
+import { VerifiedSupporterTick } from "@/components/edbridge/VerifiedSupporterTick";
 import {
   DisbursementPill,
   EmptyStateCard,
@@ -220,14 +221,14 @@ function SupportDetailScreen() {
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold",
-                goalReached ? "bg-[#E3F6EA] text-[#027A43]" : "bg-secondary text-foreground",
+                goalReached ? "bg-accent text-primary" : "bg-secondary text-foreground",
               )}
             >
               {goalReached ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
               {FUNDING_STATUS_LABEL[request.fundingStatus]}
             </span>
             {request.referringPartnerName ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#E3F6EA] px-2.5 py-1 text-[11px] font-semibold text-[#027A43]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-primary">
                 Consented Referral:{" "}
                 {displayPartnerName(request.referringPartnerId, request.referringPartnerName)}
               </span>
@@ -245,13 +246,13 @@ function SupportDetailScreen() {
           ) : null}
 
           {request.status === "pending" ? (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B88B4A]/45 bg-[#FFF5DF] px-3.5 py-2.5 text-xs">
-              <span className="font-semibold text-[#8A5A18]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 px-3.5 py-2.5 text-xs">
+              <span className="font-semibold text-[#f5c97b]">
                 Awaiting verification — hidden from the Home feed until approved.
               </span>
               <Link
                 to="/admin"
-                className="font-bold text-[#132A22] underline underline-offset-2 hover:text-[#0B6E4F]"
+                className="font-bold text-foreground underline underline-offset-2 hover:text-primary"
               >
                 Open Verification Queue
               </Link>
@@ -263,7 +264,7 @@ function SupportDetailScreen() {
               className="mt-3 flex items-start gap-2 rounded-[10px] p-3 text-xs leading-relaxed"
               style={{ backgroundColor: "var(--shield-bg)", color: "var(--shield-fg)" }}
             >
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#027A43]" />
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 Only the Ed-Bridge team sees the student portal slip, never donors or classmates.
               </span>
@@ -300,7 +301,7 @@ function SupportDetailScreen() {
               </div>
 
               {goalReached ? (
-                <div className="rounded-xl border border-primary/35 bg-[#E3F6EA] p-3 text-xs text-[#10231A]">
+                <div className="rounded-xl border border-primary/35 bg-accent p-3 text-xs text-foreground">
                   <strong>Goal reached.</strong> Every shilling up to {ugx(ledgerSummary.goalUGX)}{" "}
                   goes to {PAYOUT_RECIPIENT_TITLE[request.payoutRecipient].toLowerCase()}. Extra
                   gifts ({ugx(ledgerSummary.surplusUGX)}) follow the surplus policy below.
@@ -328,13 +329,13 @@ function SupportDetailScreen() {
                 key={st.key}
                 className={cn(
                   "flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold",
-                  st.done ? "bg-[#E3F6EA] text-[#027A43]" : "bg-secondary/60 text-muted-foreground",
+                  st.done ? "bg-accent text-primary" : "bg-secondary/60 text-muted-foreground",
                 )}
               >
                 <CheckCircle2
                   className={cn(
                     "h-4 w-4 shrink-0",
-                    st.done ? "text-[#02A95C]" : "text-muted-foreground/50",
+                    st.done ? "text-primary" : "text-muted-foreground/50",
                   )}
                 />
                 <span>{st.label}</span>
@@ -374,13 +375,13 @@ function SupportDetailScreen() {
             <Button
               variant="outline"
               onClick={() => setShowBroadcastStudio(true)}
-              className="h-auto min-h-12 w-full justify-between rounded-xl border-primary/40 bg-[#E8F8EE]/60 px-4 py-2.5 text-left dark:bg-[#183628]/60"
+              className="h-auto min-h-12 w-full justify-between rounded-xl border-primary/40 bg-accent px-4 py-2.5 text-left"
             >
               <div>
                 <p className="text-xs font-bold text-foreground">
                   Broadcast Shielded Card (WhatsApp / IG / TikTok)
                 </p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#018749] dark:text-[#CEF8A6]">
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-primary">
                   <Award className="h-3 w-3" />
                   {allyCertificate.unlocked
                     ? "LinkedIn Certificate Unlocked · Keep amplifying"
@@ -447,16 +448,25 @@ function SupportDetailScreen() {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2"
                 >
                   <div>
-                    <p className="font-semibold text-foreground">
+                    <p className="inline-flex items-center gap-1 font-semibold text-foreground">
                       Gift · {g.channel} ({g.reference})
+                      {g.donorVerifiedTick ? <VerifiedSupporterTick size="xs" /> : null}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{g.time}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {g.time}
+                      {g.maskedPhone ? ` · ${g.maskedPhone}` : ""}
+                      {g.prn ? ` · PRN #${g.prn}` : ""}
+                      {g.otpReceipt ? ` · OTP ${g.otpReceipt}` : ""}
+                      {g.platformTipUGX && g.platformTipUGX > 0
+                        ? ` · +${ugx(g.platformTipUGX)} tip`
+                        : ""}
+                    </p>
                   </div>
                   <span className="font-bold text-foreground">{ugx(g.amount)}</span>
                 </div>
               ))}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-[#E8F8EE]/50 px-3 py-2 dark:bg-[#183628]/45">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-accent px-3 py-2">
                 <div>
                   <p className="font-semibold text-foreground">
                     Planned payout to {PAYOUT_RECIPIENT_TITLE[ledgerSummary.payoutEntry.recipient]}{" "}
@@ -518,7 +528,7 @@ function SupportDetailScreen() {
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
                       u.isGratitude
-                        ? "bg-[#132B1F] text-[#CEF8A6]"
+                        ? "bg-[#0d1418] text-primary"
                         : "bg-primary text-primary-foreground",
                     )}
                   >
@@ -527,7 +537,10 @@ function SupportDetailScreen() {
                   </span>
                   <span className="text-[11px] text-muted-foreground">{u.date}</span>
                 </div>
-                <p className="mt-2 text-xs font-bold text-foreground">{u.authorLabel}</p>
+                <p className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-foreground">
+                  {u.authorLabel}
+                  {u.authorVerifiedTick ? <VerifiedSupporterTick size="xs" /> : null}
+                </p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{u.message}</p>
               </div>
             ))}
@@ -852,7 +865,7 @@ function SupportDetailScreen() {
           </DialogHeader>
 
           {reportSubmitted ? (
-            <div className="rounded-xl bg-[#E8F8EE] p-4 text-xs text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]">
+            <div className="rounded-xl bg-accent p-4 text-xs text-foreground">
               <p className="font-bold">Concern noted for review (demo)</p>
               <p className="mt-1">
                 Thank you. This prototype logs concerns in your current session; in production a

@@ -85,7 +85,7 @@ function ScholarshipsPage() {
                       <span
                         className={
                           days <= 14
-                            ? "shrink-0 font-bold text-[#8A5A18] tabular-nums"
+                            ? "shrink-0 font-bold text-[#f5c97b] tabular-nums"
                             : "shrink-0 font-bold text-primary tabular-nums"
                         }
                       >
@@ -151,7 +151,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
   const days = resolveDays(item);
   const progress = Math.max(6, deadlineProgress(days, 30));
   const closingSoon = days <= 14;
-  const ringColor = closingSoon ? "#B88B4A" : "#0B6E4F";
+  const ringColor = closingSoon ? "#f5c97b" : "#00e599";
   const steps = item.applicationSteps?.length
     ? item.applicationSteps
     : ["Check eligibility", "Prepare required documents", "Submit to the provider"];
@@ -174,13 +174,13 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-              <span className="text-[#0B6E4F]">Scholarship</span>
+              <span className="text-primary">Scholarship</span>
               {closingSoon ? (
                 <>
                   <span aria-hidden="true" className="text-muted-foreground">
                     ·
                   </span>
-                  <span className="text-[#8A5A18]">Closing soon</span>
+                  <span className="text-[#f5c97b]">Closing soon</span>
                 </>
               ) : null}
             </div>
@@ -215,7 +215,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
               : ["Eligibility details are awaiting confirmation."]
             ).map((criterion) => (
               <li key={criterion} className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B6E4F]" />
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <span>{criterion}</span>
               </li>
             ))}

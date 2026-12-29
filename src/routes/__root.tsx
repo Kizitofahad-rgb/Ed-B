@@ -84,7 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ed-Bridge — We rise by lifting others." },
+      { title: "Ed-Bridge — To rise by lifting others." },
       {
         name: "description",
         content:
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "theme-color", content: "#02A95C" },
+      { name: "theme-color", content: "#080C0E" },
     ],
     links: [
       { rel: "icon", type: "image/jpeg", href: "/assets/edbridge/img_edbridge_logo.jpg" },

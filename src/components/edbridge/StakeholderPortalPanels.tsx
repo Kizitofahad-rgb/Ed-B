@@ -35,15 +35,15 @@ export function StakeholderStatusBadge({ status }: { status: PartnerAgreementSta
   const map: Record<PartnerAgreementStatus, { label: string; cls: string }> = {
     "proposed-framework": {
       label: "Discussion Framework (Non-Binding)",
-      cls: "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]",
+      cls: "bg-[#f5c97b]/12 text-[#f5c97b]",
     },
     "pilot-active": {
       label: "Pilot Active",
-      cls: "bg-[#E0F2FE] text-[#0369A1] dark:bg-[#0284C7]/30 dark:text-[#7DD3FC]",
+      cls: "bg-[#38bdf8]/12 text-[#7dd3fc] dark:bg-[#0284C7]/30 dark:text-[#7DD3FC]",
     },
     "mou-signed": {
       label: "Formal MoU Active",
-      cls: "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]",
+      cls: "bg-accent text-primary",
     },
   };
   const cfg = map[status];
@@ -828,7 +828,7 @@ export function PartnerSummaryReportDialog({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bg-[#D1FAE5]/60 p-2.5 text-[11px] text-[#064E3B] dark:bg-[#064E3B]/40 dark:text-[#6EE7B7]">
+          <div className="flex items-center gap-2 rounded-xl bg-accent/60 p-2.5 text-[11px] text-primary dark:bg-[#064E3B]/40">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
               Student privacy protected: individual financial records and identities remain hidden

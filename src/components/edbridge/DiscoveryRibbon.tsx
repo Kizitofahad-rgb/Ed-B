@@ -39,7 +39,7 @@ export function DiscoveryRibbon({
     >
       <div className="mb-3.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-wide text-[#0B6E4F]">{eyebrow}</p>
+          <p className="text-[11px] font-semibold tracking-wide text-primary">{eyebrow}</p>
           <h2 className="font-display mt-0.5 text-base font-bold text-foreground">{title}</h2>
         </div>
         <button
@@ -71,7 +71,7 @@ export function DiscoveryRibbon({
                 </div>
               ) : null}
               <div className="space-y-1 p-3.5">
-                <p className="truncate text-[11px] font-semibold text-[#0B6E4F] tabular-nums">
+                <p className="truncate text-[11px] font-semibold text-primary tabular-nums">
                   {item.meta}
                 </p>
                 <h3 className="line-clamp-1 font-display text-sm font-bold text-foreground">
@@ -92,8 +92,8 @@ export function DiscoveryRibbon({
                 className={cn(
                   "inline-flex min-h-10 w-full items-center justify-center rounded-full border text-xs font-bold transition-colors",
                   item.actionActive
-                    ? "border-[#0B6E4F]/30 bg-accent text-[#0B6E4F]"
-                    : "border-[#132A22] bg-[#132A22] text-white hover:bg-[#0B6E4F] hover:border-[#0B6E4F]",
+                    ? "border-primary/40 bg-accent text-primary"
+                    : "border-primary bg-primary text-primary-foreground hover:bg-[#26f7ae]",
                 )}
               >
                 {item.actionLabel}

@@ -175,7 +175,7 @@ function OnboardingScreen() {
                       className={cn(
                         "flex min-h-14 w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors",
                         active
-                          ? "border-primary bg-[#E8F8EE] text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]"
+                          ? "border-primary bg-accent text-foreground"
                           : "border-border bg-secondary/35 text-foreground hover:border-primary/40",
                       )}
                     >
@@ -283,9 +283,7 @@ function OnboardingScreen() {
                       key={c.id}
                       className={cn(
                         "flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors",
-                        checked
-                          ? "border-primary bg-[#E8F8EE]/70 dark:bg-[#183628]/70"
-                          : "border-border bg-secondary/25",
+                        checked ? "border-primary bg-accent" : "border-border bg-secondary/25",
                       )}
                     >
                       <div className="min-w-0 flex-1">
@@ -352,11 +350,11 @@ function OnboardingScreen() {
                   type="checkbox"
                   checked={defaultShielded}
                   onChange={(e) => setDefaultShielded(e.target.checked)}
-                  className="h-5 w-5 shrink-0 accent-[#027A43]"
+                  className="h-5 w-5 shrink-0 accent-[#00e599]"
                 />
               </label>
 
-              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border border-primary/40 bg-[#E8F8EE]/60 p-3.5 text-xs dark:bg-[#183628]/60">
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border border-primary/40 bg-accent p-3.5 text-xs">
                 <input
                   type="checkbox"
                   checked={consentAccepted}

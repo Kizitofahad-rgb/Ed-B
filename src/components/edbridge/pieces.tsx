@@ -13,11 +13,11 @@ import {
   Landmark,
   Lock,
   Megaphone,
-  Shield,
   Sparkles,
   Users,
   XCircle,
 } from "lucide-react";
+import { EdBridgeMonogram } from "@/components/edbridge/BrandMark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -56,14 +56,16 @@ export function UserAvatar({
   if (isShielded) {
     return (
       <span
-        aria-label="Identity shielded for privacy"
+        role="img"
+        aria-label="Private student — Ed-Bridge protected identity"
+        title="Private student — Ed-Bridge logo used in place of photo"
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#132B1F] to-[#02A95C] text-[#CEF8A6] shadow-xs",
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/45 bg-gradient-to-br from-[#141f24] via-[#0d1519] to-[#080c0e] shadow-[0_0_16px_-6px_rgba(0,229,153,0.5)]",
           className,
         )}
         style={{ height: size, width: size }}
       >
-        <Shield style={{ width: size * 0.5, height: size * 0.5 }} />
+        <EdBridgeMonogram size={Math.round(size * 0.66)} />
       </span>
     );
   }
@@ -91,7 +93,7 @@ export function UserAvatar({
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#018749] to-[#02A95C] font-bold text-white",
+        "flex shrink-0 items-center justify-center rounded-full bg-primary font-extrabold text-primary-foreground",
         className,
       )}
       style={{ height: size, width: size, fontSize: Math.round(size * 0.36) }}
@@ -108,22 +110,22 @@ export function StatusBadge({ status }: { status: SupportRequest["status"] }) {
     verified: {
       label: "Approved by Ed-Bridge",
       icon: BadgeCheck,
-      cls: "bg-[#E2F5E9] text-[#027A43]",
+      cls: "bg-accent text-primary border border-primary/25",
     },
     pending: {
       label: "Submitted",
       icon: Clock,
-      cls: "bg-[#FFF3D6] text-[#8A4B00]",
+      cls: "bg-[#f5c97b]/12 text-[#f5c97b] border border-[#f5c97b]/25",
     },
     "needs-info": {
       label: "Checked by a campus ambassador",
       icon: BadgeCheck,
-      cls: "bg-[#E0F2FE] text-[#075985]",
+      cls: "bg-[#38bdf8]/12 text-[#7dd3fc] border border-[#38bdf8]/25",
     },
     rejected: {
       label: "Not approved",
       icon: XCircle,
-      cls: "bg-[#FEE2E2] text-[#991B1B]",
+      cls: "bg-[#f87171]/12 text-[#fca5a5] border border-[#f87171]/25",
     },
   } as const;
   const s = map[status];
@@ -145,17 +147,17 @@ export function ShieldedIdentityBadge({ disclosureLevel }: { disclosureLevel: Di
     "shielded-alias": {
       label: "Private by default",
       icon: EyeOff,
-      cls: "bg-[#10231A] text-[#E6F7EB]",
+      cls: "border border-border bg-secondary text-foreground",
     },
     "circle-trusted": {
       label: "Circle members",
       icon: Users,
-      cls: "bg-[#E3F6EA] text-[#10231A]",
+      cls: "border border-primary/25 bg-accent text-primary",
     },
     "public-verified": {
       label: "Verified network",
       icon: Globe,
-      cls: "bg-secondary text-foreground",
+      cls: "border border-border bg-secondary text-muted-foreground",
     },
   } as const;
   const item = map[disclosureLevel];
@@ -175,7 +177,7 @@ export function ShieldedIdentityBadge({ disclosureLevel }: { disclosureLevel: Di
 export function DisbursementPill({ mode }: { mode: DisbursementMode }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground">
-      <Landmark className="h-3 w-3 text-[#02A95C]" />
+      <Landmark className="h-3 w-3 text-primary" />
       <span className="truncate">{DISBURSEMENT_META[mode].badge}</span>
     </span>
   );
@@ -183,7 +185,7 @@ export function DisbursementPill({ mode }: { mode: DisbursementMode }) {
 
 export function MatchingSponsorStrip({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-xl bg-[#E8F8EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+    <div className="flex items-center gap-1.5 rounded-xl border border-primary/25 bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-primary">
       <Sparkles className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{text}</span>
     </div>
@@ -194,11 +196,11 @@ export function SupportTypePill({ type }: { type: SupportType }) {
   const styles: Record<SupportType, { label: string; cls: string }> = {
     financial: {
       label: "Financial",
-      cls: "bg-[#E8F8EE] text-[#018749] dark:bg-[#183628] dark:text-[#A8F0C4]",
+      cls: "bg-accent text-primary",
     },
     mentorship: {
       label: "Mentorship",
-      cls: "bg-[#EEF7F1] text-[#132B1F] dark:bg-[#1D2E25] dark:text-[#CEF8A6]",
+      cls: "bg-secondary text-foreground",
     },
     resource: {
       label: "Resource",
@@ -206,11 +208,11 @@ export function SupportTypePill({ type }: { type: SupportType }) {
     },
     opportunity: {
       label: "Opportunity",
-      cls: "bg-[#CEF8A6]/45 text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]",
+      cls: "bg-accent text-accent-foreground",
     },
     referral: {
       label: "Referral",
-      cls: "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]",
+      cls: "bg-[#f5c97b]/12 text-[#f5c97b]",
     },
     amplification: {
       label: "Amplification",
@@ -317,11 +319,11 @@ export function Progress({ raised, needed }: { raised: number; needed: number })
   const pct = needed > 0 ? Math.min(100, Math.round((raised / needed) * 100)) : 0;
   return (
     <div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-border/75">
+      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-500",
-            pct >= 100 ? "bg-[#027A43]" : "bg-[#02A95C]",
+            "h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(0,229,153,0.45)]",
+            pct >= 100 ? "bg-[#57ffca]" : "bg-primary",
           )}
           style={{ width: `${Math.max(pct, 4)}%` }}
         />
@@ -382,18 +384,18 @@ export function SupportRequestCard({
       {/* Top editorial band — zero duplicate pill stacks */}
       {isShielded ? (
         <div
-          className="relative flex h-32 flex-col justify-between overflow-hidden bg-[#10231A] p-5 text-white"
+          className="relative flex h-32 flex-col justify-between overflow-hidden bg-[#0a1114] p-5 text-foreground"
           style={{
             backgroundImage:
-              "linear-gradient(135deg, rgba(16,35,26,0.98) 0%, rgba(22,52,38,0.95) 100%), repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 28px)",
+              "radial-gradient(circle at 90% 10%, rgba(0,229,153,0.16), transparent 52%), linear-gradient(135deg, #0d1519 0%, #080d10 100%)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/75">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               Private request
             </span>
-            <span className="inline-flex items-center gap-1 text-[#8CE99A]">
+            <span className="inline-flex items-center gap-1 text-primary">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {PLAIN_STATUS_LABELS[request.status]}
             </span>
@@ -402,10 +404,10 @@ export function SupportRequestCard({
           <div className="flex items-center gap-3">
             <UserAvatar name={displayName} size={36} isShielded />
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold tracking-tight text-white">
+              <p className="truncate font-display text-sm font-bold tracking-tight text-foreground">
                 {displayName}
               </p>
-              <p className="truncate text-xs text-white/70">Name hidden from classmates</p>
+              <p className="truncate text-xs text-muted-foreground">Name hidden from classmates</p>
             </div>
           </div>
         </div>
@@ -419,18 +421,18 @@ export function SupportRequestCard({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#10231A]/85 via-[#10231A]/30 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#080c0e]/92 via-[#080c0e]/35 to-transparent"
           />
-          <div className="absolute right-4 top-3.5 text-[11px] font-medium text-[#8CE99A]">
+          <div className="absolute right-4 top-3.5 text-[11px] font-semibold text-primary">
             {PLAIN_STATUS_LABELS[request.status]}
           </div>
-          <div className="absolute bottom-3.5 left-5 right-5 flex items-baseline gap-2 text-white">
+          <div className="absolute bottom-3.5 left-5 right-5 flex items-baseline gap-2 text-foreground">
             <span className="truncate font-display text-sm font-bold">{displayName}</span>
-            <span className="truncate text-xs text-white/75">{request.category}</span>
+            <span className="truncate text-xs text-foreground/75">{request.category}</span>
           </div>
         </div>
       ) : (
-        <div className="flex h-28 flex-col justify-between bg-[#FAE0CB] p-5">
+        <div className="flex h-28 flex-col justify-between border-b border-border bg-secondary p-5">
           <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
             <span>{request.category}</span>
             <span className="font-semibold text-primary">
@@ -453,7 +455,7 @@ export function SupportRequestCard({
         </p>
 
         {sponsorLine ? (
-          <p className="mt-3 text-xs font-medium text-[#027A43]">{sponsorLine}</p>
+          <p className="mt-3 text-xs font-medium text-primary">{sponsorLine}</p>
         ) : null}
 
         {request.amountNeeded && request.amountNeeded > 0 ? (
@@ -559,7 +561,7 @@ export function PersonCard({
           <p className="truncate text-xs text-muted-foreground">{person.headline}</p>
         </div>
         {relevance !== undefined ? (
-          <span className="shrink-0 rounded-full bg-[#E6F8ED] px-2.5 py-1 text-[11px] font-bold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+          <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-primary">
             {relevance}% match
           </span>
         ) : null}
@@ -616,7 +618,7 @@ export function OpportunityCard({ opportunity }: { opportunity: Opportunity }) {
   return (
     <article className="rounded-3xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full bg-[#E6F8ED] px-2.5 py-0.5 text-[11px] font-bold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-primary">
           {opportunity.kind}
         </span>
         <span className="text-xs text-muted-foreground">Closes in {opportunity.closesInDays}d</span>

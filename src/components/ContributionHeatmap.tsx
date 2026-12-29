@@ -23,7 +23,7 @@ export function ContributionHeatmap({
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-foreground">Consistency Heatmap (18 Weeks)</h3>
-        <span className="rounded-full bg-[#CEF8A6] px-2.5 py-0.5 text-[11px] font-bold text-[#132B1F]">
+        <span className="rounded-full bg-accent border border-primary/30 px-2.5 py-0.5 text-[11px] font-bold text-primary">
           Active Streak
         </span>
       </div>

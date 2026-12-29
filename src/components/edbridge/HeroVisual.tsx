@@ -185,12 +185,12 @@ export function HeroVisual() {
         initial={reduced ? undefined : { opacity: 0, y: 10 }}
         animate={reduced ? undefined : { opacity: 1, y: [0, 6, 0] }}
         transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-        className="pointer-events-none absolute -right-2 top-1/4 hidden items-center gap-2 rounded-full border border-[#CEF8A6]/50 bg-[#132B1F] px-3.5 py-2 text-white shadow-lg sm:flex"
+        className="pointer-events-none absolute -right-2 top-1/4 hidden items-center gap-2 rounded-full border border-[#CEF8A6]/50 bg-[#0d1418] px-3.5 py-2 text-white shadow-lg sm:flex"
       >
-        <ShieldCheck className="h-4 w-4 text-[#CEF8A6]" />
+        <ShieldCheck className="h-4 w-4 text-primary" />
         <div className="leading-tight">
           <p className="text-[11px] font-bold">#EB-402 · Shielded</p>
-          <p className="text-[10px] text-[#CEF8A6]/85">Classmates cannot see name</p>
+          <p className="text-[10px] text-primary/85">Classmates cannot see name</p>
         </div>
       </motion.div>
 

@@ -126,7 +126,7 @@ export function NetworkGraph({
             <dd
               className={cn(
                 "inline-flex items-center gap-1.5 text-right font-semibold tabular-nums",
-                row.visible ? "text-[#0B6E4F]" : "text-foreground/75",
+                row.visible ? "text-primary" : "text-foreground/75",
               )}
             >
               {row.visible ? (

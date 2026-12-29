@@ -198,11 +198,11 @@ function HomeFeedPage() {
               className="group flex min-h-24 flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] transition-all hover:border-primary/45"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-bold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-primary">
                   <Sparkles className="h-3 w-3" /> {item.pillar}
                 </span>
                 {item.urgent ? (
-                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]">
+                  <span className="rounded-full bg-[#f5c97b]/12 px-2 py-0.5 text-[10px] font-bold text-[#f5c97b]">
                     Closing soon
                   </span>
                 ) : null}
@@ -403,7 +403,7 @@ function FeedRequestMilestoneCard({ request }: { request: SupportRequest }) {
     <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-bold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-primary">
             <HeartHandshake className="h-3 w-3" /> Circle Support
           </span>
           <ShieldedIdentityBadge disclosureLevel={request.disclosureLevel} />
@@ -548,11 +548,11 @@ function FeedScholarshipCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-bold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-primary">
                 <School className="h-3 w-3" /> {item.kind}
               </span>
               {closingSoon ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#f5c97b]/12 px-2 py-0.5 text-[10px] font-bold text-[#f5c97b]">
                   <Clock className="h-3 w-3" /> Closing soon
                 </span>
               ) : null}

@@ -21,7 +21,7 @@ export function MintConnectionRipple({
       className="relative overflow-hidden rounded-2xl border border-[#2F9E62]/30 bg-[#E6F9EE]/70 p-4 text-foreground shadow-[0_8px_24px_-12px_rgba(47,158,98,0.25)] dark:bg-[#26362D]"
     >
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[#227A4B] dark:text-[#A8F0C4]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#227A4B]">
           <CheckCircle2 className="h-4 w-4" /> {actionLabel}
         </span>
         <span className="text-[#5C6663] dark:text-[#9EA8A4]">Recorded in Impact Passport</span>
@@ -29,7 +29,7 @@ export function MintConnectionRipple({
 
       {/* Animated light-green connection pulse */}
       <div className="mt-3 flex items-center gap-3">
-        <span className="shrink-0 rounded-full border border-[#E1E6E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#222725] dark:border-white/15 dark:bg-[#222726] dark:text-white">
+        <span className="shrink-0 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
           You
         </span>
 

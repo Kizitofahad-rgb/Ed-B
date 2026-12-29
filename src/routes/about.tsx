@@ -34,7 +34,7 @@ function AboutScreen() {
         </div>
 
         {/* Visual Editorial Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-[#132B1F] text-white shadow-[var(--shadow-elegant)]">
+        <section className="relative overflow-hidden rounded-3xl border border-border bg-[#0d1418] text-white shadow-[var(--shadow-elegant)]">
           <img
             src="/assets/edbridge/story_campus_circle.jpg"
             alt="Makerere students collaborating"
@@ -42,14 +42,14 @@ function AboutScreen() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0E2017] via-[#132B1F]/70 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-[#080c0e]/75 to-transparent"
           />
           <div className="absolute inset-x-6 bottom-5">
             <div className="flex items-center gap-3">
               <BrandMark size={44} />
               <div>
                 <h2 className="font-display text-xl font-extrabold">Ed-Bridge</h2>
-                <p className="text-xs font-semibold text-[#CEF8A6]">Connect · Support · Grow</p>
+                <p className="text-xs font-semibold text-primary">Connect · Support · Grow</p>
               </div>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#E2EFE7]">
@@ -134,7 +134,7 @@ function PillarCard({
 }) {
   return (
     <article className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E8F8EE] text-primary dark:bg-[#183628]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent text-primary">
         <Icon className="h-5 w-5" />
       </span>
       <h3 className="font-display mt-3 text-sm font-bold text-foreground">{title}</h3>

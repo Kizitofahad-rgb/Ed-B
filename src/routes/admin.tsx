@@ -108,7 +108,7 @@ function AdminScreen() {
             className={cn(
               "min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold",
               filterStatus === null
-                ? "border-[#027A43] bg-[#027A43] text-white"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground",
             )}
           >
@@ -124,7 +124,7 @@ function AdminScreen() {
                 className={cn(
                   "min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold",
                   filterStatus === st.value
-                    ? "border-[#027A43] bg-[#027A43] text-white"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground",
                 )}
               >
@@ -171,9 +171,7 @@ function AdminScreen() {
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          payoutReady
-                            ? "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]"
-                            : "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]",
+                          payoutReady ? "bg-accent text-primary" : "bg-[#f5c97b]/12 text-[#f5c97b]",
                         )}
                       >
                         Payout: {payoutReady ? "Ready (simulated)" : "Pending verification"}
@@ -184,7 +182,7 @@ function AdminScreen() {
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <ShieldedIdentityBadge disclosureLevel={req.disclosureLevel} />
                     {req.referringPartnerName ? (
-                      <span className="inline-flex items-center rounded-full bg-[#D1FAE5]/70 px-2.5 py-1 text-[11px] font-semibold text-[#064E3B] dark:bg-[#064E3B]/45 dark:text-[#6EE7B7]">
+                      <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-primary">
                         Partner Referral:{" "}
                         {displayPartnerName(req.referringPartnerId, req.referringPartnerName)}
                       </span>
@@ -263,7 +261,7 @@ function AdminScreen() {
                   {req.status === "verified" && req.category === "Tuition" ? (
                     <Link
                       to="/"
-                      className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#0B6E4F]/30 bg-accent text-xs font-bold text-[#0B6E4F] hover:bg-accent/80"
+                      className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-primary/35 bg-accent text-xs font-bold text-primary hover:bg-accent/80"
                     >
                       View live on Home feed
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -311,9 +309,7 @@ function AdminScreen() {
                 <p className="font-bold text-foreground">
                   Real Identity (Private): {peopleById[inspected.personId]?.name ?? "Student"}
                 </p>
-                <p className="font-semibold text-[#027A43]">
-                  Private label: {inspected.aliasLabel}
-                </p>
+                <p className="font-semibold text-primary">Private label: {inspected.aliasLabel}</p>
                 <p>Who can see this: {AUDIENCE_META[inspected.audienceScope].label}</p>
                 <p>Where the money goes: {DISBURSEMENT_META[inspected.disbursementMode].label}</p>
                 {inspected.referringPartnerName ? (

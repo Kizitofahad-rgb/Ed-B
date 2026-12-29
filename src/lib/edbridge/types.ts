@@ -53,6 +53,8 @@ export interface RequestUpdate {
   milestoneTag: string;
   message: string;
   isGratitude?: boolean;
+  authorVerifiedTick?: boolean;
+  isComment?: boolean;
 }
 
 export type RequestCategory =
@@ -82,6 +84,28 @@ export interface GiftLedgerEntry {
   reference: string;
   amount: number;
   time: string;
+  maskedPhone?: string;
+  otpReceipt?: string;
+  platformTipUGX?: number;
+  prn?: string;
+  donorName?: string;
+  donorVerifiedTick?: boolean;
+  encouragementNote?: string;
+}
+
+export interface QueuedDonation {
+  id: string;
+  requestId: string;
+  aliasLabel: string;
+  amountUGX: number;
+  platformTipUGX: number;
+  channel: GiftChannel;
+  maskedPhone: string;
+  prn: string;
+  ussdCode: string;
+  encouragementNote?: string;
+  queuedAt: string;
+  status: "queued" | "synced";
 }
 
 export interface PayoutLedgerEntry {

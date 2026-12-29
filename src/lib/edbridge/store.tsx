@@ -38,6 +38,7 @@ import {
   supportRequests as seedRequests,
   ugx,
 } from "./data";
+import { VERIFIED_SUPPORTER_THRESHOLD_UGX } from "./payments";
 import type {
   AllyCertificateStatus,
   AppNotification,
@@ -58,6 +59,7 @@ import type {
   PayoutLedgerEntry,
   Privacy,
   ProofOfImpactRecord,
+  QueuedDonation,
   RequestCategory,
   RequestUpdate,
   StakeholderPartner,
@@ -86,12 +88,29 @@ interface State {
   jointFundLedger: JointFundRecord[];
   opportunities: Opportunity[];
   broadcastShares: BroadcastShareRecord[];
+  repostedRequestIds: string[];
+  boostedRequestIds: string[];
   onboarded: boolean;
   supporterStreakMonths: number;
+  totalDonatedUGX: number;
+  verifiedSupporterTick: boolean;
+  simulatedOffline: boolean;
+  queuedDonations: QueuedDonation[];
+}
+
+export interface FinancialGiftMeta {
+  maskedPhone?: string;
+  otpReceipt?: string;
+  platformTipUGX?: number;
+  prn?: string;
+  donorName?: string;
 }
 
 interface Ctx extends State {
   user: (typeof people)[number];
+  isOffline: boolean;
+  browserOnline: boolean;
+  cachedAppeals: SupportRequest[];
   setRole: (r: DemoRole) => void;
   completeOnboarding: (opts?: {
     name?: string;
@@ -107,7 +126,23 @@ interface Ctx extends State {
     privacy: Privacy,
     channel?: GiftChannel,
     encouragementNote?: string,
+    meta?: FinancialGiftMeta,
   ) => void;
+  toggleBoostRequest: (requestId: string) => void;
+  addEncouragementComment: (requestId: string, message: string, privacy?: Privacy) => void;
+  toggleSimulatedOffline: () => void;
+  queueOfflineDonation: (input: {
+    requestId: string;
+    aliasLabel: string;
+    amountUGX: number;
+    platformTipUGX: number;
+    channel: GiftChannel;
+    maskedPhone: string;
+    prn: string;
+    ussdCode: string;
+    encouragementNote?: string;
+  }) => void;
+  syncQueuedDonations: () => number;
   offerSupport: (
     requestId: string,
     type: Exclude<SupportType, "financial">,
@@ -122,6 +157,7 @@ interface Ctx extends State {
   ) => void;
   joinCommunity: (id: string) => void;
   toggleConnection: (personId: string) => void;
+  toggleRepostRequest: (requestId: string, label?: string) => void;
   toggleSaveOpportunity: (opportunityId: string) => void;
   applyOpportunity: (opportunityId: string, title: string) => void;
   addProofItem: (
@@ -234,7 +270,8 @@ interface Ctx extends State {
   reset: () => void;
 }
 
-const KEY = "edbridge.prototype.v7";
+const KEY = "edbridge.prototype.v9";
+const CACHE_KEY = "edbridge.cached_appeals.v1";
 const C = createContext<Ctx | null>(null);
 
 const initial: State = {
@@ -253,8 +290,14 @@ const initial: State = {
   jointFundLedger: seedJointFundLedger,
   opportunities: seedOpportunities,
   broadcastShares: seedBroadcastShares,
+  repostedRequestIds: ["r-cedat-tuition"],
+  boostedRequestIds: ["r-shielded-tuition"],
   onboarded: false,
   supporterStreakMonths: 4,
+  totalDonatedUGX: 0,
+  verifiedSupporterTick: false,
+  simulatedOffline: false,
+  queuedDonations: [],
 };
 
 const supportLabel: Record<string, string> = {
@@ -267,15 +310,61 @@ const supportLabel: Record<string, string> = {
 
 export function EdBridgeProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
+  const [browserOnline, setBrowserOnline] = useState<boolean>(true);
+  const [cachedAppeals, setCachedAppeals] = useState<SupportRequest[]>(seedRequests);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setState({ ...initial, ...JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<State>;
+        const total = typeof parsed.totalDonatedUGX === "number" ? parsed.totalDonatedUGX : 0;
+        setState({
+          ...initial,
+          ...parsed,
+          totalDonatedUGX: total,
+          verifiedSupporterTick:
+            Boolean(parsed.verifiedSupporterTick) || total >= VERIFIED_SUPPORTER_THRESHOLD_UGX,
+        });
+      }
+      const cachedRaw = localStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        const parsedCache = JSON.parse(cachedRaw) as SupportRequest[];
+        if (Array.isArray(parsedCache) && parsedCache.length > 0) {
+          setCachedAppeals(parsedCache);
+        }
+      }
     } catch {
       /* ignore */
     }
+    if (typeof navigator !== "undefined") {
+      setBrowserOnline(navigator.onLine);
+    }
   }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setBrowserOnline(true);
+    const handleOffline = () => setBrowserOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  const isOffline = state.simulatedOffline || !browserOnline;
+
+  useEffect(() => {
+    if (!isOffline) {
+      setCachedAppeals(state.requests);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(state.requests));
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [state.requests, isOffline]);
 
   const update = useCallback((fn: (s: State) => State) => {
     setState((prev) => {
@@ -303,6 +392,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     privacy,
     channelInput = "MTN MoMo",
     encouragementNote = "",
+    meta,
   ) =>
     update((s) => {
       const req = s.requests.find((r) => r.id === requestId);
@@ -320,8 +410,19 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       const nextSurplus = computeSurplus(nextRaised, goal);
       const nextFundingStatus = goal > 0 && nextRaised >= goal ? "goal_reached" : req.fundingStatus;
 
+      const nextTotalDonated = (s.totalDonatedUGX ?? 0) + amount;
+      const nextVerifiedTick =
+        Boolean(s.verifiedSupporterTick) || nextTotalDonated >= VERIFIED_SUPPORTER_THRESHOLD_UGX;
+      const justEarnedTick = !s.verifiedSupporterTick && nextVerifiedTick;
+
       const timestamp = new Date().toISOString().slice(0, 16).replace("T", " ");
       const prefix = requestRefPrefix(req);
+      const donorDisplay =
+        meta?.donorName?.trim() ||
+        (privacy === "private"
+          ? "Private Supporter"
+          : (peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad"));
+
       const giftEntry: GiftLedgerEntry = {
         id: `g-${uid()}`,
         kind: "gift",
@@ -329,6 +430,14 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         reference: nextGiftReference(req),
         amount,
         time: timestamp,
+        maskedPhone: meta?.maskedPhone,
+        otpReceipt: meta?.otpReceipt,
+        platformTipUGX:
+          meta?.platformTipUGX && meta.platformTipUGX > 0 ? meta.platformTipUGX : undefined,
+        prn: meta?.prn,
+        donorName: donorDisplay,
+        donorVerifiedTick: nextVerifiedTick,
+        encouragementNote: encouragementNote.trim() || undefined,
       };
       const payoutEntry: PayoutLedgerEntry = {
         id: `pay-${req.id}`,
@@ -386,10 +495,12 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       const noteUpdate: RequestUpdate | null = encouragementNote.trim()
         ? {
             id: `u-${uid()}`,
-            authorLabel: privacy === "private" ? "Private Supporter" : "Verified Supporter",
+            authorLabel: donorDisplay,
             date: "Just now",
-            milestoneTag: "Encouragement",
+            milestoneTag: "Supporter note",
             message: encouragementNote.trim(),
+            authorVerifiedTick: nextVerifiedTick,
+            isComment: true,
           }
         : null;
 
@@ -397,6 +508,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
       return {
         ...s,
+        totalDonatedUGX: nextTotalDonated,
+        verifiedSupporterTick: nextVerifiedTick,
         requests: s.requests.map((r) =>
           r.id === requestId
             ? {
@@ -419,18 +532,219 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
             date: today(),
             type: "financial",
             label: `Demo gift via ${channel} (no real money moved)`,
-            detail: `${studentLabel} — ${req.title} (${ugx(amount)})`,
+            detail: `${studentLabel} — ${req.title} (${ugx(amount)}${meta?.otpReceipt ? ` · OTP ${meta.otpReceipt}` : ""})`,
             privacy,
           },
           ...s.impact,
         ],
         notifications: notify(s, {
-          title: `Demo gift recorded (${ugx(amount)})`,
-          body: `Demo payment: no real money moved. ${channel} gift to ${studentLabel} added to Funds record.`,
+          title: justEarnedTick
+            ? "Verified Supporter Tick unlocked!"
+            : `Demo gift recorded (${ugx(amount)})`,
+          body: justEarnedTick
+            ? `Demo payment: no real money moved. ${channel} contribution recorded and your glowing Blue Tick is now active.`
+            : `Demo payment: no real money moved. ${channel} gift to ${studentLabel} added to Funds record.`,
           tone: "impact",
         }),
       };
     });
+
+  const toggleBoostRequest: Ctx["toggleBoostRequest"] = (requestId) =>
+    update((s) => {
+      const exists = (s.boostedRequestIds ?? []).includes(requestId);
+      return {
+        ...s,
+        boostedRequestIds: exists
+          ? s.boostedRequestIds.filter((id) => id !== requestId)
+          : [...(s.boostedRequestIds ?? []), requestId],
+      };
+    });
+
+  const addEncouragementComment: Ctx["addEncouragementComment"] = (
+    requestId,
+    message,
+    privacy = "recognized",
+  ) =>
+    update((s) => {
+      const clean = message.trim();
+      if (!clean) return s;
+      const req = s.requests.find((r) => r.id === requestId);
+      if (!req) return s;
+      const authorLabel =
+        privacy === "private"
+          ? "Private Supporter"
+          : (peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad");
+      const entry: RequestUpdate = {
+        id: `u-${uid()}`,
+        authorLabel,
+        date: "Just now",
+        milestoneTag: "Supporter note",
+        message: clean,
+        authorVerifiedTick: Boolean(s.verifiedSupporterTick),
+        isComment: true,
+      };
+      return {
+        ...s,
+        requests: s.requests.map((r) =>
+          r.id === requestId ? { ...r, updates: [entry, ...r.updates] } : r,
+        ),
+      };
+    });
+
+  const toggleSimulatedOffline: Ctx["toggleSimulatedOffline"] = () =>
+    update((s) => ({
+      ...s,
+      simulatedOffline: !s.simulatedOffline,
+    }));
+
+  const queueOfflineDonation: Ctx["queueOfflineDonation"] = (input) =>
+    update((s) => {
+      const queued: QueuedDonation = {
+        id: `qd-${uid()}`,
+        requestId: input.requestId,
+        aliasLabel: input.aliasLabel,
+        amountUGX: input.amountUGX,
+        platformTipUGX: input.platformTipUGX,
+        channel: input.channel,
+        maskedPhone: input.maskedPhone,
+        prn: input.prn,
+        ussdCode: input.ussdCode,
+        encouragementNote: input.encouragementNote?.trim() || undefined,
+        queuedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+        status: "queued",
+      };
+      return {
+        ...s,
+        queuedDonations: [queued, ...(s.queuedDonations ?? [])],
+        notifications: notify(s, {
+          title: `Queued offline (${ugx(input.amountUGX)})`,
+          body: `Saved on this device for ${input.aliasLabel}. Demo payment: will sync when online or dial ${input.ussdCode}.`,
+          tone: "support",
+        }),
+      };
+    });
+
+  const syncQueuedDonations: Ctx["syncQueuedDonations"] = () => {
+    const pending = (state.queuedDonations ?? []).filter((q) => q.status === "queued");
+    if (pending.length === 0) return 0;
+
+    update((s) => {
+      const toSync = (s.queuedDonations ?? []).filter((q) => q.status === "queued");
+      if (toSync.length === 0) return s;
+
+      let nextRequests = [...s.requests];
+      let nextTotal = s.totalDonatedUGX ?? 0;
+      let nextTick = Boolean(s.verifiedSupporterTick);
+      const nextImpact = [...s.impact];
+
+      for (const item of toSync) {
+        const req = nextRequests.find((r) => r.id === item.requestId);
+        if (!req) continue;
+        const previousRaised = req.raisedUGX ?? req.amountRaised ?? 0;
+        const nextRaised = previousRaised + item.amountUGX;
+        const goal = req.goalUGX ?? req.amountNeeded ?? 0;
+        const nextPayout = computePayout(nextRaised, goal);
+        const nextSurplus = computeSurplus(nextRaised, goal);
+        const nextFundingStatus =
+          goal > 0 && nextRaised >= goal ? "goal_reached" : req.fundingStatus;
+
+        nextTotal += item.amountUGX;
+        if (nextTotal >= VERIFIED_SUPPORTER_THRESHOLD_UGX) nextTick = true;
+
+        const otpReceipt = String(Math.floor(100000 + Math.random() * 899999));
+        const prefix = requestRefPrefix(req);
+        const existingGifts = (req.ledger ?? []).filter(
+          (e): e is GiftLedgerEntry => e.kind === "gift",
+        );
+        const giftEntry: GiftLedgerEntry = {
+          id: `g-${uid()}`,
+          kind: "gift",
+          channel: item.channel,
+          reference: `${prefix}-${String(existingGifts.length + 1).padStart(4, "0")}`,
+          amount: item.amountUGX,
+          time: new Date().toISOString().slice(0, 16).replace("T", " "),
+          maskedPhone: item.maskedPhone,
+          otpReceipt,
+          platformTipUGX: item.platformTipUGX > 0 ? item.platformTipUGX : undefined,
+          prn: item.prn,
+          donorName: peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad",
+          donorVerifiedTick: nextTick,
+          encouragementNote: item.encouragementNote,
+        };
+        const payoutEntry: PayoutLedgerEntry = {
+          id: `pay-${req.id}`,
+          kind: "payout",
+          recipient: req.payoutRecipient,
+          reference: `${prefix}-PAYOUT`,
+          amount: nextPayout,
+          time: "Planned (simulated)",
+          simulated: true,
+        };
+        const surplusEntry: SurplusLedgerEntry = {
+          id: `sur-${req.id}`,
+          kind: "surplus",
+          policy: SURPLUS_POLICY,
+          reference: `${prefix}-SURPLUS`,
+          amount: nextSurplus,
+          time: nextSurplus > 0 ? "Calculated" : "None",
+        };
+
+        nextRequests = nextRequests.map((r) =>
+          r.id === item.requestId
+            ? {
+                ...r,
+                amountRaised: nextRaised,
+                raisedUGX: nextRaised,
+                fundingStatus: nextFundingStatus,
+                supporters: r.supporters + 1,
+                ledger: [...existingGifts, giftEntry, payoutEntry, surplusEntry],
+                updates: item.encouragementNote
+                  ? [
+                      {
+                        id: `u-${uid()}`,
+                        authorLabel: peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad",
+                        date: "Synced just now",
+                        milestoneTag: "Supporter note",
+                        message: item.encouragementNote,
+                        authorVerifiedTick: nextTick,
+                        isComment: true,
+                      },
+                      ...r.updates,
+                    ]
+                  : r.updates,
+              }
+            : r,
+        );
+
+        nextImpact.unshift({
+          id: uid(),
+          date: today(),
+          type: "financial",
+          label: `Synced queued demo gift via ${item.channel}`,
+          detail: `${item.aliasLabel} — ${ugx(item.amountUGX)} (OTP ${otpReceipt} · no real money moved)`,
+          privacy: "recognized",
+        });
+      }
+
+      return {
+        ...s,
+        requests: nextRequests,
+        impact: nextImpact,
+        totalDonatedUGX: nextTotal,
+        verifiedSupporterTick: nextTick,
+        queuedDonations: s.queuedDonations.map((q) =>
+          q.status === "queued" ? { ...q, status: "synced" as const } : q,
+        ),
+        notifications: notify(s, {
+          title: `Synced ${toSync.length} queued demo donation${toSync.length === 1 ? "" : "s"}`,
+          body: "Demo payment: no real money moved. Ledger and totals updated.",
+          tone: "impact",
+        }),
+      };
+    });
+
+    return pending.length;
+  };
 
   const offerSupport: Ctx["offerSupport"] = (requestId, type, privacy, note) =>
     update((s) => {
@@ -542,15 +856,54 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
   const toggleConnection: Ctx["toggleConnection"] = (personId) =>
     update((s) => {
-      if (s.connections.includes(personId)) return s;
       const person = peopleById[personId];
+      const alreadyConnected = s.connections.includes(personId);
+      if (alreadyConnected) {
+        return {
+          ...s,
+          connections: s.connections.filter((id) => id !== personId),
+        };
+      }
       return {
         ...s,
         connections: [...s.connections, personId],
         notifications: notify(s, {
-          title: "Connection added to circle",
-          body: `${person?.name ?? "Member"} is now in your relational circle.`,
+          title: "Connected in your circle",
+          body: `${person?.name ?? "Member"} is now connected — you will see their posts first.`,
           tone: "match",
+        }),
+      };
+    });
+
+  const toggleRepostRequest: Ctx["toggleRepostRequest"] = (requestId, label) =>
+    update((s) => {
+      const exists = s.repostedRequestIds.includes(requestId);
+      if (exists) {
+        return {
+          ...s,
+          repostedRequestIds: s.repostedRequestIds.filter((id) => id !== requestId),
+        };
+      }
+      const req = s.requests.find((r) => r.id === requestId);
+      const displayLabel = label ?? req?.aliasLabel ?? "a tuition appeal";
+      return {
+        ...s,
+        repostedRequestIds: [...s.repostedRequestIds, requestId],
+        impact: [
+          {
+            id: uid(),
+            date: today(),
+            type: "amplification",
+            label: "Reposted a tuition appeal",
+            detail: `${displayLabel} — widened reach beyond direct connections`,
+            privacy: "public",
+          },
+          ...s.impact,
+        ],
+        notifications: notify(s, {
+          title: "Reposted to wider circles",
+          body: `You reposted ${displayLabel}. Peers beyond your direct connections can now see it.`,
+          tone: "support",
         }),
       };
     });
@@ -1285,16 +1638,25 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
     return {
       ...state,
+      isOffline,
+      browserOnline,
+      cachedAppeals,
       user: peopleById[CURRENT_USER_ID],
       totals,
       allyCertificate,
       setRole: (role) => update((s) => ({ ...s, role })),
       completeOnboarding,
       supportFinancially,
+      toggleBoostRequest,
+      addEncouragementComment,
+      toggleSimulatedOffline,
+      queueOfflineDonation,
+      syncQueuedDonations,
       offerSupport,
       postRequestUpdate,
       joinCommunity,
       toggleConnection,
+      toggleRepostRequest,
       toggleSaveOpportunity,
       applyOpportunity,
       addProofItem,
@@ -1320,7 +1682,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       reset: () => update(() => initial),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, isOffline, browserOnline, cachedAppeals]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

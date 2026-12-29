@@ -213,8 +213,8 @@ export function ShieldedBroadcastStudioDialog({
 
           {/* Privacy Mode Indicator (Honoring Student Choice) */}
           {disclosureMode === "shielded-alias" ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#02A95C]/30 bg-[#132B1F] p-3 text-xs text-white">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#CEF8A6]" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-[#02A95C]/30 bg-[#0d1418] p-3 text-xs text-white">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <p className="font-bold text-[#E3F6EA]">
                   Private by default — Face &amp; Name Protected
@@ -226,7 +226,7 @@ export function ShieldedBroadcastStudioDialog({
               </div>
             </div>
           ) : disclosureMode === "circle-trusted" ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#F59E0B]/35 bg-[#FEF3C7]/60 p-3 text-xs text-[#78350F] dark:bg-[#78350F]/30 dark:text-[#FCD34D]">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/12 p-3 text-xs text-[#f5c97b] dark:bg-[#78350F]/30">
               <Users className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p className="font-bold">
@@ -239,7 +239,7 @@ export function ShieldedBroadcastStudioDialog({
               </div>
             </div>
           ) : disclosureMode === "public-verified" ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-primary/30 bg-[#E8F8EE] p-3 text-xs text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-primary/30 bg-accent p-3 text-xs text-foreground">
               <Globe className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <p className="font-bold">Public Verified Mode — Student Opted to Be Identified</p>
@@ -250,7 +250,7 @@ export function ShieldedBroadcastStudioDialog({
               </div>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-primary/30 bg-[#E8F8EE] p-3 text-xs text-[#132B1F] dark:bg-[#183628] dark:text-[#CEF8A6]">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-primary/30 bg-accent p-3 text-xs text-foreground">
               <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <p className="font-bold">Student Small Business Spotlight</p>
@@ -323,7 +323,7 @@ export function ShieldedBroadcastStudioDialog({
                 )}
               >
                 {rendering || !previewUrl ? (
-                  <div className="flex h-full w-full items-center justify-center text-xs text-[#CEF8A6]">
+                  <div className="flex h-full w-full items-center justify-center text-xs text-primary">
                     Generating verified card…
                   </div>
                 ) : (

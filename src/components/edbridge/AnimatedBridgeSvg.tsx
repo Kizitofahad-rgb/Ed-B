@@ -123,7 +123,7 @@ export function AnimatedBridgeSvg() {
           <Link
             to={current.to}
             aria-label={`Explore ${current.label}`}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:border-[#4DF59E] hover:bg-[#027A43]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
           >
             <ArrowUpRight className="h-4.5 w-4.5" aria-hidden="true" />
           </Link>

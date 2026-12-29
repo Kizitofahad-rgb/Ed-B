@@ -214,7 +214,7 @@ function BusinessFeedCard({
           className={cn(
             "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
             isFollowed
-              ? "border-[#0B6E4F]/30 bg-accent text-[#0B6E4F]"
+              ? "border-primary/35 bg-accent text-primary"
               : "border-border bg-card text-foreground hover:bg-secondary",
           )}
         >
@@ -247,7 +247,7 @@ function BusinessFeedCard({
       <div className="space-y-2 px-4 pb-3 pt-4 sm:px-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-foreground">{item.title}</h2>
-          <span className="text-xs font-semibold text-[#0B6E4F] tabular-nums">
+          <span className="text-xs font-semibold text-primary tabular-nums">
             {item.compensation}
           </span>
         </div>
@@ -267,7 +267,7 @@ function BusinessFeedCard({
           className={cn(
             "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
             isBoosted
-              ? "bg-accent text-[#0B6E4F]"
+              ? "bg-accent text-primary"
               : "text-muted-foreground hover:bg-secondary hover:text-foreground",
           )}
         >
@@ -282,7 +282,7 @@ function BusinessFeedCard({
           onClick={onContactDemo}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
         >
-          <MessageCircle className="h-4 w-4 text-[#0B6E4F]" aria-hidden="true" />
+          <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
           Contact (Demo)
         </button>
       </div>

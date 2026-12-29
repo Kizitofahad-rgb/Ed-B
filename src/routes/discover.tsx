@@ -60,7 +60,7 @@ function DiscoverScreen() {
                     <h3 className="truncate text-sm font-bold text-foreground">{person.name}</h3>
                     <p className="truncate text-xs text-muted-foreground">{person.headline}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#D1FAE5] px-2.5 py-1 text-[11px] font-bold text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]">
+                  <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-primary">
                     {rec.relevance}% match
                   </span>
                 </div>

@@ -1,8 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, Briefcase, HeartHandshake, School, Shield, UserRound } from "lucide-react";
+import {
+  Bell,
+  Briefcase,
+  HeartHandshake,
+  Home,
+  PhoneCall,
+  RefreshCw,
+  School,
+  Shield,
+  UserRound,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark, BrandWordmark } from "@/components/edbridge/BrandMark";
+import { UssdSimulatorModal } from "@/components/edbridge/UssdSimulatorModal";
 import { useEdBridge } from "@/lib/edbridge/store";
 import { cn } from "@/lib/utils";
 import { FEEDBACK_FORM_URL } from "@/lib/config/env";
@@ -16,22 +29,105 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
-/** Three main pillars + Me across desktop and mobile */
+/** Primary social navigation: Home feed first & default, plus three pillars and Me */
 const mainNavItems = [
+  { to: "/", label: "Home", icon: Home },
   { to: "/explore-support", label: "Support", icon: HeartHandshake },
   { to: "/businesses", label: "Businesses", icon: Briefcase },
   { to: "/scholarships", label: "Scholarships", icon: School },
   { to: "/student", label: "Me", icon: UserRound },
 ] as const;
 
+function isNavItemActive(pathname: string, to: (typeof mainNavItems)[number]["to"]) {
+  if (to === "/") {
+    return pathname === "/" || pathname === "/home";
+  }
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
 export function AppShell({ children }: { children: ReactNode; headerTone?: "auto" | "dark" }) {
+  const [ussdOpen, setUssdOpen] = useState(false);
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground pb-20 md:pb-0">
       <PrototypeRibbon />
       <SiteHeader />
+      <OfflineStatusBar />
       <main className="min-w-0 flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter onOpenUssd={() => setUssdOpen(true)} />
       <MobileBottomBar />
+      <UssdSimulatorModal open={ussdOpen} onOpenChange={setUssdOpen} />
+    </div>
+  );
+}
+
+function OfflineStatusBar() {
+  const { isOffline, queuedDonations, syncQueuedDonations, toggleSimulatedOffline } = useEdBridge();
+  const pendingCount = queuedDonations.filter((q) => q.status === "queued").length;
+
+  if (!isOffline && pendingCount === 0) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "border-b px-3 py-2 text-xs",
+        isOffline
+          ? "border-[#f5c97b]/30 bg-[#f5c97b]/10 text-[#f5c97b]"
+          : "border-primary/25 bg-accent text-accent-foreground",
+      )}
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-1 sm:px-3">
+        <p className="flex items-center gap-2 font-semibold">
+          {isOffline ? (
+            <>
+              <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Offline Mode — Browsing cached appeals
+                {pendingCount > 0
+                  ? ` · ${pendingCount} donation${pendingCount === 1 ? "" : "s"} queued`
+                  : ""}
+              </span>
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Back online · {pendingCount} queued demo donation{pendingCount === 1 ? "" : "s"}{" "}
+                ready to sync
+              </span>
+            </>
+          )}
+        </p>
+        <div className="flex items-center gap-2">
+          {!isOffline && pendingCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                const count = syncQueuedDonations();
+                if (count > 0) {
+                  toast.success(
+                    `Synced ${count} queued demo donation${count === 1 ? "" : "s"} (no real money moved).`,
+                  );
+                }
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-primary px-3 text-[11px] font-bold text-primary-foreground cursor-pointer"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Sync now
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={toggleSimulatedOffline}
+              className="inline-flex min-h-[34px] items-center rounded-full border border-current/30 bg-card/80 px-3 text-[11px] font-semibold cursor-pointer"
+            >
+              Go online
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -53,14 +149,14 @@ function PrototypeRibbon() {
       <div
         role="region"
         aria-label="Prototype notice"
-        className="border-b border-border bg-[#10231A] px-3 py-1 text-xs text-white"
+        className="border-b border-border bg-[#06090a] px-3 py-1 text-xs text-foreground/90"
       >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <p className="font-medium text-white">Prototype: sample data, no real money.</p>
+          <p className="font-medium text-foreground/85">Prototype: sample data, no real money.</p>
           <button
             type="button"
             onClick={handleOpenFeedback}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#8CE99A]/60 bg-[#183628] px-3.5 text-xs font-semibold text-[#E2F7E8] transition-colors hover:bg-[#214836] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8CE99A]"
+            className="inline-flex min-h-9 items-center rounded-full border border-primary/40 bg-accent px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Send feedback
           </button>
@@ -116,29 +212,30 @@ function MobileBottomBar() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-lg md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-4 px-1 py-1">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-0.5 py-1">
         {mainNavItems.map((tab) => {
-          const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+          const active = isNavItemActive(pathname, tab.to);
           const Icon = tab.icon;
           return (
             <Link
               key={tab.to}
               to={tab.to}
+              aria-current={active ? "page" : undefined}
               className="flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 text-center"
             >
               <span
                 className={cn(
-                  "flex h-7 w-13 items-center justify-center rounded-full transition-colors",
+                  "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
                   active
                     ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)]"
                     : "text-muted-foreground",
                 )}
               >
-                <Icon className="h-4.5 w-4.5" />
+                <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 1.9} />
               </span>
               <span
                 className={cn(
-                  "text-xs leading-tight",
+                  "text-[10.5px] leading-tight tracking-tight",
                   active ? "font-bold text-primary" : "font-medium text-muted-foreground",
                 )}
               >
@@ -153,53 +250,119 @@ function MobileBottomBar() {
 }
 
 export function SiteHeader() {
-  const { notifications } = useEdBridge();
+  const { notifications, isOffline, toggleSimulatedOffline } = useEdBridge();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/90 bg-background/95 text-foreground backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Link
-          to="/"
-          className="flex min-h-11 shrink-0 items-center transition-opacity hover:opacity-90"
-        >
-          <BrandWordmark />
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-border/85 bg-[#0a0f12]/90 text-foreground backdrop-blur-xl shadow-[0_12px_32px_-20px_rgba(0,0,0,0.9)]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        {/* Left: Crisp vector Brand mark + wordmark */}
+        <div className="flex shrink-0 items-center justify-start">
+          <Link
+            to="/"
+            className="flex min-h-11 shrink-0 items-center rounded-xl pr-2 transition-opacity hover:opacity-90"
+          >
+            <BrandWordmark subtitle="Makerere" />
+          </Link>
+        </div>
 
-        {/* Three main pillars + Me */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+        {/* Center: Modern social-platform icon + label underline tabs with Home default */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden h-16 items-stretch justify-center gap-0.5 md:flex lg:gap-1"
+        >
           {mainNavItems.map((item) => {
-            const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+            const active = isNavItemActive(pathname, item.to);
+            const Icon = item.icon;
             return (
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors",
+                  "group relative flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1 px-3 text-[11px] font-semibold whitespace-nowrap transition-colors lg:min-w-[88px] lg:px-4",
                   active
-                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)]"
-                    : "text-foreground hover:bg-secondary",
+                    ? "text-primary"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                 )}
               >
-                {item.label}
+                <Icon
+                  className={cn(
+                    "h-[19px] w-[19px] transition-transform duration-150 group-hover:scale-105",
+                    active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                  )}
+                  strokeWidth={active ? 2.4 : 1.85}
+                  aria-hidden="true"
+                />
+                <span className={active ? "font-bold tracking-tight" : "font-medium"}>
+                  {item.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-x-2 bottom-0 h-[3px] rounded-t-full transition-all duration-200",
+                    active
+                      ? "bg-primary opacity-100 shadow-[0_-2px_12px_rgba(0,229,153,0.65)]"
+                      : "bg-primary/40 opacity-0 group-hover:opacity-45",
+                  )}
+                />
               </Link>
             );
           })}
         </nav>
 
-        {/* Clean right actions: notifications + single primary CTA */}
-        <div className="flex items-center gap-2">
+        {/* Right: Balanced utility controls */}
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const nextOffline = !isOffline;
+              toggleSimulatedOffline();
+              toast.message(
+                nextOffline
+                  ? "Offline Mode enabled — browsing cached appeals"
+                  : "Back online — live updates restored",
+              );
+            }}
+            aria-pressed={isOffline}
+            title={isOffline ? "Switch back online" : "Simulate offline mode"}
+            className={cn(
+              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:px-3",
+              isOffline
+                ? "border-[#f5c97b]/35 bg-[#f5c97b]/12 text-[#f5c97b]"
+                : "border-border bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground",
+            )}
+          >
+            {isOffline ? (
+              <>
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">Offline</span>
+              </>
+            ) : (
+              <>
+                <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                <Wifi className="h-3.5 w-3.5 text-primary sm:hidden" aria-hidden="true" />
+                <span className="hidden lg:inline">Online</span>
+              </>
+            )}
+          </button>
+
           <Link
             to="/notifications"
             aria-label="Notifications"
             title="Notifications"
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
+            className={cn(
+              "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors",
+              pathname === "/notifications"
+                ? "bg-[var(--nav-active-bg)] text-primary"
+                : "text-foreground hover:bg-secondary",
+            )}
           >
-            <Bell className="h-5 w-5" />
+            <Bell className="h-[19px] w-[19px]" />
             {unread > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#FFB020] px-1 text-[10px] font-extrabold text-[#10231A]">
+              <span className="absolute right-1 top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-extrabold text-primary-foreground">
                 {unread}
               </span>
             )}
@@ -208,10 +371,10 @@ export function SiteHeader() {
           <Button
             size="sm"
             onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
-            className="min-h-11 rounded-full px-4 text-xs font-bold"
+            className="hidden min-h-10 shrink-0 rounded-full px-4 text-xs font-bold whitespace-nowrap sm:inline-flex"
           >
             <Shield className="h-3.5 w-3.5" />
-            Ask for support
+            <span>Ask for support</span>
           </Button>
         </div>
       </div>
@@ -219,7 +382,7 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ onOpenUssd }: { onOpenUssd?: () => void }) {
   return (
     <footer className="border-t border-border bg-card text-foreground">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -236,6 +399,16 @@ export function SiteFooter() {
               Private tuition help, student small businesses, and clear scholarship paths across
               Makerere circles.
             </p>
+            {onOpenUssd && (
+              <button
+                type="button"
+                onClick={onOpenUssd}
+                className="mt-1 inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-primary/35 bg-accent px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 cursor-pointer"
+              >
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                USSD Simulator (*384*8821#)
+              </button>
+            )}
           </div>
 
           <div>

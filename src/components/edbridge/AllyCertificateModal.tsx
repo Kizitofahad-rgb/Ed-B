@@ -146,7 +146,7 @@ export function AllyCertificateModal({
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-foreground">
               {allyCertificate.unlocked ? (
-                <span className="inline-flex items-center gap-1.5 text-[#018749] dark:text-[#CEF8A6]">
+                <span className="inline-flex items-center gap-1.5 text-primary">
                   <CheckCircle2 className="h-4 w-4" /> Credential Unlocked (
                   {allyCertificate.totalShares} verified broadcasts)
                 </span>
@@ -196,7 +196,7 @@ export function AllyCertificateModal({
             />
           )}
           {!allyCertificate.unlocked ? (
-            <div className="flex items-center justify-between gap-2 border-t border-border bg-[#132B1F] px-4 py-2.5 text-xs text-[#CEF8A6]">
+            <div className="flex items-center justify-between gap-2 border-t border-border bg-[#0d1418] px-4 py-2.5 text-xs text-primary">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Lock className="h-3.5 w-3.5" />
                 {allyCertificate.remainingSteps} more broadcast step

@@ -1,16 +1,22 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   Bookmark,
   CheckCircle2,
+  Heart,
   HeartHandshake,
   Lock,
   MessageCircle,
   Repeat2,
+  Share2,
   ShieldCheck,
+  Smartphone,
   UserPlus,
   UserCheck,
 } from "lucide-react";
+import { EdBridgeMonogram } from "@/components/edbridge/BrandMark";
+import { VerifiedSupporterTick } from "@/components/edbridge/VerifiedSupporterTick";
 import { Progress, UserAvatar } from "@/components/edbridge/pieces";
 import { daysUntil } from "@/lib/dates";
 import {
@@ -43,16 +49,34 @@ function resolveDaysLeft(item: Opportunity): number {
 export function TuitionAppealPost({
   request,
   boosted,
+  heartBoosted = false,
   saved,
+  connected,
+  isSelf,
   onBoost,
+  onHeartBoost,
   onSave,
+  onToggleConnect,
+  onSupportMoMo,
+  onOpenActivity,
+  onOpenShare,
 }: {
   request: SupportRequest;
   boosted: boolean;
+  heartBoosted?: boolean;
   saved: boolean;
+  connected?: boolean;
+  isSelf?: boolean;
   onBoost: () => void;
+  onHeartBoost?: () => void;
   onSave: () => void;
+  onToggleConnect?: () => void;
+  onSupportMoMo?: () => void;
+  onOpenActivity?: () => void;
+  onOpenShare?: () => void;
 }) {
+  const [showHeartBurst, setShowHeartBurst] = useState(false);
+
   const person = peopleById[request.personId];
   const isShielded = request.disclosureLevel === "shielded-alias";
   const displayName = isShielded ? request.aliasLabel : (person?.name ?? request.aliasLabel);
@@ -65,6 +89,15 @@ export function TuitionAppealPost({
   const sponsorLine = displayMatchingSponsor(request);
   const latestUpdate = request.updates[0];
   const boostCount = Math.max(1, request.supporters) + (boosted ? 1 : 0);
+  const heartCount = Math.max(3, request.supporters * 2) + (heartBoosted ? 1 : 0);
+
+  const handleDoubleTapBoost = () => {
+    if (onHeartBoost && !heartBoosted) {
+      onHeartBoost();
+    }
+    setShowHeartBurst(true);
+    window.setTimeout(() => setShowHeartBurst(false), 760);
+  };
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
@@ -91,90 +124,177 @@ export function TuitionAppealPost({
           </div>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0B6E4F]">
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Verified
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {!isShielded && !isSelf && onToggleConnect ? (
+            <button
+              type="button"
+              onClick={onToggleConnect}
+              className={cn(
+                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-colors",
+                connected
+                  ? "border-primary/40 bg-accent text-primary"
+                  : "border-border bg-secondary text-foreground hover:bg-secondary/80",
+              )}
+            >
+              {connected ? (
+                <>
+                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Connected
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Connect
+                </>
+              )}
+            </button>
+          ) : null}
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-primary/25 bg-accent px-2.5 py-1 text-[11px] font-semibold text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Verified Fee Slip
+          </span>
+        </div>
       </div>
 
-      {/* Broadcast Poster Frame — the heart of the post */}
+      {/* Broadcast Poster Frame — double-tap to heart Boost */}
       {isShielded ? (
-        <Link
-          to="/support/$id"
-          params={{ id: request.id }}
-          className="block bg-[#132A22] px-5 py-8 text-white transition-opacity hover:opacity-[0.98] sm:px-8 sm:py-10"
+        <div
+          onDoubleClick={handleDoubleTapBoost}
+          className="relative select-none bg-[#0a1114] px-5 py-8 text-foreground transition-opacity sm:px-8 sm:py-10"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 88% 14%, rgba(184,139,74,0.22), transparent 46%), linear-gradient(160deg, #132A22 0%, #0E211A 100%)",
+              "radial-gradient(circle at 88% 12%, rgba(0,229,153,0.16), transparent 46%), linear-gradient(160deg, #0d161a 0%, #080d10 100%)",
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 pb-3 text-[11px] font-medium tracking-wide text-[#D6B47C]">
-            <span>Makerere Tuition Appeal</span>
-            <span className="tabular-nums">
-              {request.deadlineDays <= 7
-                ? `Closes in ${request.deadlineDays} days`
-                : `${request.deadlineDays} days remaining`}
+          {showHeartBurst ? (
+            <span
+              aria-hidden="true"
+              className="heart-burst-anim pointer-events-none absolute left-1/2 top-1/2 z-20"
+            >
+              <Heart className="h-20 w-20 fill-rose-500 text-rose-500 drop-shadow-lg" />
             </span>
-          </div>
-
-          <div className="mt-6">
-            {request.goalUGX > 0 ? (
-              <p className="font-display text-4xl font-extrabold tracking-tight text-white tabular-nums sm:text-[42px]">
-                {ugx(request.goalUGX)}
-              </p>
-            ) : null}
-            <h2 className="font-display mt-2 text-lg font-bold leading-snug text-white sm:text-xl">
-              {request.title}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">{request.why}</p>
-          </div>
-
-          {/* Evidence vault strip — clearly shows verification without leaking the screenshot */}
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/12 pt-3.5 text-xs text-white/75">
-            <span className="inline-flex min-w-0 items-center gap-2">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[#D6B47C]" aria-hidden="true" />
-              <span className="truncate">Portal tuition slip checked by Ed-Bridge team only</span>
-            </span>
-            <span className="shrink-0 whitespace-nowrap font-semibold text-white/95">Private</span>
-          </div>
-        </Link>
-      ) : (
-        <Link
-          to="/support/$id"
-          params={{ id: request.id }}
-          className="group relative block aspect-[16/10] w-full overflow-hidden bg-[#132A22]"
-        >
-          {coverPhoto ? (
-            <img
-              src={coverPhoto}
-              alt={`${displayName} appeal`}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-            />
           ) : null}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#132A22]/94 via-[#132A22]/38 to-transparent"
-          />
-          <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#132A22]/80 px-3 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-xs">
-            <Lock className="h-3 w-3 text-[#D6B47C]" aria-hidden="true" />
-            Fee slip private
-          </div>
-          <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
-            <p className="text-[11px] font-medium tracking-wide text-[#D6B47C]">
-              Opt-in public appeal{yearLabel ? ` · ${yearLabel}` : ""}
-            </p>
-            {request.goalUGX > 0 ? (
-              <p className="font-display mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">
-                {ugx(request.goalUGX)}
+
+          <Link to="/support/$id" params={{ id: request.id }} className="block">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-[11px] font-semibold tracking-wide text-primary">
+              <span>Makerere Tuition Appeal</span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  request.deadlineDays <= 2 ? "text-[#f5c97b]" : "text-muted-foreground",
+                )}
+              >
+                {request.deadlineDays <= 2
+                  ? "Under 48h left · Urgent"
+                  : request.deadlineDays <= 7
+                    ? `Closes in ${request.deadlineDays} days`
+                    : `${request.deadlineDays} days remaining`}
+              </span>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="min-w-0 flex-1">
+                {request.goalUGX > 0 ? (
+                  <p className="font-display text-4xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-[42px]">
+                    {ugx(request.goalUGX)}
+                  </p>
+                ) : null}
+                <h2 className="font-display mt-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+                  {request.title}
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  {request.why}
+                </p>
+              </div>
+
+              {/* Signature Ed-Bridge logo emblem shown in place of a private student's photo */}
+              <div className="flex shrink-0 items-center gap-3 self-start sm:flex-col sm:items-center sm:gap-2 sm:self-center">
+                <div
+                  aria-label="Private student — Ed-Bridge logo displayed instead of personal photo"
+                  className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-gradient-to-br from-[#141f25] via-[#0c1418] to-[#080c0e] shadow-[0_0_32px_-8px_rgba(0,229,153,0.45)] sm:h-28 sm:w-28"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,229,153,0.18),transparent_70%)]"
+                  />
+                  <EdBridgeMonogram size={52} className="relative sm:hidden" />
+                  <EdBridgeMonogram size={74} className="relative hidden sm:block" />
+                </div>
+                <span className="text-[11px] font-semibold tracking-wide text-primary sm:text-center">
+                  Photo hidden
+                </span>
+              </div>
+            </div>
+
+            {/* Evidence vault strip — clearly shows verification without leaking the screenshot */}
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-3.5 text-xs text-muted-foreground">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">Portal tuition slip checked by Ed-Bridge team only</span>
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
+                Private
+              </span>
+            </div>
+          </Link>
+        </div>
+      ) : (
+        <div
+          onDoubleClick={handleDoubleTapBoost}
+          className="group relative aspect-[16/10] w-full select-none overflow-hidden bg-[#0a1114]"
+        >
+          {showHeartBurst ? (
+            <span
+              aria-hidden="true"
+              className="heart-burst-anim pointer-events-none absolute left-1/2 top-1/2 z-20"
+            >
+              <Heart className="h-20 w-20 fill-rose-500 text-rose-500 drop-shadow-lg" />
+            </span>
+          ) : null}
+          <Link to="/support/$id" params={{ id: request.id }} className="block h-full w-full">
+            {coverPhoto ? (
+              <img
+                src={coverPhoto}
+                alt={`${displayName} appeal`}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            ) : null}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#080c0e]/96 via-[#080c0e]/45 to-transparent"
+            />
+            <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#080c0e]/80 px-3 py-1 text-[11px] font-semibold text-foreground backdrop-blur-sm">
+              <Lock className="h-3 w-3 text-primary" aria-hidden="true" />
+              Fee slip private
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-5 text-foreground sm:p-6">
+              <p
+                className={cn(
+                  "text-[11px] font-semibold tracking-wide",
+                  request.deadlineDays <= 2 ? "text-[#f5c97b]" : "text-primary",
+                )}
+              >
+                {request.deadlineDays <= 2
+                  ? "Urgent (<48h left)"
+                  : `Opt-in public appeal${yearLabel ? ` · ${yearLabel}` : ""}`}
               </p>
-            ) : (
-              <p className="text-xs font-semibold text-[#D6B47C]">Tuition support appeal</p>
-            )}
-            <h2 className="font-display mt-1 text-lg font-bold leading-snug">{request.title}</h2>
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">{request.why}</p>
-          </div>
-        </Link>
+              {request.goalUGX > 0 ? (
+                <p className="font-display mt-0.5 text-3xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-4xl">
+                  {ugx(request.goalUGX)}
+                </p>
+              ) : (
+                <p className="text-xs font-semibold text-primary">Tuition support appeal</p>
+              )}
+              <h2 className="font-display mt-1 text-lg font-bold leading-snug text-foreground">
+                {request.title}
+              </h2>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/82">
+                {request.why}
+              </p>
+            </div>
+          </Link>
+        </div>
       )}
 
       {/* Funding progress + honest recipient terms */}
@@ -200,36 +320,95 @@ export function TuitionAppealPost({
         )}
 
         {sponsorLine ? (
-          <p className="mt-2 text-xs font-semibold text-[#0B6E4F]">{sponsorLine}</p>
+          <p className="mt-2 text-xs font-semibold text-primary">{sponsorLine}</p>
         ) : null}
 
         {latestUpdate ? (
-          <p className="mt-2.5 border-l-2 border-[#B88B4A] pl-3 text-xs leading-relaxed text-muted-foreground">
-            <strong className="font-semibold text-foreground">{latestUpdate.authorLabel}:</strong>{" "}
+          <button
+            type="button"
+            onClick={onOpenActivity}
+            className="mt-2.5 block w-full rounded-xl border border-border bg-secondary/55 px-3 py-2 text-left text-xs leading-relaxed text-muted-foreground transition-colors hover:border-primary/35 hover:text-foreground cursor-pointer"
+          >
+            <strong className="inline-flex items-center gap-1 font-semibold text-foreground">
+              {latestUpdate.authorLabel}
+              {latestUpdate.authorVerifiedTick ? <VerifiedSupporterTick size="xs" /> : null}:
+            </strong>{" "}
             {latestUpdate.message}
-          </p>
+          </button>
         ) : null}
+
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          {boosted
+            ? "Reposted by you — now reaching peers beyond your direct connections."
+            : connected
+              ? "From your connected circle — shown to you first. Double-tap to boost or repost."
+              : "Double-tap poster to Boost · Reaches connections first."}
+        </p>
       </div>
 
-      {/* Social action bar (Instagram / LinkedIn logic) */}
+      {/* Instagram-style Social Action Bar + Mobile Money CTA */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
+          {onHeartBoost ? (
+            <button
+              type="button"
+              onClick={onHeartBoost}
+              aria-pressed={heartBoosted}
+              aria-label={heartBoosted ? "Remove heart boost" : "Boost appeal"}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
+                heartBoosted
+                  ? "bg-rose-500/15 text-rose-400"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <Heart
+                className={cn("h-4 w-4", heartBoosted && "fill-rose-500 text-rose-500")}
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{heartCount}</span>
+            </button>
+          ) : null}
+
+          {onOpenActivity ? (
+            <button
+              type="button"
+              onClick={onOpenActivity}
+              aria-label="Open supporter activity and ledger"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span className="tabular-nums">{request.updates.length}</span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={onBoost}
             aria-pressed={boosted}
+            aria-label={boosted ? "Remove repost" : "Repost appeal"}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+              "inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
               boosted
-                ? "bg-accent text-[#0B6E4F]"
+                ? "bg-accent text-primary"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
             <Repeat2 className="h-4 w-4" aria-hidden="true" />
-            <span className="tabular-nums">
-              {boosted ? `Boosted · ${boostCount}` : `Boost · ${boostCount}`}
-            </span>
+            <span className="tabular-nums">{boostCount}</span>
           </button>
+
+          {onOpenShare ? (
+            <button
+              type="button"
+              onClick={onOpenShare}
+              aria-label="Share appeal on WhatsApp or copy link"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -237,25 +416,35 @@ export function TuitionAppealPost({
             aria-pressed={saved}
             aria-label={saved ? "Remove bookmark" : "Save post"}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+              "inline-flex min-h-11 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
               saved
-                ? "text-[#132A22]"
+                ? "text-primary"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
             <Bookmark className={cn("h-4 w-4", saved && "fill-current")} aria-hidden="true" />
-            <span>{saved ? "Saved" : "Save"}</span>
           </button>
         </div>
 
-        <Link
-          to="/support/$id"
-          params={{ id: request.id }}
-          className="btn-glow-green inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-all"
-        >
-          <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-          <span>{request.goalUGX > 0 ? "Help (Demo)" : "Offer help"}</span>
-        </Link>
+        {onSupportMoMo ? (
+          <button
+            type="button"
+            onClick={onSupportMoMo}
+            className="btn-glow-green inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-all cursor-pointer"
+          >
+            <Smartphone className="h-4 w-4" aria-hidden="true" />
+            <span>Support via MoMo</span>
+          </button>
+        ) : (
+          <Link
+            to="/support/$id"
+            params={{ id: request.id }}
+            className="btn-glow-green inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-all"
+          >
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            <span>{request.goalUGX > 0 ? "Help (Demo)" : "Offer help"}</span>
+          </Link>
+        )}
       </div>
     </article>
   );
@@ -303,8 +492,8 @@ export function BusinessSpotlightPost({
           className={cn(
             "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
             followed
-              ? "border-[#0B6E4F]/30 bg-accent text-[#0B6E4F]"
-              : "border-border bg-card text-foreground hover:bg-secondary",
+              ? "border-primary/40 bg-accent text-primary"
+              : "border-border bg-secondary text-foreground hover:bg-secondary/80",
           )}
         >
           {followed ? (
@@ -338,7 +527,7 @@ export function BusinessSpotlightPost({
           <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
             {item.title}
           </h2>
-          <span className="text-xs font-semibold text-[#0B6E4F] tabular-nums">
+          <span className="text-xs font-semibold text-primary tabular-nums">
             {item.compensation}
           </span>
         </div>
@@ -356,7 +545,7 @@ export function BusinessSpotlightPost({
           className={cn(
             "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
             boosted
-              ? "bg-accent text-[#0B6E4F]"
+              ? "bg-accent text-primary"
               : "text-muted-foreground hover:bg-secondary hover:text-foreground",
           )}
         >
@@ -371,7 +560,7 @@ export function BusinessSpotlightPost({
           onClick={onContactDemo}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
         >
-          <MessageCircle className="h-4 w-4 text-[#0B6E4F]" aria-hidden="true" />
+          <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
           Message founder (demo)
         </button>
       </div>
@@ -408,7 +597,7 @@ export function ScholarshipPost({
         <span
           className={cn(
             "shrink-0 whitespace-nowrap text-xs font-bold tabular-nums",
-            closingSoon ? "text-[#8A5A18]" : "text-[#0B6E4F]",
+            closingSoon ? "text-[#f5c97b]" : "text-primary",
           )}
         >
           {closingSoon ? `Closing soon · ${daysLeft}d` : `${daysLeft}d left`}
@@ -436,7 +625,7 @@ export function ScholarshipPost({
           <ul className="mt-3 space-y-1 text-xs text-foreground/85">
             {item.eligibilityCriteria.slice(0, 2).map((crit) => (
               <li key={crit} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B6E4F]" />
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <span>{crit}</span>
               </li>
             ))}
@@ -448,7 +637,7 @@ export function ScholarshipPost({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 sm:px-5">
         <Link
           to="/scholarships"
-          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-foreground hover:text-[#0B6E4F]"
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-foreground hover:text-primary"
         >
           Full criteria &amp; steps
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -460,9 +649,7 @@ export function ScholarshipPost({
           onClick={onStartChecklist}
           className={cn(
             "inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition-colors",
-            applied
-              ? "bg-secondary text-muted-foreground"
-              : "border border-[#0B6E4F]/35 bg-accent text-[#0B6E4F] hover:bg-[#0B6E4F] hover:text-white",
+            applied ? "bg-secondary text-muted-foreground" : "btn-glow-green cursor-pointer",
           )}
         >
           {applied ? "Checklist saved" : "Start checklist"}

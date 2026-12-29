@@ -93,7 +93,7 @@ function ExploreSupportScreen() {
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-colors",
               onlyPrivate
-                ? "border-[#10231A] bg-[#10231A] text-white"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground hover:bg-secondary",
             )}
           >
@@ -106,7 +106,7 @@ function ExploreSupportScreen() {
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-colors",
               onlyApproved
-                ? "border-[#027A43] bg-[#E3F6EA] text-[#027A43]"
+                ? "border-primary bg-accent text-primary"
                 : "border-border bg-card text-foreground hover:bg-secondary",
             )}
           >
@@ -121,7 +121,7 @@ function ExploreSupportScreen() {
               className={cn(
                 "min-h-11 shrink-0 rounded-full border px-4 text-xs font-semibold transition-colors",
                 selectedSupportType === t.value
-                  ? "border-[#027A43] bg-[#E3F6EA] text-[#027A43]"
+                  ? "border-primary bg-accent text-primary"
                   : "border-border bg-card text-foreground hover:bg-secondary",
               )}
             >

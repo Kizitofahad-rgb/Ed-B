@@ -76,14 +76,14 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
           <span className="h-2 w-2 rounded-full bg-primary" />
           {CHAPTERS[activeChapter]?.number} / 06
         </span>
-        <span className="rounded-full bg-[#E8F8EE] px-3 py-0.5 font-semibold text-[#018749] dark:bg-[#183628] dark:text-[#CEF8A6]">
+        <span className="rounded-full bg-accent px-3 py-0.5 font-semibold text-primary">
           {CHAPTERS[activeChapter]?.eyebrow}
         </span>
       </div>
 
       {/* Stage 1-4: Layered Photography + Animated SVG Bridge */}
       {activeChapter <= 3 && (
-        <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-[#132B1F]">
+        <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-[#0d1418]">
           <img
             src="/assets/edbridge/story_campus_circle.jpg"
             alt="Makerere students supporting each other on campus lawn"
@@ -210,7 +210,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
 
           {activeChapter === 3 && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="grid grid-cols-2 gap-3 rounded-3xl border border-[#CEF8A6]/40 bg-[#132B1F]/90 p-4 shadow-2xl backdrop-blur-xl">
+              <div className="grid grid-cols-2 gap-3 rounded-3xl border border-[#CEF8A6]/40 bg-[#0d1418]/90 p-4 shadow-2xl backdrop-blur-xl">
                 {[
                   { icon: HeartHandshake, label: "Tuition" },
                   { icon: Lightbulb, label: "Mentors" },
@@ -221,7 +221,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                     key={item.label}
                     className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white"
                   >
-                    <item.icon className="h-4 w-4 text-[#CEF8A6]" />
+                    <item.icon className="h-4 w-4 text-primary" />
                     {item.label}
                   </div>
                 ))}
@@ -237,8 +237,8 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
           <div className="visual-sheen w-full max-w-sm rounded-3xl border border-primary/30 bg-gradient-to-br from-white via-[#FFFFFF] to-[#E8F8EE] p-5 text-foreground shadow-[0_24px_60px_-20px_rgba(2,169,92,0.35)] transition-transform duration-700 [transform:rotateY(-8deg)_rotateX(5deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)] dark:from-[#1B2620] dark:to-[#183628]">
             <div className="flex items-center justify-between">
               <BrandMark size={28} />
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#CEF8A6] px-2.5 py-0.5 text-[11px] font-bold text-[#132B1F]">
-                <BadgeCheck className="h-3 w-3 text-[#018749]" /> Impact Passport
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-foreground">
+                <BadgeCheck className="h-3 w-3 text-primary" /> Impact Passport
               </span>
             </div>
             <div className="mt-4 flex items-center gap-3">
@@ -261,7 +261,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-border/80 bg-white/85 p-2.5 dark:bg-white/5"
+                  className="rounded-xl border border-border/80 bg-secondary/75 p-2.5"
                 >
                   <p className="text-lg font-bold text-primary tabular-nums">
                     <AnimatedCounter value={stat.val} duration={1100} />
@@ -301,7 +301,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-white/30 bg-white/10 text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
+                className="border-white/30 bg-white/10 text-white backdrop-blur-md hover:bg-[#26f7ae]/20 hover:text-white"
               >
                 <Link to="/opportunities">Student Businesses</Link>
               </Button>
@@ -405,7 +405,7 @@ export function LandingStory() {
                       className={cn(
                         "inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold",
                         isActive
-                          ? "bg-[#CEF8A6] text-[#132B1F]"
+                          ? "bg-primary text-foreground"
                           : "border border-border bg-secondary text-muted-foreground",
                       )}
                     >

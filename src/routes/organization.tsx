@@ -154,8 +154,8 @@ function OrganizationScreen() {
               className={cn(
                 "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold",
                 partner.authorization.nameAndLogoAuthorized
-                  ? "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]"
-                  : "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]",
+                  ? "bg-accent text-primary"
+                  : "bg-[#f5c97b]/12 text-[#f5c97b]",
               )}
             >
               {partner.authorization.nameAndLogoAuthorized ? (
@@ -360,8 +360,8 @@ function OrganizationScreen() {
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold",
                           ref.membershipVerificationStatus === "pending-partner-check"
-                            ? "bg-[#FEF3C7] text-[#78350F] dark:bg-[#78350F]/45 dark:text-[#FCD34D]"
-                            : "bg-[#D1FAE5] text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]",
+                            ? "bg-[#f5c97b]/12 text-[#f5c97b]"
+                            : "bg-accent text-primary",
                         )}
                       >
                         <BadgeCheck className="h-3.5 w-3.5" />
@@ -602,7 +602,7 @@ function OrganizationScreen() {
 
             {/* 7 Mutual Commitments Matrix */}
             <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-              <div className="mb-3 rounded-xl border border-[#F59E0B]/35 bg-[#FEF3C7]/60 px-3 py-2 text-xs font-bold text-[#78350F] dark:bg-[#78350F]/35 dark:text-[#FCD34D]">
+              <div className="mb-3 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/12 px-3 py-2 text-xs font-bold text-[#f5c97b]">
                 {PARTNER_CHARTER_HEADER}
               </div>
               <h2 className="text-sm font-bold text-foreground">
@@ -670,7 +670,7 @@ function OrganizationScreen() {
                   className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] dark:bg-[#064E3B]/55 dark:text-[#6EE7B7]">
+                    <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-primary">
                       {opp.kind}
                     </span>
                     <span className="text-[11px] font-semibold text-muted-foreground">
