@@ -122,12 +122,12 @@ export function detectUgPawaPayProvider(msisdn: string): PawaPayUgProvider | nul
 }
 
 function sanitizeCustomerMessage(msg?: string): string {
-  // PawaPay recommends short ASCII customer messages (4-22 chars on most MMOs).
-  const cleaned = (msg ?? "Ed-Bridge Tuition")
-    .replace(/[^a-zA-Z0-9 .#-]/g, "")
+  // PawaPay recommends short ASCII alphanumeric messages (4-22 chars on most MMOs).
+  const cleaned = (msg ?? "EdBridge Tuition")
+    .replace(/[^a-zA-Z0-9 .#]/g, "")
     .trim()
     .slice(0, 22);
-  return cleaned.length >= 4 ? cleaned : "Ed-Bridge Support";
+  return cleaned.length >= 4 ? cleaned : "EdBridge Support";
 }
 
 function sanitizeRef(raw?: string): string | undefined {
@@ -157,8 +157,8 @@ export function buildPawaPayDepositPayload(input: PawaPayDepositInput): {
   }
 
   const roundedAmount = Math.round(input.amountUGX);
-  if (!Number.isFinite(roundedAmount) || roundedAmount < 500 || roundedAmount > 50_000_000) {
-    throw new Error("Amount must be between UGX 500 and UGX 50,000,000.");
+  if (!Number.isFinite(roundedAmount) || roundedAmount < 500 || roundedAmount > 5_000_000) {
+    throw new Error("Amount must be a whole number between UGX 500 and UGX 5,000,000.");
   }
 
   // PawaPay API v2 requires metadata as an array of single-property objects.

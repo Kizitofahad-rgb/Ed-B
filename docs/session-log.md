@@ -118,5 +118,7 @@ Expanded the `/design` preview to show the opportunity closing-soon/default card
   - Standardized MVP Mobile Money integration on **PawaPay Sandbox** (`https://api.sandbox.pawapay.io`), deferring `RELWORX_*`, `MTN_MOMO_*`, and `AIRTEL_*` as commented/optional in `.env.example`.
   - Created server-only `src/lib/server/pawapay.server.ts` reading `PawaPay_API` (with fallback to `PAWAPAY_API_TOKEN`) and allowlisted `PAWAPAY_BASE_URL`, supporting `/v2/active-conf`, `/v2/deposits` (idempotent UUIDv4, Uganda `MTN_MOMO_UGA` / `AIRTEL_OAPI_UGA`, v2 `metadata` array), status lookup & bounded polling (since Sandbox callbacks are disabled), and a callback-verification seam for later webhook enablement.
   - Added TanStack Start server routes: `GET /api/pawapay/active-conf`, `POST /api/pawapay/deposits`, and `GET /api/pawapay/deposits/:depositId`, plus browser-safe proxy helpers in `src/lib/edbridge/payments.ts`.
+  - Connected `src/components/edbridge/MobileMoneyModal.tsx` directly to `POST /api/pawapay/deposits` and polled `GET /api/pawapay/deposits/:depositId` (with whole-number UGX amounts, live `Pending → Completed/Failed` UI states, cancellation on close/unmount, real PawaPay `providerTransactionId` receipt, and UGX `500–5,000,000` limit enforced on both client and server matching `/v2/active-conf`).
+
 
 

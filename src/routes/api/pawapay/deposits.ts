@@ -4,7 +4,7 @@ import { getPawaPayConfigSummary, initiatePawaPayDeposit } from "@/lib/server/pa
 
 const DepositRequestSchema = z.object({
   depositId: z.string().uuid().optional(),
-  amountUGX: z.number().int().min(500).max(50_000_000),
+  amountUGX: z.number().int().min(500).max(5_000_000),
   phoneNumber: z.string().min(9).max(20),
   provider: z.enum(["MTN_MOMO_UGA", "AIRTEL_OAPI_UGA"]).optional(),
   customerMessage: z.string().max(40).optional(),

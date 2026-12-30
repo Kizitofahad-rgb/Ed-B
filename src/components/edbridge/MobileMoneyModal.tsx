@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Copy,
@@ -8,6 +9,7 @@ import {
   Lock,
   MessageSquareText,
   Phone,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   WifiOff,
@@ -21,11 +23,11 @@ import {
   buildUssdCode,
   detectUgCarrier,
   extractStudentCode,
+  fetchPawaPaySandboxDepositStatus,
   isValidUgMobileNumber,
   maskUgPhone,
   normalizeUgPhone,
-  simulatedMobileMoneyAdapter,
-  type StkPushResult,
+  startPawaPaySandboxDeposit,
 } from "@/lib/edbridge/payments";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest } from "@/lib/edbridge/types";
@@ -38,7 +40,46 @@ import {
 } from "@/components/ui/dialog";
 import { VerifiedSupporterTick } from "./VerifiedSupporterTick";
 
-type Step = "form" | "stk-push" | "receipt" | "offline-saved";
+type Step = "form" | "polling" | "receipt" | "failed" | "offline-saved";
+
+const MIN_UGX = 500;
+const MAX_UGX = 5_000_000;
+const MAX_POLL_ATTEMPTS = 10;
+const POLL_INTERVAL_MS = 2000;
+const TERMINAL_SUCCESS = new Set(["COMPLETED"]);
+const TERMINAL_FAILURE = new Set(["FAILED", "REJECTED"]);
+
+interface SandboxReceiptState {
+  depositId: string;
+  provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA";
+  status: string;
+  amountWholeUGX: number;
+  contributionUGX: number;
+  tipUGX: number;
+  maskedPhone: string;
+  prn: string;
+  providerTransactionId?: string;
+  otpReceipt: string;
+  timestamp: string;
+}
+
+function generateIdempotentUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function extractFailureLabel(errMsg?: string | null, status?: string): string {
+  if (errMsg?.trim()) return errMsg.trim();
+  if (status === "REJECTED") return "PawaPay Sandbox rejected the deposit request.";
+  if (status === "FAILED") return "The sandbox payment failed (e.g., cancelled or declined).";
+  return "Could not complete the sandbox deposit request.";
+}
 
 export function MobileMoneyModal({
   request,
@@ -61,36 +102,55 @@ export function MobileMoneyModal({
     queueOfflineDonation,
   } = useEdBridge();
 
-  const [channel, setChannel] = useState<"MTN MoMo" | "Airtel Money">("MTN MoMo");
+  const [channel, setChannel] = useState<"MTN MoMo" | "Airtel Money">("Airtel Money");
   const [selectedPreset, setSelectedPreset] = useState<number | "custom">(5000);
   const [customAmount, setCustomAmount] = useState("2000");
   const [includeTip, setIncludeTip] = useState(true);
-  const [phoneInput, setPhoneInput] = useState("0772 123 456");
+  const [phoneInput, setPhoneInput] = useState("0753 456 789");
   const [note, setNote] = useState("");
   const [keepPrivate, setKeepPrivate] = useState(false);
   const [step, setStep] = useState<Step>("form");
-  const [pinInput, setPinInput] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [receipt, setReceipt] = useState<StkPushResult | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeDepositId, setActiveDepositId] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState<string>("PENDING");
+  const [pollAttempt, setPollAttempt] = useState<number>(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<SandboxReceiptState | null>(null);
   const [copiedUssd, setCopiedUssd] = useState(false);
   const [earnedTickNow, setEarnedTickNow] = useState(false);
 
+  const pollRunRef = useRef<number>(0);
+
   useEffect(() => {
     if (open) {
+      pollRunRef.current += 1;
       setStep("form");
-      setPinInput("");
+      setIsSubmitting(false);
+      setActiveDepositId(null);
+      setLiveStatus("PENDING");
+      setPollAttempt(0);
+      setErrorMessage(null);
       setReceipt(null);
-      setIsSending(false);
       setCopiedUssd(false);
       setEarnedTickNow(false);
-      if (QUICK_AMOUNT_PRESETS.includes(initialAmount as 1000 | 5000 | 10000)) {
-        setSelectedPreset(initialAmount);
+      const wholeInitial = Math.round(initialAmount);
+      if (QUICK_AMOUNT_PRESETS.includes(wholeInitial as 1000 | 5000 | 10000)) {
+        setSelectedPreset(wholeInitial);
       } else {
         setSelectedPreset("custom");
-        setCustomAmount(String(initialAmount));
+        setCustomAmount(String(Math.max(MIN_UGX, wholeInitial)));
       }
+    } else {
+      // Cancel any active polling loop when modal closes.
+      pollRunRef.current += 1;
     }
   }, [open, initialAmount]);
+
+  useEffect(() => {
+    return () => {
+      pollRunRef.current += 1;
+    };
+  }, []);
 
   const detectedCarrier = useMemo(() => detectUgCarrier(phoneInput), [phoneInput]);
 
@@ -102,15 +162,16 @@ export function MobileMoneyModal({
 
   if (!request) return null;
 
+  // Format strictly as whole UGX numbers (Airtel requires decimalsInAmount: "NONE").
   const amountUGX =
     selectedPreset === "custom"
-      ? Math.max(0, Number(customAmount.replace(/\D/g, "")) || 0)
-      : selectedPreset;
-  const tipUGX = includeTip ? SUGGESTED_TIP_UGX : 0;
-  const totalChargeUGX = amountUGX + tipUGX;
+      ? Math.max(0, Math.round(Number(customAmount.replace(/\D/g, "")) || 0))
+      : Math.round(selectedPreset);
+  const tipUGX = includeTip ? Math.round(SUGGESTED_TIP_UGX) : 0;
+  const totalChargeUGX = Math.round(amountUGX + tipUGX);
   const prn = buildDemoPrn(request);
   const studentCode = extractStudentCode(request);
-  const ussdString = buildUssdCode(studentCode, amountUGX >= 500 ? amountUGX : undefined);
+  const ussdString = buildUssdCode(studentCode, amountUGX >= MIN_UGX ? amountUGX : undefined);
   const phoneValid = isValidUgMobileNumber(phoneInput);
   const qualifiesForTick = totalDonatedUGX + amountUGX >= VERIFIED_SUPPORTER_THRESHOLD_UGX;
 
@@ -125,9 +186,129 @@ export function MobileMoneyModal({
     }
   };
 
-  const handleInitiatePayment = () => {
-    if (amountUGX < 500) {
-      toast.error("Please enter at least UGX 500 for this demo checkout.");
+  const finalizeCompletedDeposit = (params: {
+    depositId: string;
+    provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA";
+    status: string;
+    providerTransactionId?: string;
+    maskedPhone: string;
+  }) => {
+    const otpReceipt = params.depositId.replace(/\D/g, "").slice(0, 6).padEnd(6, "0");
+    const timestamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+    const wasVerified = verifiedSupporterTick;
+
+    supportFinancially(
+      request.id,
+      amountUGX,
+      keepPrivate ? "private" : "recognized",
+      channel,
+      note,
+      {
+        maskedPhone: params.maskedPhone,
+        otpReceipt,
+        platformTipUGX: tipUGX,
+        prn,
+      },
+    );
+
+    setReceipt({
+      depositId: params.depositId,
+      provider: params.provider,
+      status: params.status,
+      amountWholeUGX: totalChargeUGX,
+      contributionUGX: amountUGX,
+      tipUGX,
+      maskedPhone: params.maskedPhone,
+      prn,
+      providerTransactionId: params.providerTransactionId,
+      otpReceipt,
+      timestamp,
+    });
+    setEarnedTickNow(
+      !wasVerified && amountUGX + totalDonatedUGX >= VERIFIED_SUPPORTER_THRESHOLD_UGX,
+    );
+    setStep("receipt");
+
+    toast.message("PawaPay Sandbox payment completed", {
+      description: `UGX ${totalChargeUGX.toLocaleString("en-US")} (${params.provider}) recorded for Makerere PRN #${prn}. Ref: ${params.providerTransactionId ?? params.depositId.slice(0, 8)}. Sandbox: no real money moved.`,
+      duration: 9000,
+    });
+  };
+
+  const pollDepositUntilDone = async (
+    depositId: string,
+    provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA",
+    maskedPhone: string,
+    runToken: number,
+  ) => {
+    for (let attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++) {
+      if (pollRunRef.current !== runToken) return;
+      setPollAttempt(attempt);
+
+      try {
+        const res = await fetchPawaPaySandboxDepositStatus(depositId);
+        if (pollRunRef.current !== runToken) return;
+
+        if (!res.ok) {
+          setErrorMessage(
+            res.errorMessage ?? res.errorCode ?? "Could not check payment status from server.",
+          );
+          setLiveStatus("FAILED");
+          setStep("failed");
+          return;
+        }
+
+        const st = (res.data?.status ?? "PROCESSING").toUpperCase();
+        setLiveStatus(st);
+
+        if (TERMINAL_SUCCESS.has(st)) {
+          finalizeCompletedDeposit({
+            depositId,
+            provider:
+              res.data?.provider === "MTN_MOMO_UGA" || res.data?.provider === "AIRTEL_OAPI_UGA"
+                ? res.data.provider
+                : provider,
+            status: st,
+            providerTransactionId: res.data?.providerTransactionId,
+            maskedPhone,
+          });
+          return;
+        }
+
+        if (TERMINAL_FAILURE.has(st)) {
+          setErrorMessage(extractFailureLabel(res.errorMessage, st));
+          setStep("failed");
+          return;
+        }
+      } catch {
+        if (pollRunRef.current !== runToken) return;
+        setErrorMessage("Network error while polling PawaPay Sandbox status.");
+        setLiveStatus("FAILED");
+        setStep("failed");
+        return;
+      }
+
+      if (attempt < MAX_POLL_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      }
+    }
+
+    if (pollRunRef.current === runToken) {
+      setErrorMessage(
+        "Still waiting for final status from PawaPay Sandbox. Tap Check status again.",
+      );
+    }
+  };
+
+  const handlePayNow = async () => {
+    if (amountUGX < MIN_UGX) {
+      toast.error(`Please enter at least UGX ${MIN_UGX.toLocaleString("en-US")}.`);
+      return;
+    }
+    if (totalChargeUGX > MAX_UGX) {
+      toast.error(
+        `Maximum PawaPay Uganda sandbox deposit is UGX ${MAX_UGX.toLocaleString("en-US")}.`,
+      );
       return;
     }
     if (!phoneValid) {
@@ -154,64 +335,101 @@ export function MobileMoneyModal({
       return;
     }
 
-    setStep("stk-push");
+    const depositId = generateIdempotentUuid();
+    const maskedPhone = maskUgPhone(phoneInput);
+    const runToken = ++pollRunRef.current;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setActiveDepositId(depositId);
+    setLiveStatus("SUBMITTING");
+    setPollAttempt(0);
+    setStep("polling");
+
+    try {
+      const startRes = await startPawaPaySandboxDeposit({
+        depositId,
+        amountUGX: totalChargeUGX,
+        phoneNumber: normalizeUgPhone(phoneInput),
+        requestId: request.id,
+        customerMessage: "EdBridge Tuition",
+        clientReferenceId: `EB-${prn}`,
+      });
+
+      if (pollRunRef.current !== runToken) return;
+
+      if (!startRes.ok || !startRes.data) {
+        setLiveStatus("FAILED");
+        setErrorMessage(
+          extractFailureLabel(
+            startRes.errorMessage ?? startRes.message,
+            startRes.errorCode ?? undefined,
+          ),
+        );
+        setStep("failed");
+        return;
+      }
+
+      const returnedId = startRes.data.depositId || depositId;
+      const provider = startRes.data.provider;
+      const initialStatus = (startRes.data.status || "ACCEPTED").toUpperCase();
+      setActiveDepositId(returnedId);
+      setLiveStatus(initialStatus);
+
+      if (TERMINAL_SUCCESS.has(initialStatus)) {
+        finalizeCompletedDeposit({
+          depositId: returnedId,
+          provider,
+          status: initialStatus,
+          maskedPhone,
+        });
+        return;
+      }
+      if (TERMINAL_FAILURE.has(initialStatus)) {
+        setErrorMessage(extractFailureLabel(startRes.errorMessage, initialStatus));
+        setStep("failed");
+        return;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await pollDepositUntilDone(returnedId, provider, maskedPhone, runToken);
+    } catch {
+      if (pollRunRef.current !== runToken) return;
+      setLiveStatus("FAILED");
+      setErrorMessage("Could not reach /api/pawapay/deposits. Check server connection.");
+      setStep("failed");
+    } finally {
+      if (pollRunRef.current === runToken) {
+        setIsSubmitting(false);
+      }
+    }
   };
 
-  const handleConfirmStkPin = async () => {
-    if (pinInput.length < 4) {
-      toast.error("Enter any 4-digit demo PIN (no real PIN is used).");
-      return;
-    }
-    setIsSending(true);
+  const handleManualRecheck = async () => {
+    if (!activeDepositId) return;
+    const runToken = ++pollRunRef.current;
+    const provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA" =
+      channel === "MTN MoMo" ? "MTN_MOMO_UGA" : "AIRTEL_OAPI_UGA";
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setStep("polling");
     try {
-      const res = await simulatedMobileMoneyAdapter.initiateStkPush({
-        requestId: request.id,
-        studentRef: studentCode,
-        phoneNumber: normalizeUgPhone(phoneInput),
-        channel,
-        amountUGX,
-        platformTipUGX: tipUGX,
-        prn,
-      });
-
-      const wasVerified = verifiedSupporterTick;
-      supportFinancially(
-        request.id,
-        amountUGX,
-        keepPrivate ? "private" : "recognized",
-        channel,
-        note,
-        {
-          maskedPhone: res.maskedPhone,
-          otpReceipt: res.otpReceipt,
-          platformTipUGX: tipUGX,
-          prn: res.prn,
-        },
-      );
-      setReceipt(res);
-      setEarnedTickNow(
-        !wasVerified && amountUGX + totalDonatedUGX >= VERIFIED_SUPPORTER_THRESHOLD_UGX,
-      );
-      setStep("receipt");
-
-      // Step 2: Realistic SMS Notification toast with 6-digit OTP receipt
-      toast.message("SMS Notification (Demo)", {
-        description: res.smsMessage,
-        duration: 9000,
-      });
+      await pollDepositUntilDone(activeDepositId, provider, maskUgPhone(phoneInput), runToken);
     } finally {
-      setIsSending(false);
+      if (pollRunRef.current === runToken) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-3xl border-border bg-card p-0">
-        {/* Top Demo Honesty Banner */}
+        {/* Top Sandbox Honesty Banner */}
         <div className="border-b border-[#f5c97b]/25 bg-[#f5c97b]/10 px-5 py-2.5">
           <p className="flex items-center gap-2 text-xs font-semibold text-[#f5c97b]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            Demo payment: no real money moved · Sandboxed UGX adapter
+            PawaPay Sandbox: no real money moved · Whole UGX amounts
           </p>
         </div>
 
@@ -267,7 +485,7 @@ export function MobileMoneyModal({
                     Mobile Money Network
                   </label>
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {(["MTN MoMo", "Airtel Money"] as const).map((net) => {
+                    {(["Airtel Money", "MTN MoMo"] as const).map((net) => {
                       const active = channel === net;
                       const isMtn = net === "MTN MoMo";
                       return (
@@ -287,7 +505,7 @@ export function MobileMoneyModal({
                               !phoneInput.startsWith("075") &&
                               !phoneInput.startsWith("070")
                             ) {
-                              setPhoneInput("0754 123 456");
+                              setPhoneInput("0753 456 789");
                             }
                           }}
                           className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-all cursor-pointer ${
@@ -313,7 +531,9 @@ export function MobileMoneyModal({
                 {/* Quick Amount Pills */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-foreground">Amount (UGX)</label>
+                    <label className="text-xs font-semibold text-foreground">
+                      Amount (UGX · whole numbers)
+                    </label>
                     {qualifiesForTick && !verifiedSupporterTick && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#38bdf8]">
                         <VerifiedSupporterTick size="xs" />
@@ -359,7 +579,7 @@ export function MobileMoneyModal({
                         inputMode="numeric"
                         value={customAmount}
                         onChange={(e) => setCustomAmount(e.target.value.replace(/\D/g, ""))}
-                        placeholder="Enter UGX amount (min 500)"
+                        placeholder="Whole UGX amount (500 - 5,000,000)"
                         className="min-h-[44px] w-full rounded-xl border border-input bg-card px-3 text-sm font-semibold tabular-nums text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
@@ -392,7 +612,7 @@ export function MobileMoneyModal({
                       Mobile Money Number
                     </label>
                     <span className="text-[11px] text-muted-foreground">
-                      {detectedCarrier ? detectedCarrier.label : "077/078 MTN · 075/070 Airtel"}
+                      {detectedCarrier ? detectedCarrier.label : "075/070 Airtel · 077/078 MTN"}
                     </span>
                   </div>
                   <div className="relative mt-1.5">
@@ -402,7 +622,7 @@ export function MobileMoneyModal({
                       type="tel"
                       value={phoneInput}
                       onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="0772 123 456"
+                      placeholder="0753 456 789"
                       className="min-h-[46px] w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm font-medium tabular-nums text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
@@ -448,15 +668,16 @@ export function MobileMoneyModal({
                     <span className="font-semibold text-foreground">{ugx(tipUGX)}</span>
                   </div>
                   <div className="mt-2 flex justify-between border-t border-border pt-2 text-sm font-bold text-foreground">
-                    <span>Demo Total ({channel})</span>
+                    <span>Sandbox Total ({channel})</span>
                     <span>{ugx(totalChargeUGX)}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={handleInitiatePayment}
-                  className="btn-glow-green flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer"
+                  disabled={isSubmitting}
+                  onClick={handlePayNow}
+                  className="btn-glow-green flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer disabled:opacity-70"
                 >
                   {isOffline ? (
                     <>
@@ -466,7 +687,7 @@ export function MobileMoneyModal({
                   ) : (
                     <>
                       <Smartphone className="h-4 w-4" />
-                      Send Demo STK Push ({ugx(totalChargeUGX)})
+                      Pay {ugx(totalChargeUGX)} (Sandbox)
                     </>
                   )}
                 </button>
@@ -474,74 +695,117 @@ export function MobileMoneyModal({
             </>
           )}
 
-          {step === "stk-push" && (
+          {step === "polling" && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-primary/25 bg-[#070b0d] p-5 text-foreground">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span className="font-semibold uppercase tracking-wider text-primary">
-                    Simulated USSD STK Push
-                  </span>
-                  <span>{channel}</span>
+              <div className="rounded-2xl border border-primary/25 bg-[#070b0d] p-5 text-center text-foreground">
+                <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </span>
+                <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-primary">
+                  Live PawaPay Sandbox Status
+                </p>
+                <h3 className="mt-1 font-display text-lg font-bold text-foreground">
+                  {liveStatus === "SUBMITTING"
+                    ? "Sending deposit request..."
+                    : liveStatus === "ACCEPTED" || liveStatus === "SUBMITTED"
+                      ? "Pending confirmation..."
+                      : `Status: ${liveStatus}`}
+                </h3>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Polling <code className="text-foreground">/api/pawapay/deposits</code> (attempt{" "}
+                  {Math.max(1, pollAttempt)}/{MAX_POLL_ATTEMPTS}) · {channel}
+                </p>
+                <div className="mt-4 rounded-xl border border-border bg-secondary/70 p-3 text-left font-mono text-[11px] leading-relaxed text-muted-foreground">
+                  <div className="flex justify-between gap-2">
+                    <span>Amount</span>
+                    <span className="font-bold text-foreground">{ugx(totalChargeUGX)}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between gap-2">
+                    <span>Phone</span>
+                    <span className="text-foreground">{maskUgPhone(phoneInput)}</span>
+                  </div>
+                  {activeDepositId && (
+                    <div className="mt-1 flex justify-between gap-2">
+                      <span>Deposit ID</span>
+                      <span className="truncate text-primary">{activeDepositId.slice(0, 18)}…</span>
+                    </div>
+                  )}
                 </div>
-                <div className="mt-4 rounded-xl border border-border bg-secondary/70 p-4 font-mono text-xs leading-relaxed">
-                  <p className="font-semibold text-primary">Ed-Bridge Demo · PRN #{prn}</p>
-                  <p className="mt-2 text-foreground">
-                    Approve {ugx(totalChargeUGX)} to Makerere PRN #{prn} for {request.aliasLabel}?
+                {errorMessage && (
+                  <p className="mt-3 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 p-2.5 text-xs text-[#f5c97b]">
+                    {errorMessage}
                   </p>
-                  <p className="mt-1 text-muted-foreground">Phone: {maskUgPhone(phoneInput)}</p>
-                  <p className="mt-2 text-[11px] text-[#f5c97b]">
-                    Check your phone and enter Mobile Money PIN (use any 4 demo digits — e.g. 1234).
-                  </p>
-                </div>
-
-                <div className="mt-4">
-                  <label htmlFor="demo-pin" className="text-xs font-medium text-foreground/85">
-                    Enter 4-digit Demo PIN
-                  </label>
-                  <input
-                    id="demo-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={5}
-                    value={pinInput}
-                    onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
-                    placeholder="• • • •"
-                    className="mt-1.5 min-h-[48px] w-full rounded-xl border border-border bg-secondary px-4 text-center text-lg font-bold tracking-[0.4em] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-                  />
-                </div>
+                )}
               </div>
 
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  disabled={isSending}
-                  onClick={() => setStep("form")}
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary cursor-pointer disabled:opacity-50"
+                  onClick={() => {
+                    pollRunRef.current += 1;
+                    setIsSubmitting(false);
+                    setStep("form");
+                  }}
+                  className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary cursor-pointer"
                 >
-                  Cancel
+                  Close / Back
+                </button>
+                {errorMessage && activeDepositId && (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleManualRecheck}
+                    className="btn-glow-green inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold cursor-pointer disabled:opacity-70"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Check status
+                  </button>
+                )}
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">
+                Sandbox mode: callbacks disabled, polling live API directly. No real money moved.
+              </p>
+            </div>
+          )}
+
+          {step === "failed" && (
+            <div className="space-y-4 text-center">
+              <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+                <AlertCircle className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-destructive">
+                  Status: {liveStatus}
+                </p>
+                <h3 className="mt-1 font-display text-lg font-bold text-foreground">
+                  Sandbox payment did not complete
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {errorMessage ??
+                    "The deposit was not completed. No funds or ledger entries were recorded."}
+                </p>
+              </div>
+              {activeDepositId && (
+                <p className="rounded-xl border border-border bg-secondary px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                  Deposit ID: {activeDepositId}
+                </p>
+              )}
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setStep("form")}
+                  className="btn-glow-green inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl px-4 text-sm font-bold cursor-pointer"
+                >
+                  Try again
                 </button>
                 <button
                   type="button"
-                  disabled={isSending}
-                  onClick={handleConfirmStkPin}
-                  className="btn-glow-green inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer disabled:opacity-70"
+                  onClick={() => onOpenChange(false)}
+                  className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary cursor-pointer"
                 >
-                  {isSending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Waiting for SMS OTP...
-                    </>
-                  ) : (
-                    <>
-                      <Check className="h-4 w-4" />
-                      Confirm Demo PIN
-                    </>
-                  )}
+                  Close
                 </button>
               </div>
-              <p className="text-center text-[11px] text-muted-foreground">
-                Demo payment: no real money moved. Never enter your real Mobile Money PIN.
-              </p>
             </div>
           )}
 
@@ -551,11 +815,14 @@ export function MobileMoneyModal({
                 <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
                   <CheckCircle2 className="h-6 w-6" />
                 </span>
-                <h3 className="mt-3 font-display text-lg font-bold text-foreground">
-                  Demo payment recorded (no real money moved)
+                <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-primary">
+                  Status: {receipt.status} (PawaPay Sandbox)
+                </p>
+                <h3 className="mt-1 font-display text-lg font-bold text-foreground">
+                  Sandbox payment completed (no real money moved)
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Campaign wallet ledger updated immediately with OTP receipt code.
+                  Campaign wallet ledger updated after live PawaPay Sandbox confirmation.
                 </p>
               </div>
 
@@ -577,12 +844,26 @@ export function MobileMoneyModal({
               <div className="rounded-2xl border border-border bg-secondary p-4 text-xs tabular-nums">
                 <div className="flex items-center gap-2 border-b border-border pb-2.5 text-foreground">
                   <MessageSquareText className="h-4 w-4 text-primary" />
-                  <span className="font-semibold">Simulated SMS Receipt</span>
+                  <span className="font-semibold">PawaPay Sandbox Receipt</span>
                 </div>
                 <dl className="mt-2.5 space-y-1.5">
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">OTP Receipt Code</dt>
-                    <dd className="font-mono font-bold text-primary">{receipt.otpReceipt}</dd>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Provider</dt>
+                    <dd className="font-mono font-semibold text-foreground">{receipt.provider}</dd>
+                  </div>
+                  {receipt.providerTransactionId && (
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted-foreground">Provider Ref</dt>
+                      <dd className="truncate font-mono text-[11px] font-semibold text-primary">
+                        {receipt.providerTransactionId}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Deposit ID</dt>
+                    <dd className="truncate font-mono text-[11px] text-foreground">
+                      {receipt.depositId.slice(0, 18)}…
+                    </dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">Destination</dt>
@@ -593,23 +874,23 @@ export function MobileMoneyModal({
                     <dd className="font-medium text-foreground">{receipt.maskedPhone}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Network</dt>
-                    <dd className="font-medium text-foreground">{channel}</dd>
-                  </div>
-                  <div className="flex justify-between">
                     <dt className="text-muted-foreground">Contribution</dt>
-                    <dd className="font-bold text-foreground">{ugx(amountUGX)}</dd>
+                    <dd className="font-bold text-foreground">{ugx(receipt.contributionUGX)}</dd>
                   </div>
-                  {tipUGX > 0 && (
+                  {receipt.tipUGX > 0 && (
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">Optional verification tip</dt>
-                      <dd className="font-medium text-foreground">{ugx(tipUGX)}</dd>
+                      <dd className="font-medium text-foreground">{ugx(receipt.tipUGX)}</dd>
                     </div>
                   )}
+                  <div className="flex justify-between border-t border-border pt-1.5 font-bold text-foreground">
+                    <dt>Sandbox Total</dt>
+                    <dd>{ugx(receipt.amountWholeUGX)}</dd>
+                  </div>
                 </dl>
                 <p className="mt-3 rounded-lg bg-card p-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                  Planned payout: subject to agreement with the institution. Demo receipt saved in
-                  your session ledger.
+                  Planned payout: subject to agreement with the institution. Confirmed via PawaPay
+                  Sandbox API polling (no real money moved).
                 </p>
               </div>
 
