@@ -10,6 +10,8 @@ import {
   Circle,
   EyeOff,
   Lock,
+  LogIn,
+  LogOut,
   PlusCircle,
   Repeat2,
   Shield,
@@ -96,13 +98,22 @@ function StudentDashboardScreen() {
     queuedDonations,
     syncQueuedDonations,
     isOffline,
+    authUser,
+    isAdmin,
+    isLiveDb,
+    authError,
+    signInWithGoogle,
+    signOutUser,
     createRequest,
     joinCommunity,
     toggleConnection,
   } = useEdBridge();
   const pendingQueued = queuedDonations.filter((q) => q.status === "queued");
   const currentUser = peopleById[CURRENT_USER_ID];
-  const myRequests = requests.filter((r) => r.personId === CURRENT_USER_ID);
+  const displayName = authUser?.displayName ?? currentUser?.name ?? "Kizito Fahad";
+  const myRequests = requests.filter(
+    (r) => r.personId === CURRENT_USER_ID || (authUser && r.personId === authUser.uid),
+  );
   const myRepostCount = repostedRequestIds.length;
   const myFinancialCount = impact.filter((ev) => ev.type === "financial").length;
   const mySupportLabel =
@@ -279,7 +290,7 @@ function StudentDashboardScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <PageHeader
           eyebrow="ME"
-          title={currentUser?.name ?? "Kizito Fahad"}
+          title={displayName}
           subtitle={`${currentUser?.headline ?? "Makerere Student"} · ${joinedCommunities.length} circles joined`}
           action={
             <Button onClick={openRequestFlow} className="min-h-11">
@@ -294,23 +305,69 @@ function StudentDashboardScreen() {
           <div className="space-y-4">
             <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
               <div className="flex items-center gap-3.5">
-                <UserAvatar
-                  name={currentUser?.name ?? "Kizito Fahad"}
-                  size={56}
-                  photoKey={currentUser?.photoKey}
-                />
+                <UserAvatar name={displayName} size={56} photoKey={currentUser?.photoKey} />
                 <div className="min-w-0 flex-1">
                   <p className="inline-flex items-center gap-1.5 text-base font-bold text-foreground">
-                    <span className="truncate">{currentUser?.name ?? "Kizito Fahad"}</span>
+                    <span className="truncate">{displayName}</span>
                     {verifiedSupporterTick && <VerifiedSupporterTick size="sm" />}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {currentUser?.headline ?? "Computer Science, Year 2"}
+                    {authUser
+                      ? `${authUser.email ?? "Signed in"}${isAdmin ? " · Admin" : ""}`
+                      : (currentUser?.headline ?? "Computer Science, Year 2")}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-accent px-3 py-1 text-xs font-bold text-primary">
-                  <BadgeCheck className="h-3.5 w-3.5" /> Checked
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  {authUser ? "Verified" : "Guest"}
                 </span>
+              </div>
+
+              {/* Real Google Account Auth Row */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-foreground">
+                    {authUser
+                      ? isLiveDb
+                        ? "Signed in · Synced to cloud"
+                        : "Signed in · Ready to sync"
+                      : "Browsing as guest"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {authUser
+                      ? "Private email & verification records are isolated for owner and reviewer only."
+                      : "Sign in with Google to save requests, connections, and comments across devices."}
+                  </p>
+                  {authError ? (
+                    <p className="mt-1 text-[11px] text-destructive">{authError}</p>
+                  ) : null}
+                </div>
+                {authUser ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      await signOutUser();
+                      toast.info("Signed out.");
+                    }}
+                    className="min-h-9 shrink-0 rounded-full text-xs"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sign out
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={async () => {
+                      const ok = await signInWithGoogle();
+                      if (ok) toast.success("Signed in with Google.");
+                    }}
+                    className="min-h-9 shrink-0 rounded-full text-xs font-bold"
+                  >
+                    <LogIn className="h-3.5 w-3.5" /> Sign in with Google
+                  </Button>
+                )}
               </div>
 
               {verifiedSupporterTick ? (

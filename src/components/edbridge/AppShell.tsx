@@ -5,6 +5,7 @@ import {
   Briefcase,
   HeartHandshake,
   Home,
+  LogIn,
   PhoneCall,
   RefreshCw,
   School,
@@ -250,7 +251,14 @@ function MobileBottomBar() {
 }
 
 export function SiteHeader() {
-  const { notifications, isOffline, toggleSimulatedOffline } = useEdBridge();
+  const {
+    notifications,
+    isOffline,
+    toggleSimulatedOffline,
+    authUser,
+    authReady,
+    signInWithGoogle,
+  } = useEdBridge();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const unread = notifications.filter((n) => !n.read).length;
@@ -367,6 +375,20 @@ export function SiteHeader() {
               </span>
             )}
           </Link>
+
+          {authReady && !authUser ? (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await signInWithGoogle();
+                if (ok) toast.success("Signed in with Google.");
+              }}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-accent px-3 text-[11px] font-bold text-primary whitespace-nowrap transition-colors hover:bg-primary/20 cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in</span>
+            </button>
+          ) : null}
 
           <Button
             size="sm"

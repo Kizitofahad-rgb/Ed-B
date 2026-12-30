@@ -4,9 +4,38 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import {
+  auth,
+  signInWithGoogle as firebaseSignInWithGoogle,
+  signOutFromFirebase,
+  testFirestoreConnection,
+} from "../../firebase";
+import {
+  addRequestUpdateInDb,
+  bumpOpportunityCounterInDb,
+  checkIsAdmin,
+  createOpportunityInDb,
+  createSupportRequestInDb,
+  ensureUserProfile,
+  fetchOpportunities,
+  fetchRequestActivity,
+  fetchSeedStatus,
+  fetchSupportRequestsForUser,
+  fetchUserNotifications,
+  fetchUserState,
+  recordDemoGiftInDb,
+  saveUserState,
+  seedStarterCampusData,
+  toggleConnectionInDb,
+  toggleReactionInDb,
+  updateSupportRequestVerificationInDb,
+  type FirestoreUserProfile,
+} from "./firestoreRepo";
 import {
   ALLY_CERT_THRESHOLD,
   AUDIENCE_META,
@@ -108,6 +137,18 @@ export interface FinancialGiftMeta {
 
 interface Ctx extends State {
   user: (typeof people)[number];
+  authReady: boolean;
+  authUser: User | null;
+  cloudProfile: FirestoreUserProfile | null;
+  isAdmin: boolean;
+  isLiveDb: boolean;
+  dbSeeded: boolean;
+  authError: string | null;
+  signInWithGoogle: () => Promise<boolean>;
+  signOutUser: () => Promise<void>;
+  refreshFromCloud: () => Promise<void>;
+  seedDemoData: () => Promise<{ seeded: boolean; alreadySeeded: boolean; count: number }>;
+  loadRequestActivity: (requestId: string) => Promise<void>;
   isOffline: boolean;
   browserOnline: boolean;
   cachedAppeals: SupportRequest[];
@@ -312,6 +353,51 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
   const [cachedAppeals, setCachedAppeals] = useState<SupportRequest[]>(seedRequests);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [cloudProfile, setCloudProfile] = useState<FirestoreUserProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
+  const [dbSeeded, setDbSeeded] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const loadedActivityRef = useRef<Set<string>>(new Set());
+
+  const refreshFromCloudInternal = useCallback(async (user: User | null, adminFlag: boolean) => {
+    try {
+      const [seededFlag, cloudRequests, cloudOpps] = await Promise.all([
+        fetchSeedStatus(),
+        fetchSupportRequestsForUser(user, adminFlag),
+        fetchOpportunities(),
+      ]);
+      setDbSeeded(seededFlag);
+      if (cloudRequests.length > 0 || cloudOpps.length > 0) {
+        setIsLiveDb(true);
+        setState((prev) => ({
+          ...prev,
+          requests: cloudRequests.length > 0 ? cloudRequests : prev.requests,
+          opportunities: cloudOpps.length > 0 ? cloudOpps : prev.opportunities,
+        }));
+      }
+      if (user) {
+        const [uState, cloudNotifs] = await Promise.all([
+          fetchUserState(user),
+          fetchUserNotifications(user),
+        ]);
+        setState((prev) => ({
+          ...prev,
+          joinedCommunities: uState?.joinedCommunities?.length
+            ? uState.joinedCommunities
+            : prev.joinedCommunities,
+          savedOpportunities: uState?.savedOpportunities ?? prev.savedOpportunities,
+          appliedOpportunities: uState?.appliedOpportunities ?? prev.appliedOpportunities,
+          mentorships: uState?.mentorships ?? prev.mentorships,
+          notifications: cloudNotifs.length > 0 ? cloudNotifs : prev.notifications,
+        }));
+      }
+    } catch {
+      /* keep cached state */
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -341,6 +427,36 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       setBrowserOnline(navigator.onLine);
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    void testFirestoreConnection();
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setAuthUser(u);
+      setAuthError(null);
+      if (u) {
+        const [profile, adminFlag] = await Promise.all([ensureUserProfile(u), checkIsAdmin(u)]);
+        setCloudProfile(profile);
+        setIsAdmin(adminFlag);
+        if (profile) {
+          setState((prev) => ({
+            ...prev,
+            role: adminFlag ? "admin" : prev.role === "visitor" ? "student" : prev.role,
+            totalDonatedUGX: Math.max(prev.totalDonatedUGX, profile.totalDonatedUGX ?? 0),
+            verifiedSupporterTick:
+              prev.verifiedSupporterTick || Boolean(profile.verifiedSupporterTick),
+          }));
+        }
+        await refreshFromCloudInternal(u, adminFlag);
+      } else {
+        setCloudProfile(null);
+        setIsAdmin(false);
+        await refreshFromCloudInternal(null, false);
+      }
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, [refreshFromCloudInternal]);
 
   useEffect(() => {
     const handleOnline = () => setBrowserOnline(true);
@@ -393,7 +509,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     channelInput = "MTN MoMo",
     encouragementNote = "",
     meta,
-  ) =>
+  ) => {
     update((s) => {
       const req = s.requests.find((r) => r.id === requestId);
       if (!req) return s;
@@ -549,40 +665,91 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       };
     });
 
-  const toggleBoostRequest: Ctx["toggleBoostRequest"] = (requestId) =>
+    if (authUser?.emailVerified && isLiveDb) {
+      const req = state.requests.find((r) => r.id === requestId);
+      if (req && req.status === "verified") {
+        const previousRaised = req.raisedUGX ?? req.amountRaised ?? 0;
+        const nextRaised = previousRaised + amount;
+        const goal = req.goalUGX ?? req.amountNeeded ?? 0;
+        const nextFundingStatus =
+          goal > 0 && nextRaised >= goal ? "goal_reached" : req.fundingStatus;
+        const nextTotalDonated = (state.totalDonatedUGX ?? 0) + amount;
+        const nextVerifiedTick =
+          Boolean(state.verifiedSupporterTick) ||
+          nextTotalDonated >= VERIFIED_SUPPORTER_THRESHOLD_UGX;
+        const donorDisplay =
+          meta?.donorName?.trim() ||
+          (privacy === "private"
+            ? "Private Supporter"
+            : (authUser.displayName ?? "Verified Supporter"));
+        const giftEntry: GiftLedgerEntry = {
+          id: `g-${uid()}`,
+          kind: "gift",
+          channel: GIFT_CHANNELS.includes(channelInput) ? channelInput : "MTN MoMo",
+          reference: nextGiftReference(req),
+          amount,
+          time: new Date().toISOString().slice(0, 16).replace("T", " "),
+          maskedPhone: meta?.maskedPhone,
+          otpReceipt: meta?.otpReceipt,
+          platformTipUGX: meta?.platformTipUGX,
+          prn: meta?.prn,
+          donorName: donorDisplay,
+          donorVerifiedTick: nextVerifiedTick,
+          encouragementNote: encouragementNote.trim() || undefined,
+        };
+        void recordDemoGiftInDb({
+          user: authUser,
+          requestId,
+          gift: giftEntry,
+          visibility: privacy,
+          nextTotalDonatedUGX: nextTotalDonated,
+          nextVerifiedTick,
+          nextFundingStatus,
+        });
+      }
+    }
+  };
+
+  const toggleBoostRequest: Ctx["toggleBoostRequest"] = (requestId) => {
+    const exists = (state.boostedRequestIds ?? []).includes(requestId);
+    const reposted = state.repostedRequestIds.includes(requestId);
     update((s) => {
-      const exists = (s.boostedRequestIds ?? []).includes(requestId);
+      const has = (s.boostedRequestIds ?? []).includes(requestId);
       return {
         ...s,
-        boostedRequestIds: exists
+        boostedRequestIds: has
           ? s.boostedRequestIds.filter((id) => id !== requestId)
           : [...(s.boostedRequestIds ?? []), requestId],
       };
     });
+    if (authUser?.emailVerified && isLiveDb) {
+      void toggleReactionInDb(authUser, requestId, "boosted", !exists, reposted);
+    }
+  };
 
   const addEncouragementComment: Ctx["addEncouragementComment"] = (
     requestId,
     message,
     privacy = "recognized",
-  ) =>
+  ) => {
+    const clean = message.trim();
+    if (!clean) return;
+    const authorLabel =
+      privacy === "private"
+        ? "Private Supporter"
+        : (authUser?.displayName ?? peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad");
+    const entry: RequestUpdate = {
+      id: `u-${uid()}`,
+      authorLabel,
+      date: "Just now",
+      milestoneTag: "Supporter note",
+      message: clean,
+      authorVerifiedTick: Boolean(state.verifiedSupporterTick),
+      isComment: true,
+    };
     update((s) => {
-      const clean = message.trim();
-      if (!clean) return s;
       const req = s.requests.find((r) => r.id === requestId);
       if (!req) return s;
-      const authorLabel =
-        privacy === "private"
-          ? "Private Supporter"
-          : (peopleById[CURRENT_USER_ID]?.name ?? "Kizito Fahad");
-      const entry: RequestUpdate = {
-        id: `u-${uid()}`,
-        authorLabel,
-        date: "Just now",
-        milestoneTag: "Supporter note",
-        message: clean,
-        authorVerifiedTick: Boolean(s.verifiedSupporterTick),
-        isComment: true,
-      };
       return {
         ...s,
         requests: s.requests.map((r) =>
@@ -590,6 +757,10 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         ),
       };
     });
+    if (authUser?.emailVerified && isLiveDb) {
+      void addRequestUpdateInDb(authUser, requestId, entry);
+    }
+  };
 
   const toggleSimulatedOffline: Ctx["toggleSimulatedOffline"] = () =>
     update((s) => ({
@@ -829,36 +1000,45 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     });
 
   const joinCommunity: Ctx["joinCommunity"] = (id) =>
-    update((s) =>
-      s.joinedCommunities.includes(id)
-        ? s
-        : {
-            ...s,
-            joinedCommunities: [...s.joinedCommunities, id],
-            impact: [
-              {
-                id: uid(),
-                date: today(),
-                type: "join",
-                label: "Joined a community",
-                detail: communitiesById[id]?.short ?? id,
-                privacy: "public",
-              },
-              ...s.impact,
-            ],
-            notifications: notify(s, {
-              title: "Community joined",
-              body: `You are now part of ${communitiesById[id]?.short ?? id}.`,
-              tone: "impact",
-            }),
+    update((s) => {
+      if (s.joinedCommunities.includes(id)) return s;
+      const nextCommunities = [...s.joinedCommunities, id];
+      if (authUser?.emailVerified) {
+        void saveUserState(authUser, {
+          joinedCommunities: nextCommunities,
+          savedOpportunities: s.savedOpportunities,
+          appliedOpportunities: s.appliedOpportunities,
+          mentorships: s.mentorships,
+        });
+      }
+      return {
+        ...s,
+        joinedCommunities: nextCommunities,
+        impact: [
+          {
+            id: uid(),
+            date: today(),
+            type: "join",
+            label: "Joined a community",
+            detail: communitiesById[id]?.short ?? id,
+            privacy: "public",
           },
-    );
+          ...s.impact,
+        ],
+        notifications: notify(s, {
+          title: "Community joined",
+          body: `You are now part of ${communitiesById[id]?.short ?? id}.`,
+          tone: "impact",
+        }),
+      };
+    });
 
-  const toggleConnection: Ctx["toggleConnection"] = (personId) =>
+  const toggleConnection: Ctx["toggleConnection"] = (personId) => {
+    const alreadyConnected = state.connections.includes(personId);
     update((s) => {
       const person = peopleById[personId];
-      const alreadyConnected = s.connections.includes(personId);
-      if (alreadyConnected) {
+      const has = s.connections.includes(personId);
+      if (has) {
         return {
           ...s,
           connections: s.connections.filter((id) => id !== personId),
@@ -874,11 +1054,17 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         }),
       };
     });
+    if (authUser?.emailVerified) {
+      void toggleConnectionInDb(authUser, personId, !alreadyConnected);
+    }
+  };
 
-  const toggleRepostRequest: Ctx["toggleRepostRequest"] = (requestId, label) =>
+  const toggleRepostRequest: Ctx["toggleRepostRequest"] = (requestId, label) => {
+    const exists = state.repostedRequestIds.includes(requestId);
+    const boosted = (state.boostedRequestIds ?? []).includes(requestId);
     update((s) => {
-      const exists = s.repostedRequestIds.includes(requestId);
-      if (exists) {
+      const has = s.repostedRequestIds.includes(requestId);
+      if (has) {
         return {
           ...s,
           repostedRequestIds: s.repostedRequestIds.filter((id) => id !== requestId),
@@ -907,21 +1093,42 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         }),
       };
     });
+    if (authUser?.emailVerified && isLiveDb) {
+      void toggleReactionInDb(authUser, requestId, "reposted", !exists, boosted);
+    }
+  };
 
   const toggleSaveOpportunity: Ctx["toggleSaveOpportunity"] = (opportunityId) =>
-    update((s) => ({
-      ...s,
-      savedOpportunities: s.savedOpportunities.includes(opportunityId)
+    update((s) => {
+      const nextSaved = s.savedOpportunities.includes(opportunityId)
         ? s.savedOpportunities.filter((x) => x !== opportunityId)
-        : [...s.savedOpportunities, opportunityId],
-    }));
+        : [...s.savedOpportunities, opportunityId];
+      if (authUser?.emailVerified) {
+        void saveUserState(authUser, {
+          joinedCommunities: s.joinedCommunities,
+          savedOpportunities: nextSaved,
+          appliedOpportunities: s.appliedOpportunities,
+          mentorships: s.mentorships,
+        });
+      }
+      return { ...s, savedOpportunities: nextSaved };
+    });
 
   const applyOpportunity: Ctx["applyOpportunity"] = (opportunityId, title) =>
     update((s) => {
       if (s.appliedOpportunities.includes(opportunityId)) return s;
+      const nextApplied = [...s.appliedOpportunities, opportunityId];
+      if (authUser?.emailVerified) {
+        void saveUserState(authUser, {
+          joinedCommunities: s.joinedCommunities,
+          savedOpportunities: s.savedOpportunities,
+          appliedOpportunities: nextApplied,
+          mentorships: s.mentorships,
+        });
+      }
       return {
         ...s,
-        appliedOpportunities: [...s.appliedOpportunities, opportunityId],
+        appliedOpportunities: nextApplied,
         impact: [
           {
             id: uid(),
@@ -1038,10 +1245,68 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         tone: "verification",
       }),
     }));
+
+    if (authUser?.emailVerified) {
+      const createdObj: SupportRequest = {
+        id,
+        personId: authUser.uid,
+        title: r.title.trim(),
+        category: r.category,
+        need: r.need.trim(),
+        why: r.why.trim(),
+        amountNeeded: r.amountNeeded,
+        amountRaised: 0,
+        goalUGX,
+        raisedUGX: 0,
+        payoutRecipient,
+        fundingStatus: "open",
+        ledger: [],
+        deadlineDays: r.deadlineDays,
+        supporters: 0,
+        supportTypes: r.supportTypes,
+        status: "pending",
+        checks: { identity: true, studentStatus: true, documents: true, humanReview: false },
+        verificationGate: {
+          enrolmentVerified: false,
+          needDocumented: false,
+          recipientDetailsVerified: false,
+        },
+        prnProvided: Boolean(r.prnProvided),
+        createdAt: today(),
+        disclosureLevel,
+        audienceScope,
+        disbursementMode,
+        aliasLabel,
+        yearOfStudy: yearLabel,
+        displayPhotoUrl:
+          disclosureLevel !== "shielded-alias" && r.displayPhotoUrl ? r.displayPhotoUrl : undefined,
+        updates: [],
+        consentRecord: {
+          informedOfPurpose: r.consentConfirmed ?? true,
+          nonGuaranteeAcknowledged: true,
+          consentedAt: today(),
+        },
+      };
+      void createSupportRequestInDb(authUser, createdObj, {
+        realName: authUser.displayName ?? undefined,
+        evidenceNote: r.prnProvided
+          ? "Student indicated PRN/fee-slip details available for human review."
+          : "Pending human review metadata.",
+      });
+    }
     return id;
   };
 
-  const updateRequestStatus: Ctx["updateRequestStatus"] = (requestId, status) =>
+  const updateRequestStatus: Ctx["updateRequestStatus"] = (requestId, status) => {
+    const existing = state.requests.find((r) => r.id === requestId);
+    const nextGate =
+      status === "verified"
+        ? { enrolmentVerified: true, needDocumented: true, recipientDetailsVerified: true }
+        : (existing?.verificationGate ?? {
+            enrolmentVerified: false,
+            needDocumented: false,
+            recipientDetailsVerified: false,
+          });
     update((s) => ({
       ...s,
       requests: s.requests.map((r) =>
@@ -1050,18 +1315,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
               ...r,
               status,
               checks: { ...r.checks, humanReview: status === "verified" },
-              verificationGate:
-                status === "verified"
-                  ? {
-                      enrolmentVerified: true,
-                      needDocumented: true,
-                      recipientDetailsVerified: true,
-                    }
-                  : (r.verificationGate ?? {
-                      enrolmentVerified: false,
-                      needDocumented: false,
-                      recipientDetailsVerified: false,
-                    }),
+              verificationGate: nextGate,
             }
           : r,
       ),
@@ -1071,26 +1325,35 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         tone: "verification",
       }),
     }));
+    if (isAdmin && authUser?.emailVerified && isLiveDb) {
+      void updateSupportRequestVerificationInDb(requestId, status, nextGate);
+    }
+  };
 
-  const toggleVerificationGate: Ctx["toggleVerificationGate"] = (requestId, field) =>
+  const toggleVerificationGate: Ctx["toggleVerificationGate"] = (requestId, field) => {
+    const target = state.requests.find((r) => r.id === requestId);
+    if (!target) return;
+    const current = target.verificationGate ?? {
+      enrolmentVerified: Boolean(target.checks.studentStatus && target.checks.humanReview),
+      needDocumented: Boolean(target.checks.documents && target.checks.humanReview),
+      recipientDetailsVerified: Boolean(target.checks.identity && target.checks.humanReview),
+    };
+    const updatedGate = { ...current, [field]: !current[field] };
+    const allThree =
+      updatedGate.enrolmentVerified &&
+      updatedGate.needDocumented &&
+      updatedGate.recipientDetailsVerified;
+    const nextStatus: VerificationState =
+      !allThree && target.status === "verified" ? "pending" : target.status;
+
     update((s) => ({
       ...s,
       requests: s.requests.map((r) => {
         if (r.id !== requestId) return r;
-        const current = r.verificationGate ?? {
-          enrolmentVerified: Boolean(r.checks.studentStatus && r.checks.humanReview),
-          needDocumented: Boolean(r.checks.documents && r.checks.humanReview),
-          recipientDetailsVerified: Boolean(r.checks.identity && r.checks.humanReview),
-        };
-        const updatedGate = { ...current, [field]: !current[field] };
-        const allThree =
-          updatedGate.enrolmentVerified &&
-          updatedGate.needDocumented &&
-          updatedGate.recipientDetailsVerified;
         return {
           ...r,
           verificationGate: updatedGate,
-          status: !allThree && r.status === "verified" ? "pending" : r.status,
+          status: nextStatus,
           checks: {
             ...r.checks,
             studentStatus: updatedGate.enrolmentVerified,
@@ -1101,6 +1364,11 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         };
       }),
     }));
+
+    if (isAdmin && authUser?.emailVerified && isLiveDb) {
+      void updateSupportRequestVerificationInDb(requestId, nextStatus, updatedGate);
+    }
+  };
 
   const onboardStakeholderPartner: Ctx["onboardStakeholderPartner"] = (input) => {
     const id = `org-${uid()}`;
@@ -1470,10 +1738,14 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       }),
     }));
 
+    if (authUser?.emailVerified && isLiveDb) {
+      void createOpportunityInDb(authUser, newBiz);
+    }
+
     return id;
   };
 
-  const supportStudentBusiness: Ctx["supportStudentBusiness"] = (businessId, action, note) =>
+  const supportStudentBusiness: Ctx["supportStudentBusiness"] = (businessId, action, note) => {
     update((s) => {
       const target = s.opportunities.find((o) => o.id === businessId);
       const bizTitle = target?.title ?? "Student Business";
@@ -1513,6 +1785,13 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         }),
       };
     });
+    if (authUser?.emailVerified && isLiveDb) {
+      void bumpOpportunityCounterInDb(
+        businessId,
+        action === "patronize" ? "patronsCount" : "boostedCount",
+      );
+    }
+  };
 
   const completeOnboarding: Ctx["completeOnboarding"] = (opts) =>
     update((s) => {
@@ -1636,15 +1915,91 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           : "Unlocked · Ready for LinkedIn & CV",
     };
 
+    const baseUser = peopleById[CURRENT_USER_ID];
+    const effectiveUser = authUser
+      ? {
+          ...baseUser,
+          name: authUser.displayName ?? baseUser.name,
+          headline: cloudProfile?.headline ?? baseUser.headline,
+        }
+      : baseUser;
+
     return {
       ...state,
+      authReady,
+      authUser,
+      cloudProfile,
+      isAdmin,
+      isLiveDb,
+      dbSeeded,
+      authError,
+      signInWithGoogle: async () => {
+        setAuthError(null);
+        try {
+          await firebaseSignInWithGoogle();
+          return true;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Could not complete Google sign-in.";
+          setAuthError(msg);
+          return false;
+        }
+      },
+      signOutUser: async () => {
+        await signOutFromFirebase();
+        setState((prev) => ({
+          ...prev,
+          role: prev.role === "admin" ? "visitor" : prev.role,
+        }));
+      },
+      refreshFromCloud: async () => {
+        await refreshFromCloudInternal(authUser, isAdmin);
+      },
+      seedDemoData: async () => {
+        if (!authUser || !isAdmin) {
+          return { seeded: false, alreadySeeded: false, count: 0 };
+        }
+        const res = await seedStarterCampusData(authUser);
+        if (res.seeded) {
+          setDbSeeded(true);
+          setIsLiveDb(true);
+          await refreshFromCloudInternal(authUser, true);
+        }
+        return {
+          seeded: res.seeded,
+          alreadySeeded: res.alreadySeeded,
+          count: res.requestsCount + res.opportunitiesCount,
+        };
+      },
+      loadRequestActivity: async (requestId: string) => {
+        if (!isLiveDb || loadedActivityRef.current.has(requestId)) return;
+        loadedActivityRef.current.add(requestId);
+        const { updates, gifts } = await fetchRequestActivity(requestId);
+        if (updates.length === 0 && gifts.length === 0) return;
+        setState((prev) => ({
+          ...prev,
+          requests: prev.requests.map((r) =>
+            r.id === requestId
+              ? {
+                  ...r,
+                  updates: updates.length > 0 ? updates : r.updates,
+                  ledger: gifts.length > 0 ? gifts : r.ledger,
+                }
+              : r,
+          ),
+        }));
+      },
       isOffline,
       browserOnline,
       cachedAppeals,
-      user: peopleById[CURRENT_USER_ID],
+      user: effectiveUser,
       totals,
       allyCertificate,
-      setRole: (role) => update((s) => ({ ...s, role })),
+      setRole: (role) =>
+        update((s) => ({
+          ...s,
+          // Never allow client role toggle to grant admin privileges without verified Firebase admin check.
+          role: role === "admin" && !isAdmin ? s.role : role,
+        })),
       completeOnboarding,
       supportFinancially,
       toggleBoostRequest,
@@ -1682,7 +2037,19 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       reset: () => update(() => initial),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, isOffline, browserOnline, cachedAppeals]);
+  }, [
+    state,
+    isOffline,
+    browserOnline,
+    cachedAppeals,
+    authReady,
+    authUser,
+    cloudProfile,
+    isAdmin,
+    isLiveDb,
+    dbSeeded,
+    authError,
+  ]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

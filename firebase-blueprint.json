@@ -1,0 +1,295 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ed-Bridge Firestore Blueprint",
+  "description": "Hardened multi-user Firestore schema for Ed-Bridge (Makerere University verified student network). Sensitive PII and evidence metadata live strictly in owner/admin-only subcollections. Payments are explicitly sandboxed.",
+  "entities": {
+    "UserProfile": {
+      "title": "Public Network Profile",
+      "description": "Non-sensitive campus profile readable by signed-in members. Never stores email, phone, or student number.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aliasLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["student", "supporter", "mentor", "alumni", "organization"] },
+        "college": { "type": "string", "maxLength": 24 },
+        "year": { "type": "string", "maxLength": 24 },
+        "headline": { "type": "string", "maxLength": 160 },
+        "circles": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 48 } },
+        "verifiedSupporterTick": { "type": "boolean" },
+        "totalDonatedUGX": { "type": "integer", "minimum": 0, "maximum": 500000000 },
+        "repostCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "aliasLabel", "role", "verifiedSupporterTick", "totalDonatedUGX", "repostCount", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "Private User PII",
+      "description": "Owner and admin ONLY. Protected under Uganda PDPO 2019 minimization principles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 180 },
+        "studentNumber": { "type": "string", "maxLength": 40 },
+        "defaultDisclosure": { "type": "string", "enum": ["shielded-alias", "circle-trusted", "public-verified"] },
+        "consentAcceptedAt": { "type": "string", "maxLength": 40 },
+        "nonGuaranteeAcknowledged": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "defaultDisclosure", "nonGuaranteeAcknowledged", "updatedAt"]
+    },
+    "SupportRequest": {
+      "title": "Support Request Appeal",
+      "description": "Public/verified-facing appeal record. When disclosureLevel is shielded-alias, contains zero real name, student number, or fee-slip image.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "personId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "aliasLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Tuition", "Academic Resources", "Laptop / Equipment", "Medical / Emergency", "Accommodation", "Mentorship", "Career / Internship", "Other"] },
+        "need": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "why": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "yearOfStudy": { "type": "string", "maxLength": 32 },
+        "displayPhotoUrl": { "type": "string", "maxLength": 512 },
+        "disclosureLevel": { "type": "string", "enum": ["shielded-alias", "circle-trusted", "public-verified"] },
+        "audienceScope": { "type": "string", "enum": ["alumni-mentors-only", "my-communities", "full-network"] },
+        "disbursementMode": { "type": "string", "enum": ["direct-bursar", "direct-vendor", "milestone-stipend"] },
+        "payoutRecipient": { "type": "string", "enum": ["student", "institution", "vendor"] },
+        "status": { "type": "string", "enum": ["pending", "verified", "needs-info", "rejected"] },
+        "fundingStatus": { "type": "string", "enum": ["open", "goal_reached", "settled"] },
+        "goalUGX": { "type": "integer", "minimum": 0, "maximum": 50000000 },
+        "raisedUGX": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+        "supporters": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "deadlineDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "boostCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "repostCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "prnProvided": { "type": "boolean" },
+        "supportTypes": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string", "maxLength": 32 } },
+        "verificationGate": { "type": "object" },
+        "consentRecord": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "aliasLabel", "title", "category", "need", "why", "disclosureLevel", "audienceScope", "payoutRecipient", "status", "fundingStatus", "goalUGX", "raisedUGX", "supporters", "deadlineDays", "boostCount", "repostCount", "createdAt", "updatedAt"]
+    },
+    "EvidenceMetadata": {
+      "title": "Private Evidence Metadata",
+      "description": "Strict owner + admin ONLY metadata for the 3-step human verification gate. No raw base64 ID or fee-slip images stored.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "realName": { "type": "string", "maxLength": 120 },
+        "studentNumber": { "type": "string", "maxLength": 40 },
+        "portalPrn": { "type": "string", "maxLength": 40 },
+        "evidenceNote": { "type": "string", "maxLength": 500 },
+        "fileLabel": { "type": "string", "maxLength": 120 },
+        "verificationCode": { "type": "string", "maxLength": 32 },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "submittedAt"]
+    },
+    "RequestUpdate": {
+      "title": "Appeal Comment or Milestone Update",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorVerifiedTick": { "type": "boolean" },
+        "milestoneTag": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "isGratitude": { "type": "boolean" },
+        "isComment": { "type": "boolean" },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorLabel", "milestoneTag", "message", "createdAt"]
+    },
+    "DemoGiftEntry": {
+      "title": "Sandboxed Demo Gift Ledger Entry",
+      "description": "Strictly simulated demo gift entry (simulated must always be true). Never collects real funds.",
+      "type": "object",
+      "properties": {
+        "simulated": { "type": "boolean" },
+        "donorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "donorVerifiedTick": { "type": "boolean" },
+        "channel": { "type": "string", "enum": ["MTN MoMo", "Airtel Money", "Bank", "Card"] },
+        "amount": { "type": "integer", "minimum": 500, "maximum": 50000000 },
+        "platformTipUGX": { "type": "integer", "minimum": 0, "maximum": 500000 },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "prn": { "type": "string", "maxLength": 32 },
+        "maskedPhone": { "type": "string", "maxLength": 32 },
+        "otpReceipt": { "type": "string", "maxLength": 16 },
+        "encouragementNote": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["private", "recognized", "public"] },
+        "timeLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["simulated", "donorId", "donorName", "channel", "amount", "reference", "visibility", "createdAt"]
+    },
+    "Reaction": {
+      "title": "User Boost or Repost State",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "boosted": { "type": "boolean" },
+        "reposted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "boosted", "reposted", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Student Business or Scholarship Opportunity",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "org": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["Student Business", "Internship", "Scholarship", "Mentorship", "Competition", "Part-time", "Training", "Hackathon"] },
+        "location": { "type": "string", "maxLength": 120 },
+        "compensation": { "type": "string", "maxLength": 120 },
+        "closesInDays": { "type": "integer", "minimum": 0, "maximum": 365 },
+        "deadlineDate": { "type": "string", "maxLength": 24 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "matchReason": { "type": "string", "maxLength": 300 },
+        "communities": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 48 } },
+        "fundingPartner": { "type": "string", "maxLength": 120 },
+        "businessCategory": { "type": "string", "maxLength": 64 },
+        "founderLabel": { "type": "string", "maxLength": 100 },
+        "patronsCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "boostedCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "hiringStudents": { "type": "boolean" },
+        "hiringNote": { "type": "string", "maxLength": 240 },
+        "productsOrServices": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 80 } },
+        "imageUrl": { "type": "string", "maxLength": 512 },
+        "eligibilityCriteria": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 240 } },
+        "applicationSteps": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 240 } },
+        "fairAccessNotice": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "org", "kind", "summary", "createdAt", "updatedAt"]
+    },
+    "Connection": {
+      "title": "Member Connection Edge",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "targetId", "createdAt"]
+    },
+    "UserState": {
+      "title": "User Preferences and Private Bookmarks",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "joinedCommunities": { "type": "array", "maxItems": 30, "items": { "type": "string", "maxLength": 48 } },
+        "savedOpportunities": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 80 } },
+        "appliedOpportunities": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 80 } },
+        "mentorships": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 80 } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "Recipient-Scoped Notification",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "tone": { "type": "string", "enum": ["match", "support", "verification", "impact", "opportunity"] },
+        "read": { "type": "boolean" },
+        "atLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "title", "body", "tone", "read", "createdAt"]
+    },
+    "AbuseReport": {
+      "title": "Concern or Abuse Report",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetKind": { "type": "string", "enum": ["request", "opportunity", "comment", "user"] },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetId", "targetKind", "reason", "status", "createdAt"]
+    },
+    "MetaSentinel": {
+      "title": "Platform Metadata Sentinel",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe student/supporter/alumni profile (no email, phone, or student ID)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strict owner/admin-only PII record."
+    },
+    "/admins/{adminId}": {
+      "schema": { "type": "object" },
+      "description": "Admin role registry. Readable by self/admin; writable by bootstrap admin only."
+    },
+    "/supportRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SupportRequest" },
+      "description": "Campus tuition/support appeal cards. Unverified requests are strictly visible only to owner and admins."
+    },
+    "/supportRequests/{requestId}/evidence/{docId}": {
+      "schema": { "$ref": "#/entities/EvidenceMetadata" },
+      "description": "Strict owner/admin-only verification metadata (no raw fee-slip images)."
+    },
+    "/supportRequests/{requestId}/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/RequestUpdate" },
+      "description": "Comments and milestone gratitude updates scoped under an appeal."
+    },
+    "/supportRequests/{requestId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/DemoGiftEntry" },
+      "description": "Sandboxed demo contribution ledger (simulated must always be true)."
+    },
+    "/supportRequests/{requestId}/reactions/{userId}": {
+      "schema": { "$ref": "#/entities/Reaction" },
+      "description": "Per-user boost and repost state preventing counter spoofing."
+    },
+    "/opportunities/{oppId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Student businesses and transparent scholarship listings."
+    },
+    "/connections/{connectionId}": {
+      "schema": { "$ref": "#/entities/Connection" },
+      "description": "Directional user-to-user connection edges."
+    },
+    "/userState/{userId}": {
+      "schema": { "$ref": "#/entities/UserState" },
+      "description": "Private user bookmarks, joined communities, and applied checklists."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Strictly recipient-scoped notifications."
+    },
+    "/abuseReports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Abuse/concern reports: created by signed-in users, readable/managed by admins only."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSentinel" },
+      "description": "System sentinel docs (e.g., seedStatus) writable by admins only."
+    }
+  }
+}

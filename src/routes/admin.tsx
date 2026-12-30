@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, CheckCircle2, FileText } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Database, FileText, Lock, LogIn } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
 import {
   EmptyStateCard,
@@ -27,6 +27,7 @@ import {
   peopleById,
   ugx,
 } from "@/lib/edbridge/data";
+import { fetchEvidenceMetaForAdmin } from "@/lib/edbridge/firestoreRepo";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest, VerificationState } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -47,9 +48,36 @@ const states: { value: VerificationState; label: string }[] = [
 ];
 
 function AdminScreen() {
-  const { requests, updateRequestStatus, toggleVerificationGate } = useEdBridge();
+  const {
+    requests,
+    updateRequestStatus,
+    toggleVerificationGate,
+    authReady,
+    authUser,
+    isAdmin,
+    dbSeeded,
+    isLiveDb,
+    signInWithGoogle,
+    seedDemoData,
+  } = useEdBridge();
   const [filterStatus, setFilterStatus] = useState<VerificationState | null>("pending");
   const [inspected, setInspected] = useState<SupportRequest | null>(null);
+  const [evidenceMeta, setEvidenceMeta] = useState<Record<string, unknown> | null>(null);
+  const [seeding, setSeeding] = useState(false);
+
+  useEffect(() => {
+    if (!inspected || !isAdmin || !isLiveDb) {
+      setEvidenceMeta(null);
+      return;
+    }
+    let active = true;
+    void fetchEvidenceMetaForAdmin(inspected.id).then((data) => {
+      if (active) setEvidenceMeta(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [inspected, isAdmin, isLiveDb]);
 
   const ledgerTotals = useMemo(() => aggregateLedgerTotals(requests), [requests]);
 
@@ -57,13 +85,78 @@ function AdminScreen() {
     return filterStatus === null ? requests : requests.filter((r) => r.status === filterStatus);
   }, [requests, filterStatus]);
 
+  if (authReady && !isAdmin) {
+    return (
+      <AppShell>
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-12 sm:px-6">
+          <div className="rounded-3xl border border-border bg-card p-6 text-center shadow-[var(--shadow-card)]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/30 bg-accent text-primary">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h1 className="font-display mt-3 text-xl font-bold text-foreground">
+              Reviewer Access Required
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {authUser
+                ? `Signed in as ${authUser.email}. Only authorized Ed-Bridge verification reviewers can open private student documents and approve appeals.`
+                : "Sign in with an authorized reviewer Google account to review private student records and publish verified tuition appeals."}
+            </p>
+            {!authUser ? (
+              <Button
+                className="mt-4 min-h-11 rounded-full px-6 font-bold"
+                onClick={async () => {
+                  const ok = await signInWithGoogle();
+                  if (ok) toast.success("Signed in — checking reviewer access.");
+                }}
+              >
+                <LogIn className="h-4 w-4" /> Sign in with Google
+              </Button>
+            ) : null}
+            <div className="mt-4">
+              <Link to="/" className="text-xs font-semibold text-primary hover:underline">
+                Back to Home feed
+              </Link>
+            </div>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-3.5 px-4 py-4 sm:px-6 sm:py-6">
-        <SectionHeader
-          title="Human Verification Queue"
-          subtitle="Inspect private student IDs & fee invoices before requests go live"
-        />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <SectionHeader
+            title="Human Verification Queue"
+            subtitle="Inspect private student IDs & fee invoices before requests go live"
+          />
+          {isAdmin && !dbSeeded ? (
+            <Button
+              size="sm"
+              disabled={seeding}
+              onClick={async () => {
+                setSeeding(true);
+                try {
+                  const res = await seedDemoData();
+                  if (res.seeded) {
+                    toast.success(`Seeded ${res.count} starter campus records into Firestore.`);
+                  } else if (res.alreadySeeded) {
+                    toast.info("Starter campus data was already seeded.");
+                  }
+                } catch {
+                  toast.error("Could not seed starter records. Check rules & connection.");
+                } finally {
+                  setSeeding(false);
+                }
+              }}
+              className="min-h-10 rounded-full text-xs font-bold"
+            >
+              <Database className="h-3.5 w-3.5" />
+              {seeding ? "Seeding..." : "Seed sample data (once)"}
+            </Button>
+          ) : null}
+        </div>
 
         {/* Funds Summary by Channel and by Request */}
         <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
@@ -307,8 +400,20 @@ function AdminScreen() {
               </DialogHeader>
               <div className="space-y-2 text-xs">
                 <p className="font-bold text-foreground">
-                  Real Identity (Private): {peopleById[inspected.personId]?.name ?? "Student"}
+                  Real Identity (Private):{" "}
+                  {typeof evidenceMeta?.realName === "string" && evidenceMeta.realName
+                    ? evidenceMeta.realName
+                    : (peopleById[inspected.personId]?.name ?? "Student")}
                 </p>
+                {typeof evidenceMeta?.portalPrn === "string" && evidenceMeta.portalPrn ? (
+                  <p className="text-foreground">Portal PRN: {evidenceMeta.portalPrn}</p>
+                ) : null}
+                {typeof evidenceMeta?.verificationCode === "string" &&
+                evidenceMeta.verificationCode ? (
+                  <p className="text-foreground">
+                    Verification code: {evidenceMeta.verificationCode}
+                  </p>
+                ) : null}
                 <p className="font-semibold text-primary">Private label: {inspected.aliasLabel}</p>
                 <p>Who can see this: {AUDIENCE_META[inspected.audienceScope].label}</p>
                 <p>Where the money goes: {DISBURSEMENT_META[inspected.disbursementMode].label}</p>
@@ -322,8 +427,12 @@ function AdminScreen() {
                   </p>
                 ) : null}
                 <hr className="border-border" />
-                <p>• Makerere Student ID: Verified (Active Sem 2)</p>
-                <p>• Invoice / Vendor Quote: Attached &amp; checked</p>
+                <p>
+                  • Evidence record:{" "}
+                  {typeof evidenceMeta?.fileLabel === "string"
+                    ? evidenceMeta.fileLabel
+                    : "Metadata only (no raw ID image stored in DB)"}
+                </p>
                 <p>• Voluntary Informed Consent &amp; Non-Guarantee Notice: Confirmed</p>
                 <p className="font-semibold text-[var(--success)]">
                   • Classmate Privacy: Protected (Never leaked publicly)

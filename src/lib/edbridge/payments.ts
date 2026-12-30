@@ -192,19 +192,86 @@ export const QUICK_AMOUNT_PRESETS = [1000, 5000, 10000] as const;
 
 export const UG_GATEWAY_OPTIONS = [
   {
-    name: "PawaPay",
-    fit: "Best mobile-money aggregator for MTN & Airtel in Uganda via one API",
+    name: "PawaPay (MVP Active Target)",
+    fit: "Single API for MTN MoMo & Airtel Money in Uganda — Sandbox active via /api/pawapay/* server routes",
   },
   {
-    name: "Pesapal Uganda",
-    fit: "Supports MTN MoMo, Airtel Money & cards with local Kampala onboarding",
-  },
-  {
-    name: "Yo! Uganda",
-    fit: "Established Ugandan Mobile Money & USSD billing provider",
-  },
-  {
-    name: "Relworx / DPO Pay",
-    fit: "Developer-friendly UGX collection & institutional settlement options",
+    name: "Relworx / Direct MTN / Direct Airtel (Deferred)",
+    fit: "Optional future fallbacks; disabled for MVP to ship faster",
   },
 ] as const;
+
+export interface PawaPayProxyResponse<T = unknown> {
+  ok: boolean;
+  environment?: "sandbox" | "production";
+  simulated?: boolean;
+  callbacksEnabled?: boolean;
+  data?: T | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  message?: string | null;
+}
+
+/**
+ * Browser-safe helper to verify PawaPay Sandbox token via server-only proxy route.
+ * Never accesses or exposes `PawaPay_API` in client code.
+ */
+export async function checkPawaPayActiveConf(
+  country = "UGA",
+  operationType: "DEPOSIT" | "PAYOUT" | "REFUND" = "DEPOSIT",
+): Promise<PawaPayProxyResponse<Record<string, unknown>>> {
+  const res = await fetch(
+    `/api/pawapay/active-conf?country=${encodeURIComponent(country)}&operationType=${encodeURIComponent(operationType)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  return (await res.json()) as PawaPayProxyResponse<Record<string, unknown>>;
+}
+
+export async function startPawaPaySandboxDeposit(input: {
+  depositId?: string;
+  amountUGX: number;
+  phoneNumber: string;
+  requestId?: string;
+  customerMessage?: string;
+  clientReferenceId?: string;
+}): Promise<
+  PawaPayProxyResponse<{
+    depositId: string;
+    status: string;
+    provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA";
+  }>
+> {
+  const res = await fetch("/api/pawapay/deposits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as PawaPayProxyResponse<{
+    depositId: string;
+    status: string;
+    provider: "MTN_MOMO_UGA" | "AIRTEL_OAPI_UGA";
+  }>;
+}
+
+export async function fetchPawaPaySandboxDepositStatus(depositId: string): Promise<
+  PawaPayProxyResponse<{
+    depositId: string;
+    status: string;
+    amount?: string;
+    currency?: string;
+    provider?: string;
+    providerTransactionId?: string;
+  }>
+> {
+  const res = await fetch(`/api/pawapay/deposits/${encodeURIComponent(depositId)}`, {
+    headers: { Accept: "application/json" },
+  });
+  return (await res.json()) as PawaPayProxyResponse<{
+    depositId: string;
+    status: string;
+    amount?: string;
+    currency?: string;
+    provider?: string;
+    providerTransactionId?: string;
+  }>;
+}

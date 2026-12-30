@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageCircle, Receipt, Send, ShieldCheck, Smartphone, X } from "lucide-react";
 import { summarizeLedger, ugx } from "@/lib/edbridge/data";
 import { useEdBridge } from "@/lib/edbridge/store";
@@ -16,10 +16,16 @@ export function SupporterActivityDrawer({
   onClose: () => void;
   onSupportClick: (req: SupportRequest) => void;
 }) {
-  const { verifiedSupporterTick, addEncouragementComment } = useEdBridge();
+  const { verifiedSupporterTick, addEncouragementComment, loadRequestActivity } = useEdBridge();
   const [tab, setTab] = useState<"comments" | "ledger">("comments");
   const [draft, setDraft] = useState("");
   const [postAsPrivate, setPostAsPrivate] = useState(false);
+
+  useEffect(() => {
+    if (open && request?.id) {
+      void loadRequestActivity(request.id);
+    }
+  }, [open, request?.id, loadRequestActivity]);
 
   if (!open || !request) return null;
 
