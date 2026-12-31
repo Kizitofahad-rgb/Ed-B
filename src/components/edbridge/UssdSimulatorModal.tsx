@@ -163,8 +163,8 @@ export function UssdSimulatorModal({
         </DialogHeader>
 
         {/* Feature-phone bezel */}
-        <div className="rounded-3xl border border-border bg-[#06090a] p-4 text-foreground shadow-inner">
-          <div className="mb-2 flex items-center justify-between border-b border-border pb-1.5 font-mono text-[10px] text-primary">
+        <div className="rounded-3xl border border-[#2C2621] bg-[#14110F] p-4 text-[#F5EFE8] shadow-inner">
+          <div className="mb-2 flex items-center justify-between border-b border-white/15 pb-1.5 font-mono text-[10px] text-[#FF9E6B]">
             <span>MTN UG · 2G</span>
             <span>*384*8821#</span>
           </div>
@@ -175,7 +175,7 @@ export function UssdSimulatorModal({
                 <p className="font-bold text-white">Ed-Bridge Makerere (DEMO)</p>
                 <p className="mt-2">1. Urgent Exam Tuition</p>
                 <p>2. Enter Student Code</p>
-                <p className="mt-3 text-[10px] text-primary">No real money moved.</p>
+                <p className="mt-3 text-[10px] text-[#FF9E6B]">No real money moved.</p>
               </>
             )}
 
@@ -227,8 +227,8 @@ export function UssdSimulatorModal({
 
             {screen === "done" && (
               <>
-                <p className="font-bold text-primary">SMS Sent (Demo):</p>
-                <p className="mt-2 text-[11px] leading-relaxed text-foreground">{receiptSms}</p>
+                <p className="font-bold text-[#FF9E6B]">SMS Sent (Demo):</p>
+                <p className="mt-2 text-[11px] leading-relaxed text-[#F5EFE8]">{receiptSms}</p>
               </>
             )}
           </div>
@@ -236,7 +236,7 @@ export function UssdSimulatorModal({
           {errorMsg && <p className="mt-2 font-mono text-[11px] text-[#fca5a5]">{errorMsg}</p>}
 
           {screen !== "done" ? (
-            <form onSubmit={handleSend} className="mt-3 flex gap-2 border-t border-border pt-3">
+            <form onSubmit={handleSend} className="mt-3 flex gap-2 border-t border-white/15 pt-3">
               <input
                 type="text"
                 inputMode="numeric"
@@ -244,7 +244,7 @@ export function UssdSimulatorModal({
                 onChange={(e) => setReply(e.target.value)}
                 placeholder="Reply..."
                 aria-label="USSD reply input"
-                className="min-h-[42px] flex-1 rounded-lg border border-border bg-secondary px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                className="min-h-[42px] flex-1 rounded-lg border border-white/20 bg-white/10 px-3 font-mono text-sm text-white placeholder:text-white/50 focus:border-[#FF9E6B] focus:outline-none"
               />
               <button
                 type="submit"
@@ -254,11 +254,11 @@ export function UssdSimulatorModal({
               </button>
             </form>
           ) : (
-            <div className="mt-3 flex gap-2 border-t border-border pt-3">
+            <div className="mt-3 flex gap-2 border-t border-white/15 pt-3">
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-secondary font-mono text-xs font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/12 font-mono text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Dial again

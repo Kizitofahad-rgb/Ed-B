@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { EdBridgeMonogram } from "@/components/edbridge/BrandMark";
+import { AnthropicBrushSweep } from "@/components/edbridge/BrushAccents";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -62,7 +63,7 @@ export function UserAvatar({
         aria-label="Private student — Ed-Bridge protected identity"
         title="Private student — Ed-Bridge logo used in place of photo"
         className={cn(
-          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-gradient-to-br from-[#FFF8F3] via-[#FFEADF] to-[#FFD6BF] shadow-[0_6px_16px_-6px_rgba(235,100,36,0.45)]",
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#FF9E6B]/65 bg-gradient-to-br from-[#F57636] via-[#EB6424] to-[#CE490E] shadow-[0_6px_16px_-6px_rgba(235,100,36,0.52)]",
           className,
         )}
         style={{ height: size, width: size }}
@@ -395,12 +396,16 @@ export function SupportRequestCard({
           className="relative flex h-32 flex-col justify-between overflow-hidden border-b border-border/70 p-5 text-[#1A1715]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 90% 10%, rgba(235,100,36,0.16), transparent 52%), linear-gradient(135deg, #FFF7F2 0%, #FCECE1 100%)",
+              "radial-gradient(circle at 90% 10%, rgba(235,100,36,0.14), transparent 52%), linear-gradient(135deg, #FFFBF7 0%, #FBF0E7 100%)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#6B625A]">
+          <AnthropicBrushSweep
+            tone="orange"
+            className="absolute -right-6 -top-2 h-full w-56 opacity-80"
+          />
+          <div className="relative flex items-center justify-between gap-2 text-[11px] font-medium text-[#5C534B]">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 text-[#C84B10]" aria-hidden="true" />
               Private request
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-[#C84B10]">
@@ -409,13 +414,13 @@ export function SupportRequestCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="relative flex items-center gap-3">
             <UserAvatar name={displayName} size={36} isShielded />
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-bold tracking-tight text-[#1A1715]">
                 {displayName}
               </p>
-              <p className="truncate text-xs text-[#6B625A]">Name hidden from classmates</p>
+              <p className="truncate text-xs text-[#5C534B]">Name hidden from classmates</p>
             </div>
           </div>
         </div>

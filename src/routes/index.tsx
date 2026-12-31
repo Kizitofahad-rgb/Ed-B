@@ -2,6 +2,11 @@ import { Fragment, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDown, PlusCircle, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/edbridge/AppShell";
+import {
+  AnthropicBrushDivider,
+  AnthropicBrushSweep,
+  AnthropicBrushUnderline,
+} from "@/components/edbridge/BrushAccents";
 import { TuitionAppealPost } from "@/components/edbridge/FeedPostCards";
 import { MobileMoneyModal } from "@/components/edbridge/MobileMoneyModal";
 import { PeopleYouMayKnowRibbon } from "@/components/edbridge/PeopleYouMayKnowRibbon";
@@ -194,89 +199,103 @@ function TuitionFeedHome() {
     <AppShell>
       {/* Signature Makerere Editorial Hero Banner */}
       <div className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6 lg:pt-7">
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[#FFFBF7] via-[#FFF4EC] to-[#FCE8DA] text-foreground shadow-[var(--shadow-elegant)]">
-          {/* Subtle campus photography blended softly into the sunlit hero */}
-          <img
-            src="/assets/edbridge/story_campus_circle.jpg"
-            alt="Makerere students supporting one another on campus"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-[0.14]"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#FFFBF7]/96 via-[#FFF6EF]/88 to-[#FCE8DA]/55"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(235,100,36,0.28),rgba(255,138,76,0.12)_48%,transparent_72%)] blur-2xl"
-          />
+        <section className="relative overflow-hidden rounded-3xl border border-[#E8DED4] bg-[#FFFBF7] text-[#1A1715] shadow-[var(--shadow-elegant)]">
+          <div className="lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-stretch">
+            {/* Editorial porcelain copy column with subtle hand-brushed accents */}
+            <div className="relative overflow-hidden px-6 pb-6 pt-7 sm:px-9 sm:pb-7 sm:pt-9">
+              <AnthropicBrushSweep
+                tone="orange"
+                className="absolute -left-10 -top-8 h-56 w-88 opacity-70"
+              />
+              <div className="relative max-w-xl">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#C84B10]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#EB6424]" aria-hidden="true" />
+                  <span>Makerere University · Verified Tuition Feed</span>
+                </div>
 
-          <div className="relative px-6 pb-6 pt-7 sm:px-9 sm:pb-7 sm:pt-9">
-            <div className="max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#C84B10]">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  Makerere University · Verified Tuition Feed
-                </span>
+                <h1 className="font-editorial mt-3.5 text-4xl font-bold leading-[1.06] tracking-tight text-[#1A1715] sm:text-[46px]">
+                  To rise by{" "}
+                  <span className="relative inline-block whitespace-nowrap">
+                    lifting others.
+                    <AnthropicBrushUnderline className="absolute -bottom-1.5 left-0 h-3.5" />
+                  </span>
+                </h1>
+
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#4F4740] sm:text-[15px]">
+                  Students backing fellow students with verified tuition appeals — private by
+                  default or opt-in public, with real peer trust behind every post.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Button
+                    onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
+                    className="btn-glow-green min-h-11 rounded-full px-5 text-xs font-bold"
+                  >
+                    <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                    Ask for tuition support
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById("tuition-feed-anchor")?.scrollIntoView({
+                        behavior: "smooth",
+                      });
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DFD2C5] bg-white px-4 text-xs font-semibold text-[#1A1715] shadow-xs transition-colors hover:border-[#EB6424]/50 hover:bg-[#FFF6EF] cursor-pointer"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5 text-[#EB6424]" aria-hidden="true" />
+                    Browse live feed
+                  </button>
+                </div>
               </div>
 
-              <h1 className="font-display mt-3 text-3xl font-extrabold leading-[1.06] tracking-tight text-[#1A1715] sm:text-[42px]">
-                To rise by lifting others.
-              </h1>
-
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#5C534B] sm:text-[15px]">
-                Students backing fellow students with verified tuition appeals — private by default
-                or opt-in public, with real peer trust behind every post.
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button
-                  onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
-                  className="btn-glow-green min-h-11 rounded-full px-5 text-xs font-bold"
-                >
-                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                  Ask for tuition support
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById("tuition-feed-anchor")?.scrollIntoView({
-                      behavior: "smooth",
-                    });
-                  }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E2D6CA] bg-white/85 px-4 text-xs font-semibold text-[#1A1715] shadow-xs backdrop-blur-sm transition-colors hover:border-primary/45 hover:bg-white cursor-pointer"
-                >
-                  <ArrowDown className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  Browse live feed
-                </button>
+              {/* Clean inline metrics strip */}
+              <div className="relative mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#E8D8CA] pt-4 text-xs text-[#5C534B]">
+                <span>
+                  <strong className="font-bold text-[#1A1715] tabular-nums">
+                    {rankedVerifiedTuition.length}
+                  </strong>{" "}
+                  verified live
+                </span>
+                <span>
+                  <strong className="font-bold text-[#1A1715] tabular-nums">{publicCount}</strong>{" "}
+                  public profiles
+                </span>
+                <span>
+                  <strong className="font-bold text-[#1A1715] tabular-nums">{privateCount}</strong>{" "}
+                  private by default
+                </span>
+                {pendingTuitionCount > 0 ? (
+                  <Link
+                    to="/admin"
+                    className="ml-auto inline-flex items-center gap-1.5 font-semibold text-[#B45309] hover:underline"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    {pendingTuitionCount} awaiting verification
+                  </Link>
+                ) : null}
               </div>
             </div>
 
-            {/* Clean inline metrics strip */}
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#E8D8CA] pt-4 text-xs text-[#6B625A]">
-              <span>
-                <strong className="font-bold text-[#1A1715] tabular-nums">
-                  {rankedVerifiedTuition.length}
-                </strong>{" "}
-                verified live
-              </span>
-              <span>
-                <strong className="font-bold text-[#1A1715] tabular-nums">{publicCount}</strong>{" "}
-                public profiles
-              </span>
-              <span>
-                <strong className="font-bold text-[#1A1715] tabular-nums">{privateCount}</strong>{" "}
-                private by default
-              </span>
-              {pendingTuitionCount > 0 ? (
-                <Link
-                  to="/admin"
-                  className="ml-auto inline-flex items-center gap-1.5 font-semibold text-[#B45309] hover:underline"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  {pendingTuitionCount} awaiting verification
-                </Link>
-              ) : null}
+            {/* Full-clarity sunlit Makerere campus photography column */}
+            <div className="relative min-h-[216px] overflow-hidden bg-[#2D241E] sm:min-h-[264px] lg:min-h-[340px]">
+              <img
+                src="/assets/edbridge/story_campus_circle.jpg"
+                alt="Makerere students supporting one another on campus"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A1715]/58 via-[#1A1715]/8 to-transparent"
+              />
+              <AnthropicBrushDivider
+                fill="#FFFBF7"
+                className="absolute inset-y-0 -left-px hidden h-full w-16 lg:block"
+              />
+              <p className="absolute bottom-3.5 right-4 left-4 text-right text-[11px] font-semibold tracking-wide text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)] lg:left-16">
+                Makerere campus trust network
+              </p>
             </div>
           </div>
         </section>

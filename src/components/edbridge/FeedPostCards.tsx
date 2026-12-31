@@ -18,6 +18,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { EdBridgeMonogram } from "@/components/edbridge/BrandMark";
+import { AnthropicBrushHalo, AnthropicBrushSweep } from "@/components/edbridge/BrushAccents";
 import { VerifiedSupporterTick } from "@/components/edbridge/VerifiedSupporterTick";
 import { Progress, UserAvatar } from "@/components/edbridge/pieces";
 import { daysUntil } from "@/lib/dates";
@@ -197,12 +198,16 @@ export function TuitionAppealPost({
       {isShielded ? (
         <div
           onDoubleClick={handleDoubleTapBoost}
-          className="relative select-none border-y border-border/70 px-5 py-8 text-foreground transition-opacity sm:px-8 sm:py-10"
+          className="relative select-none overflow-hidden border-y border-border/70 px-5 py-8 text-foreground transition-opacity sm:px-8 sm:py-10"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 88% 14%, rgba(235,100,36,0.16), transparent 48%), linear-gradient(155deg, #FFF7F2 0%, #FFFFFF 52%, #FCEEE5 100%)",
+              "radial-gradient(circle at 88% 14%, rgba(235,100,36,0.14), transparent 48%), linear-gradient(155deg, #FFFBF7 0%, #FFFFFF 54%, #FBF0E7 100%)",
           }}
         >
+          <AnthropicBrushSweep
+            tone="orange"
+            className="absolute -right-8 -top-6 h-48 w-80 opacity-85"
+          />
           {showHeartBurst ? (
             <span
               aria-hidden="true"
@@ -212,13 +217,13 @@ export function TuitionAppealPost({
             </span>
           ) : null}
 
-          <Link to="/support/$id" params={{ id: request.id }} className="block">
+          <Link to="/support/$id" params={{ id: request.id }} className="relative block">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAD9CC] pb-3 text-[11px] font-semibold tracking-wide text-[#C84B10]">
               <span>Makerere Tuition Appeal</span>
               <span
                 className={cn(
                   "tabular-nums",
-                  request.deadlineDays <= 2 ? "text-[#C2410C]" : "text-[#6B625A]",
+                  request.deadlineDays <= 2 ? "text-[#C2410C]" : "text-[#5C534B]",
                 )}
               >
                 {request.deadlineDays <= 2
@@ -236,26 +241,29 @@ export function TuitionAppealPost({
                     {ugx(request.goalUGX)}
                   </p>
                 ) : null}
-                <h2 className="font-display mt-2 text-lg font-bold leading-snug text-[#1A1715] sm:text-xl">
+                <h2 className="font-editorial mt-2 text-xl font-bold leading-snug text-[#1A1715] sm:text-[23px]">
                   {request.title}
                 </h2>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5C534B]">
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#4F4740]">
                   {request.why}
                 </p>
               </div>
 
               {/* Signature Ed-Bridge logo emblem shown in place of a private student's photo */}
-              <div className="flex shrink-0 items-center gap-3 self-start sm:flex-col sm:items-center sm:gap-2 sm:self-center">
-                <div
-                  aria-label="Private student — Ed-Bridge logo displayed instead of personal photo"
-                  className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-primary/35 bg-gradient-to-br from-[#FFF8F3] via-[#FFEADF] to-[#FFD5BE] shadow-[0_12px_30px_-8px_rgba(235,100,36,0.42)] sm:h-28 sm:w-28"
-                >
+              <div className="flex shrink-0 items-center gap-3 self-start sm:flex-col sm:items-center sm:gap-2.5 sm:self-center">
+                <div className="relative flex h-20 w-20 items-center justify-center sm:h-28 sm:w-28">
+                  <AnthropicBrushHalo className="absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)]" />
                   <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(255,255,255,0.65),transparent_68%)]"
-                  />
-                  <EdBridgeMonogram size={52} className="relative sm:hidden" />
-                  <EdBridgeMonogram size={74} className="relative hidden sm:block" />
+                    aria-label="Private student — Ed-Bridge logo displayed instead of personal photo"
+                    className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#F57636] via-[#EB6424] to-[#CE490E] shadow-[0_14px_32px_-10px_rgba(235,100,36,0.58)]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.28),transparent_58%)]"
+                    />
+                    <EdBridgeMonogram size={50} className="relative sm:hidden" />
+                    <EdBridgeMonogram size={72} className="relative hidden sm:block" />
+                  </div>
                 </div>
                 <span className="text-[11px] font-semibold tracking-wide text-[#C84B10] sm:text-center">
                   Photo hidden
@@ -264,9 +272,9 @@ export function TuitionAppealPost({
             </div>
 
             {/* Evidence vault strip — clearly shows verification without leaking the screenshot */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EAD9CC] pt-3.5 text-xs text-[#6B625A]">
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EAD9CC] pt-3.5 text-xs text-[#5C534B]">
               <span className="inline-flex min-w-0 items-center gap-2">
-                <Lock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <Lock className="h-3.5 w-3.5 shrink-0 text-[#C84B10]" aria-hidden="true" />
                 <span className="truncate">Portal tuition slip checked by Ed-Bridge team only</span>
               </span>
               <span className="shrink-0 whitespace-nowrap font-semibold text-[#1A1715]">

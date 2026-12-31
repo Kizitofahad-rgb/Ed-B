@@ -697,37 +697,39 @@ export function MobileMoneyModal({
 
           {step === "polling" && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-primary/25 bg-[#070b0d] p-5 text-center text-foreground">
+              <div className="rounded-2xl border border-primary/25 bg-[#FFF8F3] p-5 text-center text-[#1A1715]">
                 <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
                   <Loader2 className="h-6 w-6 animate-spin" />
                 </span>
-                <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-primary">
+                <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#C84B10]">
                   Live PawaPay Sandbox Status
                 </p>
-                <h3 className="mt-1 font-display text-lg font-bold text-foreground">
+                <h3 className="mt-1 font-display text-lg font-bold text-[#1A1715]">
                   {liveStatus === "SUBMITTING"
                     ? "Sending deposit request..."
                     : liveStatus === "ACCEPTED" || liveStatus === "SUBMITTED"
                       ? "Pending confirmation..."
                       : `Status: ${liveStatus}`}
                 </h3>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  Polling <code className="text-foreground">/api/pawapay/deposits</code> (attempt{" "}
+                <p className="mt-1.5 text-xs text-[#5C534B]">
+                  Polling <code className="text-[#1A1715]">/api/pawapay/deposits</code> (attempt{" "}
                   {Math.max(1, pollAttempt)}/{MAX_POLL_ATTEMPTS}) · {channel}
                 </p>
-                <div className="mt-4 rounded-xl border border-border bg-secondary/70 p-3 text-left font-mono text-[11px] leading-relaxed text-muted-foreground">
+                <div className="mt-4 rounded-xl border border-[#E8E1D9] bg-white p-3 text-left font-mono text-[11px] leading-relaxed text-[#5C534B]">
                   <div className="flex justify-between gap-2">
                     <span>Amount</span>
-                    <span className="font-bold text-foreground">{ugx(totalChargeUGX)}</span>
+                    <span className="font-bold text-[#1A1715]">{ugx(totalChargeUGX)}</span>
                   </div>
                   <div className="mt-1 flex justify-between gap-2">
                     <span>Phone</span>
-                    <span className="text-foreground">{maskUgPhone(phoneInput)}</span>
+                    <span className="text-[#1A1715]">{maskUgPhone(phoneInput)}</span>
                   </div>
                   {activeDepositId && (
                     <div className="mt-1 flex justify-between gap-2">
                       <span>Deposit ID</span>
-                      <span className="truncate text-primary">{activeDepositId.slice(0, 18)}…</span>
+                      <span className="truncate text-[#C84B10]">
+                        {activeDepositId.slice(0, 18)}…
+                      </span>
                     </div>
                   )}
                 </div>

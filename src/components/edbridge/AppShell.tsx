@@ -180,14 +180,14 @@ function PrototypeRibbon() {
       <div
         role="region"
         aria-label="Prototype notice"
-        className="border-b border-border bg-[#06090a] px-3 py-1 text-xs text-foreground/90"
+        className="border-b border-[#E6DCD1] bg-[#F3EFEA] px-3 py-1.5 text-xs text-[#4F4740]"
       >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <p className="font-medium text-foreground/85">Prototype: sample data, no real money.</p>
+          <p className="font-medium text-[#4F4740]">Prototype: sample data, no real money.</p>
           <button
             type="button"
             onClick={handleOpenFeedback}
-            className="inline-flex min-h-9 items-center rounded-full border border-primary/40 bg-accent px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-9 items-center rounded-full border border-primary/35 bg-white px-3.5 text-xs font-semibold text-[#C84B10] shadow-xs transition-colors hover:bg-[#FFF4EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Send feedback
           </button>
@@ -299,7 +299,7 @@ export function SiteHeader() {
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/85 bg-[#0a0f12]/90 text-foreground backdrop-blur-xl shadow-[0_12px_32px_-20px_rgba(0,0,0,0.9)]">
+    <header className="sticky top-0 z-40 border-b border-[#E8E1D9] bg-[#FAF8F5]/94 text-[#1A1715] backdrop-blur-xl shadow-[0_1px_0_rgba(26,23,21,0.03),0_10px_28px_-22px_rgba(26,23,21,0.22)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         {/* Left: Crisp vector Brand mark + wordmark */}
         <div className="flex shrink-0 items-center justify-start">
