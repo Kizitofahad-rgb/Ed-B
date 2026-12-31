@@ -1,4 +1,4 @@
-import type { FirestoreUserProfile } from "./firestoreRepo";
+import type { AppUserProfile } from "./supabaseRepo";
 import type { Person, SupportRequest } from "./types";
 
 export type FeedBucket = "in-network" | "trending-cross-campus" | "discover";
@@ -102,7 +102,7 @@ interface ViewerTraits {
 }
 
 function extractViewerTraits(
-  profile: FirestoreUserProfile | null,
+  profile: AppUserProfile | null,
   fallbackUser: Person | null,
   viewerCircles: string[],
 ): ViewerTraits {
@@ -130,14 +130,14 @@ function extractViewerTraits(
  */
 export function rankTuitionAppeals(params: {
   requests: SupportRequest[];
-  viewerProfile: FirestoreUserProfile | null;
+  viewerProfile: AppUserProfile | null;
   fallbackViewer: Person | null;
   viewerCircles: string[];
   acceptedConnectionIds: string[];
   repostedIds: string[];
   boostedIds: string[];
   seedPeopleById: Record<string, Person>;
-  directoryById: Record<string, FirestoreUserProfile>;
+  directoryById: Record<string, AppUserProfile>;
 }): RankedAppealItem[] {
   const {
     requests,
@@ -301,10 +301,10 @@ export function rankTuitionAppeals(params: {
  */
 export function rankSuggestedPeople(params: {
   viewerUid: string | null;
-  viewerProfile: FirestoreUserProfile | null;
+  viewerProfile: AppUserProfile | null;
   fallbackViewer: Person | null;
   viewerCircles: string[];
-  directoryUsers: FirestoreUserProfile[];
+  directoryUsers: AppUserProfile[];
   seedPeople: Person[];
   excludedIds: string[];
   maxResults?: number;

@@ -51,16 +51,16 @@ export function VerifiedSupporterBanner({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-r from-[#0284C7]/6 via-card to-primary/8 px-4 py-3 shadow-[var(--shadow-card)]">
-      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
-        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0284C7]/12 sm:mt-0">
+    <div className="flex flex-col gap-3.5 rounded-2xl border border-border bg-gradient-to-r from-[#0284C7]/6 via-card to-primary/8 p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0284C7]/12 sm:mt-0">
           <VerifiedSupporterTick size="md" />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold leading-snug text-foreground">
             Contribute from UGX 1,000 to earn your Ed-Bridge Verified Supporter Tick.
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Shows next to your name across comments, boosts, and your profile (demo payment: no real
             money moved).
           </p>
@@ -70,7 +70,7 @@ export function VerifiedSupporterBanner({
         <button
           type="button"
           onClick={onStartMicroDonation}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-accent px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/20 cursor-pointer"
+          className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-primary/40 bg-accent px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/20 cursor-pointer sm:w-auto"
         >
           <Sparkles className="h-3.5 w-3.5" />
           Try UGX 1,000

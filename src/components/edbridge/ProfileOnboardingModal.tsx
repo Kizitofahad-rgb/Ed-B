@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Handshake,
   Loader2,
+  LogIn,
   Search,
   ShieldCheck,
   Sparkles,
@@ -109,7 +110,7 @@ export function ProfileOnboardingFlow({
   onDismiss,
 }: ProfileOnboardingFlowProps) {
   const prefersReduced = useReducedMotion();
-  const { authUser, cloudProfile, completeOnboarding } = useEdBridge();
+  const { authUser, cloudProfile, completeOnboarding, signInWithGoogle, authError } = useEdBridge();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [idx, setIdx] = useState(0);
@@ -420,6 +421,31 @@ export function ProfileOnboardingFlow({
       {/* Center Single-Question Canvas */}
       <div className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-between px-5 py-6 sm:px-7 sm:py-7">
         <div className="flex-1 overflow-y-auto pr-0.5">
+          {!authUser && idx === 0 ? (
+            <div className="mb-5 rounded-2xl border border-[#EB6424]/25 bg-[#FFF6F0] p-3.5 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#4F4740]">
+                  New here? Sign in with Google to create your real account and save your campus
+                  profile across devices.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={async () => {
+                    const ok = await signInWithGoogle();
+                    if (ok) toast.success("Account connected with Google.");
+                  }}
+                  className="min-h-9 shrink-0 rounded-full px-3.5 text-xs font-bold"
+                >
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  Continue with Google
+                </Button>
+              </div>
+              {authError ? (
+                <p className="mt-2 text-xs leading-relaxed text-destructive">{authError}</p>
+              ) : null}
+            </div>
+          ) : null}
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={activeScreen}

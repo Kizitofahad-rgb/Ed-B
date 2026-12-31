@@ -25,12 +25,12 @@ export function PeopleYouMayKnowRibbon({
   return (
     <section
       aria-label="People you may know"
-      className="overflow-hidden rounded-2xl border border-border bg-card py-4 shadow-[var(--shadow-card)]"
+      className="overflow-hidden rounded-2xl border border-border bg-card py-5 shadow-[var(--shadow-card)]"
     >
       <div className="flex items-center justify-between gap-3 px-4 sm:px-5">
         <div className="min-w-0">
           <h2 className="font-display text-sm font-bold text-foreground">People you may know</h2>
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
             From your university, school, and shared circles
           </p>
         </div>
@@ -45,7 +45,7 @@ export function PeopleYouMayKnowRibbon({
         ) : null}
       </div>
 
-      <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:px-5">
+      <div className="mt-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-1.5 sm:px-5">
         {people.map((person) => {
           const status = getStatus(person.id);
           return (

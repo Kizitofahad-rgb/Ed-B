@@ -180,14 +180,16 @@ function PrototypeRibbon() {
       <div
         role="region"
         aria-label="Prototype notice"
-        className="border-b border-[#E6DCD1] bg-[#F3EFEA] px-3 py-1.5 text-xs text-[#4F4740]"
+        className="border-b border-[#E6DCD1] bg-[#F3EFEA] px-4 py-2 text-xs text-[#4F4740]"
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <p className="font-medium text-[#4F4740]">Prototype: sample data, no real money.</p>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <p className="truncate font-medium text-[#4F4740]">
+            Prototype: sample data, no real money.
+          </p>
           <button
             type="button"
             onClick={handleOpenFeedback}
-            className="inline-flex min-h-9 items-center rounded-full border border-primary/35 bg-white px-3.5 text-xs font-semibold text-[#C84B10] shadow-xs transition-colors hover:bg-[#FFF4EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-primary/35 bg-white px-3 text-[11px] font-semibold text-[#C84B10] shadow-xs transition-colors hover:bg-[#FFF4EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-9 sm:px-3.5 sm:text-xs"
           >
             Send feedback
           </button>
@@ -300,7 +302,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E8E1D9] bg-[#FAF8F5]/94 text-[#1A1715] backdrop-blur-xl shadow-[0_1px_0_rgba(26,23,21,0.03),0_10px_28px_-22px_rgba(26,23,21,0.22)]">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+      <div className="mx-auto flex h-[66px] max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         {/* Left: Crisp vector Brand mark + wordmark */}
         <div className="flex shrink-0 items-center justify-start">
           <Link
@@ -357,7 +359,7 @@ export function SiteHeader() {
         </nav>
 
         {/* Right: Balanced utility controls */}
-        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => {
@@ -372,7 +374,7 @@ export function SiteHeader() {
             aria-pressed={isOffline}
             title={isOffline ? "Switch back online" : "Simulate offline mode"}
             className={cn(
-              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:px-3",
+              "hidden min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:inline-flex",
               isOffline
                 ? "border-amber-500/35 bg-amber-50 text-[#92400E]"
                 : "border-border bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground",
@@ -414,6 +416,7 @@ export function SiteHeader() {
           {authReady && !authUser ? (
             <button
               type="button"
+              title="Sign in or create your Ed-Bridge account with Google"
               onClick={async () => {
                 const ok = await signInWithGoogle();
                 if (ok) toast.success("Signed in with Google.");
@@ -421,7 +424,7 @@ export function SiteHeader() {
               className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-accent px-3 text-[11px] font-bold text-primary whitespace-nowrap transition-colors hover:bg-primary/20 cursor-pointer"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign in</span>
+              <span>Sign in</span>
             </button>
           ) : authUser ? (
             <Link
@@ -435,7 +438,7 @@ export function SiteHeader() {
             >
               <UserAvatar name={realDisplayName} size={34} photoUrl={realAvatarUrl} />
               {profileNeedsSetup ? (
-                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0a0f12] bg-primary" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-primary" />
               ) : null}
             </Link>
           ) : null}

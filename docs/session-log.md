@@ -157,3 +157,19 @@ Expanded the `/design` preview to show the opportunity closing-soon/default card
   - Fixed all three user-flagged contrast/visibility issues: switched `<SiteHeader />` and `<PrototypeRibbon />` (`src/components/edbridge/AppShell.tsx`) from leftover near-black backgrounds to bright warm porcelain so the `"Ed-Bridge"` wordmark pops crisply (and deepened `BrandWordmark` subtitle to `#C84B10`); changed private student monogram badges (`FeedPostCards.tsx`, `pieces.tsx`) from pale peach to vibrant Claude bright orange (`#F57636 → #CE490E`) with a hand-brushed halo so the white Ed-Bridge logo reads unmistakably; rebuilt the home hero banner (`src/routes/index.tsx`) as an Anthropic-style split editorial card with full-clarity Makerere campus photography framed by a curved brush divider, editorial serif headline, and orange brush underline.
   - Also fixed leftover dark-on-dark contrast bugs in `MobileMoneyModal.tsx` (polling status card) and `UssdSimulatorModal.tsx` (feature-phone LCD screen text).
 
+## 2026-12-31 (GitHub Secret Alert Remediation & Vercel Sign-In Reliability)
+- **Built:**
+  - Added `firebase-applet-config.json` to `.gitignore` (keeping the local file intact for AI Studio preview and rule deployments) and added empty `VITE_FIREBASE_*` placeholders to `.env.example` so Vercel deployments can run without committing literal config values to Git.
+  - Updated `src/firebase.ts` to read `VITE_FIREBASE_*` environment variables first with an optional `import.meta.glob` fallback to `firebase-applet-config.json` (preventing broken Vercel builds and SSR crashes when config is missing).
+  - Added `formatFirebaseAuthError` in `src/firebase.ts` and surfaced actionable errors via toast and inline UI in `store.tsx`, `AppShell.tsx`, `student.tsx`, `admin.tsx`, and `ProfileOnboardingModal.tsx` (covering `auth/unauthorized-domain`, blocked popups, API key referrer restrictions, and missing env vars).
+  - Made the header `Sign in` label visible on mobile (`AppShell.tsx`), fixed the leftover `border-[#0a0f12]` badge border, clarified `"Sign in / Sign up with Google"` on `/student`, and added a `"Continue with Google"` account creation banner for signed-out visitors on `/onboarding`.
+
+## 2026-12-31 (Migrate Auth & Database from Firebase to Supabase)
+- **Built:**
+  - Installed `@supabase/supabase-js` and created `src/supabase.ts` reading `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, with `AppAuthUser` mapping, Google OAuth (`signInWithOAuth` using dynamic `redirectTo`), bootstrap admin check (`kizitofahad665@gmail.com`), and human-readable error formatting.
+  - Replaced `src/lib/edbridge/firestoreRepo.ts` with `src/lib/edbridge/supabaseRepo.ts` (renaming `FirestoreUserProfile` → `AppUserProfile`) and deleted `src/firebase.ts`, `src/lib/edbridge/firestoreRepo.ts`, and `src/lib/edbridge/firestoreErrors.ts`.
+  - Updated `src/lib/edbridge/store.tsx`, `src/lib/edbridge/feedAlgorithm.ts`, `src/routes/index.tsx`, `src/routes/admin.tsx`, and `eslint.config.js` (removed `@firebase/eslint-plugin-security-rules`), and replaced all `VITE_FIREBASE_*` placeholders in `.env.example` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+  - Added complete PostgreSQL schema with Row Level Security (RLS) policies and atomic RPC helpers (`record_demo_gift`, `toggle_request_reaction`, `bump_opportunity_counter`) in `supabase/schema.sql`.
+
+
+

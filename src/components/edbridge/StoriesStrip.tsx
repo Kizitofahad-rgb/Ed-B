@@ -76,16 +76,16 @@ export function StoriesStrip({
     <>
       <section
         aria-label="Campus tuition highlights"
-        className="rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-card)]"
+        className="rounded-2xl border border-border bg-card px-4 py-4 shadow-[var(--shadow-card)] sm:px-5"
       >
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-3.5 flex items-center justify-between">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Campus Highlights
           </p>
           <span className="text-[11px] text-muted-foreground">Tap to preview</span>
         </div>
 
-        <div className="flex items-start gap-5 overflow-x-auto pb-1 sm:gap-7">
+        <div className="flex items-start gap-5 overflow-x-auto pb-1.5 sm:gap-7">
           {stories.map((story) => {
             const first = story.items[0];
             const thumb = first?.displayPhotoUrl;

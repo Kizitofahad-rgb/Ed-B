@@ -27,7 +27,7 @@ import {
   peopleById,
   ugx,
 } from "@/lib/edbridge/data";
-import { fetchEvidenceMetaForAdmin } from "@/lib/edbridge/firestoreRepo";
+import { fetchEvidenceMetaForAdmin } from "@/lib/edbridge/supabaseRepo";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest, VerificationState } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -57,6 +57,7 @@ function AdminScreen() {
     isAdmin,
     dbSeeded,
     isLiveDb,
+    authError,
     signInWithGoogle,
     seedDemoData,
   } = useEdBridge();
@@ -102,15 +103,20 @@ function AdminScreen() {
                 : "Sign in with an authorized reviewer Google account to review private student records and publish verified tuition appeals."}
             </p>
             {!authUser ? (
-              <Button
-                className="mt-4 min-h-11 rounded-full px-6 font-bold"
-                onClick={async () => {
-                  const ok = await signInWithGoogle();
-                  if (ok) toast.success("Signed in — checking reviewer access.");
-                }}
-              >
-                <LogIn className="h-4 w-4" /> Sign in with Google
-              </Button>
+              <div className="mt-4 flex flex-col items-center gap-2">
+                <Button
+                  className="min-h-11 rounded-full px-6 font-bold"
+                  onClick={async () => {
+                    const ok = await signInWithGoogle();
+                    if (ok) toast.success("Signed in — checking reviewer access.");
+                  }}
+                >
+                  <LogIn className="h-4 w-4" /> Sign in with Google
+                </Button>
+                {authError ? (
+                  <p className="max-w-md text-xs leading-relaxed text-destructive">{authError}</p>
+                ) : null}
+              </div>
             ) : null}
             <div className="mt-4">
               <Link to="/" className="text-xs font-semibold text-primary hover:underline">

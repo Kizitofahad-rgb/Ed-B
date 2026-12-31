@@ -8,13 +8,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
+import { toast } from "sonner";
 import {
-  auth,
-  signInWithGoogle as firebaseSignInWithGoogle,
-  signOutFromFirebase,
-  testFirestoreConnection,
-} from "../../firebase";
+  formatSupabaseAuthError,
+  isSupabaseConfigured,
+  mapSupabaseUser,
+  signInWithGoogleOAuth,
+  signOutFromSupabase,
+  supabase,
+  testSupabaseConnection,
+  type AppAuthUser,
+} from "../../supabase";
 import {
   addRequestUpdateInDb,
   bumpOpportunityCounterInDb,
@@ -39,9 +43,9 @@ import {
   toggleReactionInDb,
   updateSupportRequestVerificationInDb,
   updateUserProfileInDb,
-  type FirestoreUserProfile,
+  type AppUserProfile,
   type UserProfilePatch,
-} from "./firestoreRepo";
+} from "./supabaseRepo";
 import {
   buildAutoHeadline,
   inferStudyFieldFromCourse,
@@ -151,9 +155,9 @@ export interface FinancialGiftMeta {
 interface Ctx extends State {
   user: (typeof people)[number];
   authReady: boolean;
-  authUser: User | null;
-  cloudProfile: FirestoreUserProfile | null;
-  directoryUsers: FirestoreUserProfile[];
+  authUser: AppAuthUser | null;
+  cloudProfile: AppUserProfile | null;
+  directoryUsers: AppUserProfile[];
   connectionEdges: ConnectionEdge[];
   acceptedConnectionIds: string[];
   incomingConnectionInvites: ConnectionEdge[];
@@ -391,9 +395,9 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
   const [cachedAppeals, setCachedAppeals] = useState<SupportRequest[]>(seedRequests);
   const [authReady, setAuthReady] = useState<boolean>(false);
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [cloudProfile, setCloudProfile] = useState<FirestoreUserProfile | null>(null);
-  const [directoryUsers, setDirectoryUsers] = useState<FirestoreUserProfile[]>([]);
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
+  const [cloudProfile, setCloudProfile] = useState<AppUserProfile | null>(null);
+  const [directoryUsers, setDirectoryUsers] = useState<AppUserProfile[]>([]);
   const [connectionEdges, setConnectionEdges] = useState<ConnectionEdge[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
@@ -401,50 +405,54 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const loadedActivityRef = useRef<Set<string>>(new Set());
 
-  const refreshFromCloudInternal = useCallback(async (user: User | null, adminFlag: boolean) => {
-    try {
-      const [seededFlag, cloudRequests, cloudOpps] = await Promise.all([
-        fetchSeedStatus(),
-        fetchSupportRequestsForUser(user, adminFlag),
-        fetchOpportunities(),
-      ]);
-      setDbSeeded(seededFlag);
-      if (cloudRequests.length > 0 || cloudOpps.length > 0) {
-        setIsLiveDb(true);
-        setState((prev) => ({
-          ...prev,
-          requests: cloudRequests.length > 0 ? cloudRequests : prev.requests,
-          opportunities: cloudOpps.length > 0 ? cloudOpps : prev.opportunities,
-        }));
-      }
-      if (user) {
-        const [uState, cloudNotifs, cloudDir, cloudEdges] = await Promise.all([
-          fetchUserState(user),
-          fetchUserNotifications(user),
-          fetchDirectoryUsers(30),
-          fetchConnectionEdges(user),
+  const refreshFromCloudInternal = useCallback(
+    async (user: AppAuthUser | null, adminFlag: boolean) => {
+      if (!isSupabaseConfigured) return;
+      try {
+        const [seededFlag, cloudRequests, cloudOpps] = await Promise.all([
+          fetchSeedStatus(),
+          fetchSupportRequestsForUser(user, adminFlag),
+          fetchOpportunities(),
         ]);
-        if (cloudDir.length > 0) setDirectoryUsers(cloudDir);
-        setConnectionEdges(cloudEdges);
-        const cloudAcceptedIds = cloudEdges
-          .filter((e) => e.status === "accepted")
-          .map((e) => (e.ownerId === user.uid ? e.targetId : e.ownerId));
-        setState((prev) => ({
-          ...prev,
-          joinedCommunities: uState?.joinedCommunities?.length
-            ? uState.joinedCommunities
-            : prev.joinedCommunities,
-          savedOpportunities: uState?.savedOpportunities ?? prev.savedOpportunities,
-          appliedOpportunities: uState?.appliedOpportunities ?? prev.appliedOpportunities,
-          mentorships: uState?.mentorships ?? prev.mentorships,
-          connections: Array.from(new Set([...prev.connections, ...cloudAcceptedIds])),
-          notifications: cloudNotifs.length > 0 ? cloudNotifs : prev.notifications,
-        }));
+        setDbSeeded(seededFlag);
+        if (cloudRequests.length > 0 || cloudOpps.length > 0) {
+          setIsLiveDb(true);
+          setState((prev) => ({
+            ...prev,
+            requests: cloudRequests.length > 0 ? cloudRequests : prev.requests,
+            opportunities: cloudOpps.length > 0 ? cloudOpps : prev.opportunities,
+          }));
+        }
+        if (user) {
+          const [uState, cloudNotifs, cloudDir, cloudEdges] = await Promise.all([
+            fetchUserState(user),
+            fetchUserNotifications(user),
+            fetchDirectoryUsers(30),
+            fetchConnectionEdges(user),
+          ]);
+          if (cloudDir.length > 0) setDirectoryUsers(cloudDir);
+          setConnectionEdges(cloudEdges);
+          const cloudAcceptedIds = cloudEdges
+            .filter((e) => e.status === "accepted")
+            .map((e) => (e.ownerId === user.uid ? e.targetId : e.ownerId));
+          setState((prev) => ({
+            ...prev,
+            joinedCommunities: uState?.joinedCommunities?.length
+              ? uState.joinedCommunities
+              : prev.joinedCommunities,
+            savedOpportunities: uState?.savedOpportunities ?? prev.savedOpportunities,
+            appliedOpportunities: uState?.appliedOpportunities ?? prev.appliedOpportunities,
+            mentorships: uState?.mentorships ?? prev.mentorships,
+            connections: Array.from(new Set([...prev.connections, ...cloudAcceptedIds])),
+            notifications: cloudNotifs.length > 0 ? cloudNotifs : prev.notifications,
+          }));
+        }
+      } catch {
+        /* keep cached state */
       }
-    } catch {
-      /* keep cached state */
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     try {
@@ -477,12 +485,21 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    void testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, async (u) => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthReady(true);
+      return;
+    }
+    void testSupabaseConnection();
+
+    let active = true;
+    const handleSessionUser = async (rawUser: Parameters<typeof mapSupabaseUser>[0]) => {
+      const u = mapSupabaseUser(rawUser);
+      if (!active) return;
       setAuthUser(u);
       setAuthError(null);
       if (u) {
         const [profile, adminFlag] = await Promise.all([ensureUserProfile(u), checkIsAdmin(u)]);
+        if (!active) return;
         setCloudProfile(profile);
         setIsAdmin(adminFlag);
         if (profile) {
@@ -511,9 +528,21 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         setIsAdmin(false);
         await refreshFromCloudInternal(null, false);
       }
-      setAuthReady(true);
+      if (active) setAuthReady(true);
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      void handleSessionUser(data.session?.user ?? null);
     });
-    return () => unsub();
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      void handleSessionUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, [refreshFromCloudInternal]);
 
   useEffect(() => {
@@ -1995,7 +2024,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
       // Optimistically update local profile snapshot
       setCloudProfile((prev) => {
-        const base: FirestoreUserProfile = prev ?? {
+        const base: AppUserProfile = prev ?? {
           uid: authUser?.uid ?? "local",
           displayName: authUser?.displayName ?? "Member",
           aliasLabel: "Verified Member",
@@ -2026,7 +2055,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
 
   const completeOnboarding: Ctx["completeOnboarding"] = async (opts) => {
     const nextRole = opts?.role ?? "student";
-    const dbRole: FirestoreUserProfile["role"] =
+    const dbRole: AppUserProfile["role"] =
       nextRole === "community"
         ? "mentor"
         : nextRole === "supporter"
@@ -2269,16 +2298,21 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       signInWithGoogle: async () => {
         setAuthError(null);
         try {
-          await firebaseSignInWithGoogle();
+          await signInWithGoogleOAuth();
           return true;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : "Could not complete Google sign-in.";
-          setAuthError(msg);
+          const { message, isCancel } = formatSupabaseAuthError(err);
+          if (!isCancel) {
+            setAuthError(message);
+            toast.error(message, { duration: 7000 });
+          } else {
+            toast.info(message);
+          }
           return false;
         }
       },
       signOutUser: async () => {
-        await signOutFromFirebase();
+        await signOutFromSupabase();
         setState((prev) => ({
           ...prev,
           role: prev.role === "admin" ? "visitor" : prev.role,

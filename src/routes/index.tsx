@@ -17,7 +17,7 @@ import { VerifiedSupporterBanner } from "@/components/edbridge/VerifiedSupporter
 import { Button } from "@/components/ui/button";
 import { CURRENT_USER_ID, people, peopleById } from "@/lib/edbridge/data";
 import { rankSuggestedPeople, rankTuitionAppeals } from "@/lib/edbridge/feedAlgorithm";
-import type { FirestoreUserProfile } from "@/lib/edbridge/firestoreRepo";
+import type { AppUserProfile } from "@/lib/edbridge/supabaseRepo";
 import { useEdBridge } from "@/lib/edbridge/store";
 import type { SupportRequest } from "@/lib/edbridge/types";
 import { cn } from "@/lib/utils";
@@ -80,7 +80,7 @@ function TuitionFeedHome() {
   const sourceRequests = isOffline ? cachedAppeals : requests;
 
   const directoryById = useMemo(() => {
-    const map: Record<string, FirestoreUserProfile> = {};
+    const map: Record<string, AppUserProfile> = {};
     for (const member of directoryUsers) {
       map[member.uid] = member;
     }
@@ -199,13 +199,13 @@ function TuitionFeedHome() {
     <AppShell>
       {/* Signature Makerere Editorial Hero Banner */}
       <div className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6 lg:pt-7">
-        <section className="relative overflow-hidden rounded-3xl border border-[#E8DED4] bg-[#FFFBF7] text-[#1A1715] shadow-[var(--shadow-elegant)]">
+        <section className="relative overflow-hidden rounded-[26px] border border-[#E8DED4] bg-[#FFFBF7] text-[#1A1715] shadow-[var(--shadow-elegant)] sm:rounded-3xl">
           <div className="lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-stretch">
             {/* Editorial porcelain copy column with subtle hand-brushed accents */}
-            <div className="relative overflow-hidden px-6 pb-6 pt-7 sm:px-9 sm:pb-7 sm:pt-9">
+            <div className="relative overflow-hidden px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-9">
               <AnthropicBrushSweep
                 tone="orange"
-                className="absolute -left-10 -top-8 h-56 w-88 opacity-70"
+                className="absolute -left-10 -top-8 h-56 w-88 opacity-65"
               />
               <div className="relative max-w-xl">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#C84B10]">
@@ -213,7 +213,7 @@ function TuitionFeedHome() {
                   <span>Makerere University · Verified Tuition Feed</span>
                 </div>
 
-                <h1 className="font-editorial mt-3.5 text-4xl font-bold leading-[1.06] tracking-tight text-[#1A1715] sm:text-[46px]">
+                <h1 className="font-editorial mt-4 text-[34px] font-bold leading-[1.08] tracking-tight text-[#1A1715] sm:text-[46px]">
                   To rise by{" "}
                   <span className="relative inline-block whitespace-nowrap">
                     lifting others.
@@ -221,15 +221,15 @@ function TuitionFeedHome() {
                   </span>
                 </h1>
 
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#4F4740] sm:text-[15px]">
+                <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-[#4F4740] sm:text-[15px]">
                   Students backing fellow students with verified tuition appeals — private by
                   default or opt-in public, with real peer trust behind every post.
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   <Button
                     onClick={() => navigate({ to: "/student", search: { ask: "1" } })}
-                    className="btn-glow-green min-h-11 rounded-full px-5 text-xs font-bold"
+                    className="btn-glow-green min-h-12 w-full justify-center rounded-full px-5 text-xs font-bold sm:min-h-11 sm:w-auto"
                   >
                     <PlusCircle className="h-4 w-4" aria-hidden="true" />
                     Ask for tuition support
@@ -241,7 +241,7 @@ function TuitionFeedHome() {
                         behavior: "smooth",
                       });
                     }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DFD2C5] bg-white px-4 text-xs font-semibold text-[#1A1715] shadow-xs transition-colors hover:border-[#EB6424]/50 hover:bg-[#FFF6EF] cursor-pointer"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[#DFD2C5] bg-white px-4 text-xs font-semibold text-[#1A1715] shadow-xs transition-colors hover:border-[#EB6424]/50 hover:bg-[#FFF6EF] cursor-pointer sm:w-auto"
                   >
                     <ArrowDown className="h-3.5 w-3.5 text-[#EB6424]" aria-hidden="true" />
                     Browse live feed
@@ -250,7 +250,7 @@ function TuitionFeedHome() {
               </div>
 
               {/* Clean inline metrics strip */}
-              <div className="relative mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#E8D8CA] pt-4 text-xs text-[#5C534B]">
+              <div className="relative mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-[#E8D8CA] pt-4 text-xs text-[#5C534B]">
                 <span>
                   <strong className="font-bold text-[#1A1715] tabular-nums">
                     {rankedVerifiedTuition.length}
@@ -268,7 +268,7 @@ function TuitionFeedHome() {
                 {pendingTuitionCount > 0 ? (
                   <Link
                     to="/admin"
-                    className="ml-auto inline-flex items-center gap-1.5 font-semibold text-[#B45309] hover:underline"
+                    className="inline-flex w-full items-center gap-1.5 font-semibold text-[#B45309] hover:underline sm:ml-auto sm:w-auto"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     {pendingTuitionCount} awaiting verification
@@ -277,8 +277,8 @@ function TuitionFeedHome() {
               </div>
             </div>
 
-            {/* Full-clarity sunlit Makerere campus photography column */}
-            <div className="relative min-h-[216px] overflow-hidden bg-[#2D241E] sm:min-h-[264px] lg:min-h-[340px]">
+            {/* Natural full-clarity Makerere campus photography column */}
+            <div className="relative min-h-[208px] overflow-hidden bg-[#2D241E] sm:min-h-[268px] lg:min-h-[348px]">
               <img
                 src="/assets/edbridge/story_campus_circle.jpg"
                 alt="Makerere students supporting one another on campus"
@@ -287,13 +287,13 @@ function TuitionFeedHome() {
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A1715]/58 via-[#1A1715]/8 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A1715]/55 via-[#1A1715]/8 to-transparent"
               />
               <AnthropicBrushDivider
                 fill="#FFFBF7"
                 className="absolute inset-y-0 -left-px hidden h-full w-16 lg:block"
               />
-              <p className="absolute bottom-3.5 right-4 left-4 text-right text-[11px] font-semibold tracking-wide text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)] lg:left-16">
+              <p className="absolute bottom-3.5 right-4 left-4 text-right text-[11px] font-semibold tracking-wide text-white/95 drop-shadow-[0_1px_8px_rgba(26,18,12,0.7)] lg:left-16">
                 Makerere campus trust network
               </p>
             </div>
@@ -304,10 +304,10 @@ function TuitionFeedHome() {
       {/* Focused Social Home Feed Column */}
       <div
         id="tuition-feed-anchor"
-        className="mx-auto w-full max-w-[680px] px-4 py-6 sm:px-6 lg:py-7"
+        className="mx-auto w-full max-w-[680px] px-4 py-7 sm:px-6 sm:py-8"
       >
         {/* Micro-donation Verified Supporter Blue Tick Banner */}
-        <div className="mb-4">
+        <div className="mb-6">
           <VerifiedSupporterBanner
             verified={verifiedSupporterTick}
             totalDonatedUGX={totalDonatedUGX}
@@ -322,7 +322,7 @@ function TuitionFeedHome() {
         </div>
 
         {/* Instagram-style Stories Circles */}
-        <div className="mb-5">
+        <div className="mb-6">
           <StoriesStrip
             requests={sourceRequests}
             onSupportRequest={(req) => {
@@ -336,7 +336,7 @@ function TuitionFeedHome() {
         <div
           role="tablist"
           aria-label="Filter tuition appeals"
-          className="mb-5 flex items-center gap-1 overflow-x-auto border-b border-border"
+          className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-border"
         >
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.id;
@@ -348,7 +348,7 @@ function TuitionFeedHome() {
                 aria-selected={active}
                 onClick={() => setFilter(tab.id)}
                 className={cn(
-                  "relative -mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-4 text-sm font-semibold transition-colors",
+                  "relative -mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3.5 text-sm font-semibold transition-colors sm:px-4",
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground",
@@ -378,7 +378,7 @@ function TuitionFeedHome() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-7 sm:space-y-8">
             {displayedAppeals.map((item, idx) => {
               const { request, reasonText } = item;
               const connStatus = getConnectionStatus(request.personId);

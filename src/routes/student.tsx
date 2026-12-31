@@ -610,7 +610,7 @@ function StudentDashboardScreen() {
                 }}
                 className="min-h-10 rounded-xl px-4 text-xs font-bold"
               >
-                <LogIn className="h-3.5 w-3.5" /> Sign in with Google
+                <LogIn className="h-3.5 w-3.5" /> Sign in / Sign up with Google
               </Button>
             )}
           </div>
