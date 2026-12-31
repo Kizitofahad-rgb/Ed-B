@@ -83,15 +83,15 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
 
       {/* Stage 1-4: Layered Photography + Animated SVG Bridge */}
       {activeChapter <= 3 && (
-        <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-[#0d1418]">
+        <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-[#FFF9F4] via-[#FFF1E7] to-[#FCE4D4]">
           <img
             src="/assets/edbridge/story_campus_circle.jpg"
             alt="Makerere students supporting each other on campus lawn"
-            className="ken-burns-soft absolute inset-0 h-full w-full object-cover opacity-35"
+            className="ken-burns-soft absolute inset-0 h-full w-full object-cover opacity-[0.14]"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-tr from-[#0E2017]/90 via-[#132B1F]/70 to-[#02A95C]/30"
+            className="absolute inset-0 bg-gradient-to-tr from-[#FFF9F4]/85 via-[#FFF2E8]/60 to-[#EB6424]/18"
           />
 
           <svg
@@ -113,9 +113,9 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                       y1="145"
                       x2={node.x}
                       y2={node.y}
-                      stroke={lit ? "#CEF8A6" : "#8FA89B"}
-                      strokeWidth={lit ? "2.2" : "1.2"}
-                      strokeOpacity={lit ? "0.9" : "0.45"}
+                      stroke={lit ? "#EB6424" : "#A89B8F"}
+                      strokeWidth={lit ? "2.4" : "1.4"}
+                      strokeOpacity={lit ? "0.95" : "0.55"}
                       strokeDasharray={activeChapter === 1 ? "5 5" : undefined}
                       className={lit ? "mint-line-glow transition-all duration-700" : ""}
                     />
@@ -124,23 +124,23 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                     cx={node.x}
                     cy={node.y}
                     r={lit ? 16 : 11}
-                    fill={lit ? "#CEF8A6" : "#1B3A2A"}
-                    stroke={lit ? "#02A95C" : "#6D8A7B"}
+                    fill={lit ? "#FF8A4C" : "#FFFFFF"}
+                    stroke={lit ? "#EB6424" : "#B5A89B"}
                     strokeWidth={2}
-                    opacity={activeChapter === 0 ? 0.55 : 1}
+                    opacity={activeChapter === 0 ? 0.75 : 1}
                     style={{ transitionDelay: `${i * 90}ms` }}
                   />
                   <circle
                     cx={node.x}
                     cy={node.y}
                     r={lit ? 5 : 3}
-                    fill={lit ? "#018749" : "#D1E3D8"}
+                    fill={lit ? "#FFFFFF" : "#C8B8A8"}
                   />
                   <text
                     x={node.x}
                     y={node.y + 29}
                     textAnchor="middle"
-                    fill="#FFFFFF"
+                    fill="#1A1715"
                     fontSize="11"
                     fontWeight="700"
                   >
@@ -161,7 +161,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
               <path
                 d="M110 145 Q182 58 255 72"
                 fill="none"
-                stroke="#CEF8A6"
+                stroke="#EB6424"
                 strokeWidth="2.8"
                 strokeLinecap="round"
                 className="mint-line-glow"
@@ -169,9 +169,9 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
               <path
                 d="M126 145 Q182 88 238 112"
                 fill="none"
-                stroke="#8CE99A"
-                strokeOpacity="0.65"
-                strokeWidth="1.6"
+                stroke="#FF8A4C"
+                strokeOpacity="0.7"
+                strokeWidth="1.8"
                 strokeLinecap="round"
               />
             </g>
@@ -182,24 +182,24 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                   cx="108"
                   cy="145"
                   r="30"
-                  fill="#02A95C"
-                  opacity={activeChapter >= 2 ? 0.4 : 0.25}
+                  fill="#EB6424"
+                  opacity={activeChapter >= 2 ? 0.25 : 0.16}
                 />
               )}
               <circle
                 cx="108"
                 cy="145"
                 r="17"
-                fill={activeChapter === 0 ? "#243D30" : "#FFFFFF"}
-                stroke={activeChapter === 0 ? "#8FA89B" : "#CEF8A6"}
+                fill={activeChapter === 0 ? "#F3EFEA" : "#FFFFFF"}
+                stroke={activeChapter === 0 ? "#A89B8F" : "#EB6424"}
                 strokeWidth="2.5"
               />
-              <circle cx="108" cy="145" r="6" fill={activeChapter === 0 ? "#8FA89B" : "#02A95C"} />
+              <circle cx="108" cy="145" r="6" fill={activeChapter === 0 ? "#A89B8F" : "#EB6424"} />
               <text
                 x="108"
                 y="181"
                 textAnchor="middle"
-                fill="#FFFFFF"
+                fill="#1A1715"
                 fontSize="11"
                 fontWeight="700"
               >
@@ -210,7 +210,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
 
           {activeChapter === 3 && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="grid grid-cols-2 gap-3 rounded-3xl border border-[#CEF8A6]/40 bg-[#0d1418]/90 p-4 shadow-2xl backdrop-blur-xl">
+              <div className="grid grid-cols-2 gap-3 rounded-3xl border border-[#EB6424]/30 bg-white/94 p-4 shadow-xl backdrop-blur-xl">
                 {[
                   { icon: HeartHandshake, label: "Tuition" },
                   { icon: Lightbulb, label: "Mentors" },
@@ -219,7 +219,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white"
+                    className="flex items-center gap-2 rounded-2xl border border-[#E8E1D9] bg-[#FFF8F3] px-3.5 py-2.5 text-xs font-bold text-[#1A1715]"
                   >
                     <item.icon className="h-4 w-4 text-primary" />
                     {item.label}
@@ -233,12 +233,12 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
 
       {/* Stage 5: 3D Perspective Impact Passport with Portrait */}
       {activeChapter === 4 && (
-        <div className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl border border-border/80 bg-gradient-to-br from-[#F3F5F4] to-[#E8F8EE] p-4 [perspective:900px] dark:from-[#101714] dark:to-[#183628]">
-          <div className="visual-sheen w-full max-w-sm rounded-3xl border border-primary/30 bg-gradient-to-br from-white via-[#FFFFFF] to-[#E8F8EE] p-5 text-foreground shadow-[0_24px_60px_-20px_rgba(2,169,92,0.35)] transition-transform duration-700 [transform:rotateY(-8deg)_rotateX(5deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)] dark:from-[#1B2620] dark:to-[#183628]">
+        <div className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl border border-primary/20 bg-gradient-to-br from-[#FFF9F4] to-[#FCE9DC] p-4 [perspective:900px]">
+          <div className="visual-sheen w-full max-w-sm rounded-3xl border border-primary/25 bg-gradient-to-br from-white via-[#FFFBF7] to-[#FFF0E6] p-5 text-[#1A1715] shadow-[0_24px_60px_-20px_rgba(235,100,36,0.3)] transition-transform duration-700 [transform:rotateY(-8deg)_rotateX(5deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)]">
             <div className="flex items-center justify-between">
               <BrandMark size={28} />
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-foreground">
-                <BadgeCheck className="h-3 w-3 text-primary" /> Impact Passport
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
+                <BadgeCheck className="h-3 w-3 text-white" /> Impact Passport
               </span>
             </div>
             <div className="mt-4 flex items-center gap-3">
@@ -276,19 +276,19 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
 
       {/* Stage 6: Sunlit Visual Explore CTA */}
       {activeChapter === 5 && (
-        <div className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-primary/25 p-6 text-center text-white">
+        <div className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-[#FFF9F4] via-[#FFF1E7] to-[#FCE3D3] p-6 text-center text-[#1A1715]">
           <img
             src="/assets/edbridge/story_campus_circle.jpg"
             alt="Makerere University trusted student community"
-            className="ken-burns-soft absolute inset-0 h-full w-full object-cover"
+            className="ken-burns-soft absolute inset-0 h-full w-full object-cover opacity-[0.12]"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0E2017]/95 via-[#132B1F]/80 to-[#132B1F]/65"
+            className="absolute inset-0 bg-gradient-to-t from-[#FFFBF7]/90 via-[#FFF3EB]/75 to-[#FCE3D3]/60"
           />
           <div className="relative z-10 flex flex-col items-center">
             <BrandMark size={52} />
-            <h4 className="font-display mt-4 text-2xl font-bold text-white">
+            <h4 className="font-display mt-4 text-2xl font-bold text-[#1A1715]">
               Ready to bridge a student&apos;s semester?
             </h4>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -301,7 +301,7 @@ function StoryStage({ activeChapter }: { activeChapter: number }) {
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-white/30 bg-white/10 text-white backdrop-blur-md hover:bg-[#26f7ae]/20 hover:text-white"
+                className="border-[#E2D6CA] bg-white/90 text-[#1A1715] backdrop-blur-md hover:border-primary/45 hover:bg-white"
               >
                 <Link to="/opportunities">Student Businesses</Link>
               </Button>
@@ -405,7 +405,7 @@ export function LandingStory() {
                       className={cn(
                         "inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold",
                         isActive
-                          ? "bg-primary text-foreground"
+                          ? "bg-primary text-white"
                           : "border border-border bg-secondary text-muted-foreground",
                       )}
                     >

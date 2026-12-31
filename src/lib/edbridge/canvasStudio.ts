@@ -152,12 +152,12 @@ export async function renderBroadcastCardDataUrl(
     const bgGrad = ctx.createLinearGradient(0, 0, width, height);
     if (isShielded) {
       bgGrad.addColorStop(0, "#0A1912");
-      bgGrad.addColorStop(0.55, "#132B1F");
+      bgGrad.addColorStop(0.55, "#15110E");
       bgGrad.addColorStop(1, "#0E2319");
     } else if (isCircle) {
       bgGrad.addColorStop(0, "#10281C");
       bgGrad.addColorStop(0.6, "#183D2B");
-      bgGrad.addColorStop(1, "#0E2017");
+      bgGrad.addColorStop(1, "#0B0A09");
     } else {
       bgGrad.addColorStop(0, "#F5FAF7");
       bgGrad.addColorStop(0.5, "#FFFFFF");
@@ -175,10 +175,7 @@ export async function renderBroadcastCardDataUrl(
       height * 0.14,
       440,
     );
-    orb.addColorStop(
-      0,
-      isShielded || isCircle ? "rgba(2, 169, 92, 0.34)" : "rgba(2, 169, 92, 0.18)",
-    );
+    orb.addColorStop(0, isShielded || isCircle ? "rgba(255,85,40, 0.34)" : "rgba(255,85,40, 0.18)");
     orb.addColorStop(1, "transparent");
     ctx.fillStyle = orb;
     ctx.fillRect(0, 0, width, height);
@@ -186,7 +183,7 @@ export async function renderBroadcastCardDataUrl(
     // Subtle architectural outer frame
     drawRoundedRect(ctx, 36, 36, width - 72, height - 72, 46);
     ctx.strokeStyle =
-      isShielded || isCircle ? "rgba(206, 248, 166, 0.24)" : "rgba(2, 169, 92, 0.22)";
+      isShielded || isCircle ? "rgba(206, 248, 166, 0.24)" : "rgba(255,85,40, 0.22)";
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -195,7 +192,7 @@ export async function renderBroadcastCardDataUrl(
     let cursorY = isStory ? 96 : 74;
 
     drawRoundedRect(ctx, padX, cursorY, 72, 72, 18);
-    ctx.fillStyle = "#132B1F";
+    ctx.fillStyle = "#15110E";
     ctx.fill();
     ctx.strokeStyle = "rgba(206,248,166,0.4)";
     ctx.lineWidth = 2;
@@ -204,12 +201,12 @@ export async function renderBroadcastCardDataUrl(
       ctx.drawImage(logoImg, padX + 10, cursorY + 10, 52, 52);
     }
 
-    ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#132B1F";
+    ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#15110E";
     ctx.font = "800 34px Plus Jakarta Sans, Inter, sans-serif";
     ctx.textBaseline = "top";
     ctx.fillText("Ed-Bridge", padX + 92, cursorY + 4);
 
-    ctx.fillStyle = isShielded || isCircle ? "#CEF8A6" : "#018749";
+    ctx.fillStyle = isShielded || isCircle ? "#FF805D" : "#018749";
     ctx.font = "600 22px Inter, sans-serif";
     ctx.fillText("MAKERERE VERIFIED SAFETY NET", padX + 92, cursorY + 44);
 
@@ -217,7 +214,7 @@ export async function renderBroadcastCardDataUrl(
 
     // Privacy / Identity Tier Pill
     if (isShielded) {
-      drawPill(ctx, padX, cursorY, "SHIELDED ALIAS · FACE & NAME PROTECTED", "#CEF8A6", "#132B1F");
+      drawPill(ctx, padX, cursorY, "SHIELDED ALIAS · FACE & NAME PROTECTED", "#FF805D", "#15110E");
     } else if (isCircle) {
       drawPill(
         ctx,
@@ -228,7 +225,7 @@ export async function renderBroadcastCardDataUrl(
         "#78350F",
       );
     } else {
-      drawPill(ctx, padX, cursorY, "PUBLIC VERIFIED STUDENT · OPEN SHARE", "#02A95C", "#FFFFFF");
+      drawPill(ctx, padX, cursorY, "PUBLIC VERIFIED STUDENT · OPEN SHARE", "#EB6424", "#FFFFFF");
     }
 
     cursorY += isStory ? 96 : 78;
@@ -245,7 +242,7 @@ export async function renderBroadcastCardDataUrl(
       // Shield emblem circle
       ctx.beginPath();
       ctx.arc(padX + 68, cursorY + (isStory ? 100 : 75), 42, 0, Math.PI * 2);
-      ctx.fillStyle = "#02A95C";
+      ctx.fillStyle = "#EB6424";
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "800 32px Plus Jakarta Sans, sans-serif";
@@ -259,7 +256,7 @@ export async function renderBroadcastCardDataUrl(
       ctx.textBaseline = "top";
       ctx.fillText(req.aliasLabel, padX + 132, cursorY + (isStory ? 52 : 34));
 
-      ctx.fillStyle = "#CEF8A6";
+      ctx.fillStyle = "#FF805D";
       ctx.font = "500 24px Inter, sans-serif";
       ctx.fillText(
         "Real name & photo kept private from classmates",
@@ -289,17 +286,17 @@ export async function renderBroadcastCardDataUrl(
       } else {
         ctx.beginPath();
         ctx.arc(cx, cy, avatarR, 0, Math.PI * 2);
-        ctx.fillStyle = "#02A95C";
+        ctx.fillStyle = "#EB6424";
         ctx.fill();
       }
 
       const textX = padX + 34 + avatarR * 2 + 28;
-      ctx.fillStyle = isCircle ? "#FFFFFF" : "#132B1F";
+      ctx.fillStyle = isCircle ? "#FFFFFF" : "#15110E";
       ctx.font = "800 34px Plus Jakarta Sans, sans-serif";
       ctx.textBaseline = "top";
       ctx.fillText(person?.name ?? req.aliasLabel, textX, cursorY + (isStory ? 56 : 36));
 
-      ctx.fillStyle = isCircle ? "#CEF8A6" : "#018749";
+      ctx.fillStyle = isCircle ? "#FF805D" : "#018749";
       ctx.font = "600 24px Inter, sans-serif";
       ctx.fillText(
         person?.headline ?? "Makerere University",
@@ -311,13 +308,13 @@ export async function renderBroadcastCardDataUrl(
     }
 
     // Request Category & Title
-    ctx.fillStyle = isShielded || isCircle ? "#CEF8A6" : "#018749";
+    ctx.fillStyle = isShielded || isCircle ? "#FF805D" : "#018749";
     ctx.font = "700 25px Inter, sans-serif";
     ctx.textBaseline = "top";
     ctx.fillText(`${req.category.toUpperCase()} · VERIFIED NEED`, padX, cursorY);
     cursorY += 44;
 
-    ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#132B1F";
+    ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#15110E";
     ctx.font = isStory
       ? "800 56px Plus Jakarta Sans, sans-serif"
       : "800 44px Plus Jakarta Sans, sans-serif";
@@ -351,11 +348,11 @@ export async function renderBroadcastCardDataUrl(
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#132B1F";
+      ctx.fillStyle = isShielded || isCircle ? "#FFFFFF" : "#15110E";
       ctx.font = "800 38px Plus Jakarta Sans, sans-serif";
       ctx.fillText(`${ugx(raised)} raised`, padX + 34, cursorY + (isStory ? 36 : 24));
 
-      ctx.fillStyle = isShielded || isCircle ? "#CEF8A6" : "#018749";
+      ctx.fillStyle = isShielded || isCircle ? "#FF805D" : "#018749";
       ctx.font = "700 28px Inter, sans-serif";
       ctx.fillText(
         `of ${ugx(req.amountNeeded)} (${pct}%) · ${req.supporters} supporters`,
@@ -371,17 +368,17 @@ export async function renderBroadcastCardDataUrl(
       ctx.fill();
 
       drawRoundedRect(ctx, padX + 34, barY, Math.max(28, (barW * pct) / 100), 22, 11);
-      ctx.fillStyle = "#02A95C";
+      ctx.fillStyle = "#EB6424";
       ctx.fill();
     }
 
     // Bottom Direct Settlement Guarantee & Link Bar
     const footerY = height - (isStory ? 270 : 178);
     drawRoundedRect(ctx, padX, footerY, width - padX * 2, isStory ? 190 : 118, 28);
-    ctx.fillStyle = isShielded || isCircle ? "#CEF8A6" : "#132B1F";
+    ctx.fillStyle = isShielded || isCircle ? "#FF805D" : "#15110E";
     ctx.fill();
 
-    ctx.fillStyle = isShielded || isCircle ? "#132B1F" : "#CEF8A6";
+    ctx.fillStyle = isShielded || isCircle ? "#15110E" : "#FF805D";
     ctx.font = "800 28px Plus Jakarta Sans, sans-serif";
     ctx.fillText(
       `Planned: ${DISBURSEMENT_META[req.disbursementMode].badge}`,
@@ -398,7 +395,7 @@ export async function renderBroadcastCardDataUrl(
     );
 
     if (isStory) {
-      ctx.fillStyle = isShielded || isCircle ? "#132B1F" : "#A8F0C4";
+      ctx.fillStyle = isShielded || isCircle ? "#15110E" : "#FFD1BE";
       ctx.font = "700 22px Inter, sans-serif";
       ctx.fillText(
         "Tap link in bio / reply to back with MTN MoMo or Mentorship",
@@ -417,7 +414,7 @@ export async function renderBroadcastCardDataUrl(
     if (coverImg) {
       drawImageCover(ctx, coverImg, 0, 0, width, photoH);
     } else {
-      ctx.fillStyle = "#132B1F";
+      ctx.fillStyle = "#15110E";
       ctx.fillRect(0, 0, width, photoH);
     }
 
@@ -425,7 +422,7 @@ export async function renderBroadcastCardDataUrl(
     const scrim = ctx.createLinearGradient(0, 0, 0, height);
     scrim.addColorStop(0, "rgba(10, 25, 18, 0.55)");
     scrim.addColorStop(photoH / height - 0.08, "rgba(19, 43, 31, 0.72)");
-    scrim.addColorStop(photoH / height + 0.02, "#132B1F");
+    scrim.addColorStop(photoH / height + 0.02, "#15110E");
     scrim.addColorStop(1, "#0B1912");
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, width, height);
@@ -433,7 +430,7 @@ export async function renderBroadcastCardDataUrl(
     // Header brand badge
     let cursorY = isStory ? 82 : 58;
     drawRoundedRect(ctx, padX, cursorY, 70, 70, 18);
-    ctx.fillStyle = "#132B1F";
+    ctx.fillStyle = "#15110E";
     ctx.fill();
     if (logoImg) ctx.drawImage(logoImg, padX + 10, cursorY + 10, 50, 50);
 
@@ -445,7 +442,7 @@ export async function renderBroadcastCardDataUrl(
       padX + 88,
       cursorY + 6,
     );
-    ctx.fillStyle = "#CEF8A6";
+    ctx.fillStyle = "#FF805D";
     ctx.font = "600 21px Inter, sans-serif";
     ctx.fillText(
       biz.kind === "Student Business"
@@ -457,14 +454,14 @@ export async function renderBroadcastCardDataUrl(
 
     // Floating badges on photo bottom
     const badgeY = photoH - 110;
-    const w1 = drawPill(ctx, padX, badgeY, biz.businessCategory ?? biz.kind, "#FFFFFF", "#132B1F");
+    const w1 = drawPill(ctx, padX, badgeY, biz.businessCategory ?? biz.kind, "#FFFFFF", "#15110E");
     if (biz.hiringStudents) {
-      drawPill(ctx, padX + w1 + 18, badgeY, "HIRING PEERS", "#CEF8A6", "#132B1F");
+      drawPill(ctx, padX + w1 + 18, badgeY, "HIRING PEERS", "#FF805D", "#15110E");
     }
 
     // Body content
     cursorY = photoH + (isStory ? 44 : 26);
-    ctx.fillStyle = "#CEF8A6";
+    ctx.fillStyle = "#FF805D";
     ctx.font = "700 26px Inter, sans-serif";
     ctx.fillText(`${biz.founderLabel ?? biz.org} · ${biz.location}`, padX, cursorY);
     cursorY += 44;
@@ -490,22 +487,22 @@ export async function renderBroadcastCardDataUrl(
 
     // Price & Patron Strip
     cursorY += isStory ? 34 : 18;
-    const wOffer = drawPill(ctx, padX, cursorY, biz.compensation, "#02A95C", "#FFFFFF");
+    const wOffer = drawPill(ctx, padX, cursorY, biz.compensation, "#EB6424", "#FFFFFF");
     drawPill(
       ctx,
       padX + wOffer + 18,
       cursorY,
       `${biz.patronsCount ?? 0} Patrons · ${biz.boostedCount ?? 0} Boosts`,
       "rgba(255,255,255,0.12)",
-      "#CEF8A6",
+      "#FF805D",
     );
 
     // Footer CTA
     const footerY = height - (isStory ? 230 : 136);
     drawRoundedRect(ctx, padX, footerY, width - padX * 2, isStory ? 150 : 92, 26);
-    ctx.fillStyle = "#CEF8A6";
+    ctx.fillStyle = "#FF805D";
     ctx.fill();
-    ctx.fillStyle = "#132B1F";
+    ctx.fillStyle = "#15110E";
     ctx.font = "800 28px Plus Jakarta Sans, sans-serif";
     ctx.fillText(
       "Order, Refer a Peer & Boost on Ed-Bridge",
@@ -548,11 +545,11 @@ export async function renderCertificateDataUrl(params: {
   ctx.fillRect(0, 0, width, height);
 
   // Subtle top-right & bottom-left forest corner accents
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.fillRect(0, 0, 120, height);
 
   // Mint vertical accent strip next to forest spine
-  ctx.fillStyle = "#02A95C";
+  ctx.fillStyle = "#EB6424";
   ctx.fillRect(120, 0, 14, height);
 
   // Subtle decorative lattice watermark in background
@@ -572,7 +569,7 @@ export async function renderCertificateDataUrl(params: {
   ctx.lineWidth = 4;
   ctx.strokeRect(172, 48, width - 220, height - 96);
 
-  ctx.strokeStyle = "#132B1F";
+  ctx.strokeStyle = "#15110E";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(186, 62, width - 248, height - 124);
 
@@ -597,7 +594,7 @@ export async function renderCertificateDataUrl(params: {
   drawRoundedRect(ctx, 26, 56, 68, 68, 16);
   ctx.fillStyle = "#1B3D2C";
   ctx.fill();
-  ctx.strokeStyle = "#CEF8A6";
+  ctx.strokeStyle = "#FF805D";
   ctx.lineWidth = 2;
   ctx.stroke();
   if (logoImg) ctx.drawImage(logoImg, 35, 65, 50, 50);
@@ -605,7 +602,7 @@ export async function renderCertificateDataUrl(params: {
   ctx.save();
   ctx.translate(60, height - 90);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = "#CEF8A6";
+  ctx.fillStyle = "#FF805D";
   ctx.font = "700 20px Inter, sans-serif";
   ctx.fillText("ED-BRIDGE · MAKERERE UNIVERSITY SAFETY NET · VERIFIED CREDENTIAL", 0, 0);
   ctx.restore();
@@ -628,11 +625,11 @@ export async function renderCertificateDataUrl(params: {
   // Main Certificate Heading
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.font = "700 54px Georgia, Times New Roman, serif";
   ctx.fillText("Certificate of Campus Impact & Allyship", centerX, 178);
 
-  ctx.fillStyle = "#5C6663";
+  ctx.fillStyle = "#A8A099";
   ctx.font = "600 22px Inter, sans-serif";
   ctx.fillText("THIS RECOGNITION IS OFFICIALLY CONFERRED UPON", centerX, 264);
 
@@ -654,7 +651,7 @@ export async function renderCertificateDataUrl(params: {
   ctx.fillText(recipientHeadline, centerX, 426);
 
   // Designation Title
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.font = "800 32px Plus Jakarta Sans, Inter, sans-serif";
   ctx.fillText(certificate.tierTitle, centerX, 488);
 
@@ -697,7 +694,7 @@ export async function renderCertificateDataUrl(params: {
     ctx.font = "800 30px Plus Jakarta Sans, sans-serif";
     ctx.fillText(p.val, bx + boxW / 2, by + 22);
 
-    ctx.fillStyle = "#5C6663";
+    ctx.fillStyle = "#A8A099";
     ctx.font = "600 18px Inter, sans-serif";
     ctx.fillText(p.lbl, bx + boxW / 2, by + 66);
   });
@@ -705,17 +702,17 @@ export async function renderCertificateDataUrl(params: {
   // Bottom Signature & Gold Embossed Seal Row
   const sigY = 890;
   ctx.textAlign = "left";
-  ctx.strokeStyle = "#132B1F";
+  ctx.strokeStyle = "#15110E";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(250, sigY + 46);
   ctx.lineTo(590, sigY + 46);
   ctx.stroke();
 
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.font = "700 22px Georgia, serif";
   ctx.fillText("Ed-Bridge Governance Desk", 250, sigY + 12);
-  ctx.fillStyle = "#5C6663";
+  ctx.fillStyle = "#A8A099";
   ctx.font = "500 18px Inter, sans-serif";
   ctx.fillText("Verification & Safeguarding Lead · Makerere Pilot", 250, sigY + 60);
 
@@ -729,17 +726,17 @@ export async function renderCertificateDataUrl(params: {
 
   ctx.beginPath();
   ctx.arc(sealX, sealY, 60, 0, Math.PI * 2);
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.fill();
 
   ctx.beginPath();
   ctx.arc(sealX, sealY, 54, 0, Math.PI * 2);
-  ctx.strokeStyle = "#CEF8A6";
+  ctx.strokeStyle = "#FF805D";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#CEF8A6";
+  ctx.fillStyle = "#FF805D";
   ctx.font = "800 18px Inter, sans-serif";
   ctx.fillText("ED-BRIDGE", sealX, sealY - 26);
   ctx.fillStyle = "#FFFFFF";
@@ -751,10 +748,10 @@ export async function renderCertificateDataUrl(params: {
 
   // Right Metadata Block (LinkedIn Credential ID & Verification)
   ctx.textAlign = "right";
-  ctx.fillStyle = "#132B1F";
+  ctx.fillStyle = "#15110E";
   ctx.font = "700 20px Inter, sans-serif";
   ctx.fillText(`Credential ID: ${certificate.credentialId}`, width - 108, sigY + 6);
-  ctx.fillStyle = "#5C6663";
+  ctx.fillStyle = "#A8A099";
   ctx.font = "500 18px Inter, sans-serif";
   ctx.fillText(`Issued: ${certificate.issuedDate}`, width - 108, sigY + 38);
   ctx.fillStyle = "#018749";

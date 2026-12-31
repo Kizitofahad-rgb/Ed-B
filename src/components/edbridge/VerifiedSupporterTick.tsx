@@ -16,7 +16,7 @@ export function VerifiedSupporterTick({
       title={title}
       aria-label={title}
     >
-      <BadgeCheck className={`${cls} verified-tick-glow fill-[#38bdf8]/18`} strokeWidth={2.25} />
+      <BadgeCheck className={`${cls} verified-tick-glow fill-[#0284C7]/14`} strokeWidth={2.25} />
     </span>
   );
 }
@@ -32,7 +32,7 @@ export function VerifiedSupporterBanner({
 }) {
   if (verified) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#38bdf8]/30 bg-card px-4 py-3 shadow-[var(--shadow-card)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0284C7]/25 bg-card px-4 py-3 shadow-[var(--shadow-card)]">
         <div className="flex min-w-0 items-center gap-2.5">
           <VerifiedSupporterTick size="md" />
           <div className="min-w-0">
@@ -43,7 +43,7 @@ export function VerifiedSupporterBanner({
             </p>
           </div>
         </div>
-        <span className="shrink-0 text-[11px] font-semibold text-[#38bdf8]">
+        <span className="shrink-0 text-[11px] font-semibold text-[#0284C7]">
           Verified demo badge
         </span>
       </div>
@@ -51,9 +51,9 @@ export function VerifiedSupporterBanner({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-r from-[#38bdf8]/8 via-card to-primary/8 px-4 py-3 shadow-[var(--shadow-card)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-r from-[#0284C7]/6 via-card to-primary/8 px-4 py-3 shadow-[var(--shadow-card)]">
       <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
-        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#38bdf8]/14 sm:mt-0">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0284C7]/12 sm:mt-0">
           <VerifiedSupporterTick size="md" />
         </span>
         <div className="min-w-0">

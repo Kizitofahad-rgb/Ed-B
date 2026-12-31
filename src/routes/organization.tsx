@@ -155,7 +155,7 @@ function OrganizationScreen() {
                 "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold",
                 partner.authorization.nameAndLogoAuthorized
                   ? "bg-accent text-primary"
-                  : "bg-[#f5c97b]/12 text-[#f5c97b]",
+                  : "bg-amber-500/12 text-[#B45309]",
               )}
             >
               {partner.authorization.nameAndLogoAuthorized ? (
@@ -360,7 +360,7 @@ function OrganizationScreen() {
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold",
                           ref.membershipVerificationStatus === "pending-partner-check"
-                            ? "bg-[#f5c97b]/12 text-[#f5c97b]"
+                            ? "bg-amber-500/12 text-[#B45309]"
                             : "bg-accent text-primary",
                         )}
                       >
@@ -602,7 +602,7 @@ function OrganizationScreen() {
 
             {/* 7 Mutual Commitments Matrix */}
             <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-              <div className="mb-3 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/12 px-3 py-2 text-xs font-bold text-[#f5c97b]">
+              <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/12 px-3 py-2 text-xs font-bold text-[#B45309]">
                 {PARTNER_CHARTER_HEADER}
               </div>
               <h2 className="text-sm font-bold text-foreground">

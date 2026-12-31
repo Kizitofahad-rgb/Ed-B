@@ -20,8 +20,8 @@ export function TrustScoreRing({ score, size = 112, className }: Props) {
         <defs>
           <linearGradient id="edbridge-trust-grad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#018749" />
-            <stop offset="55%" stopColor="#02A95C" />
-            <stop offset="100%" stopColor="#8CE99A" />
+            <stop offset="55%" stopColor="#EB6424" />
+            <stop offset="100%" stopColor="#FF8A4C" />
           </linearGradient>
         </defs>
         <circle

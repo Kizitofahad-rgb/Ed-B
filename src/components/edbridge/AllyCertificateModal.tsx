@@ -196,7 +196,7 @@ export function AllyCertificateModal({
             />
           )}
           {!allyCertificate.unlocked ? (
-            <div className="flex items-center justify-between gap-2 border-t border-border bg-[#0d1418] px-4 py-2.5 text-xs text-primary">
+            <div className="flex items-center justify-between gap-2 border-t border-primary/20 bg-[#FFF4EC] px-4 py-2.5 text-xs text-[#C84B10]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Lock className="h-3.5 w-3.5" />
                 {allyCertificate.remainingSteps} more broadcast step

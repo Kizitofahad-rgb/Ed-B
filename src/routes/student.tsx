@@ -1,32 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   BadgeCheck,
+  Bookmark,
   Briefcase,
   Camera,
   Check,
   CheckCircle2,
   Circle,
+  Clock,
   EyeOff,
+  Loader2,
   Lock,
   LogIn,
   LogOut,
+  Pencil,
   PlusCircle,
   Repeat2,
+  Share2,
   Shield,
+  Sparkles,
   Upload,
   UserCheck,
   UserPlus,
+  Users,
 } from "lucide-react";
-import { AppShell, PageHeader } from "@/components/edbridge/AppShell";
+import { AppShell } from "@/components/edbridge/AppShell";
 import { VerifiedSupporterTick } from "@/components/edbridge/VerifiedSupporterTick";
-import {
-  EmptyStateCard,
-  SectionHeader,
-  SupportRequestCard,
-  UserAvatar,
-} from "@/components/edbridge/pieces";
+import { EmptyStateCard, SupportRequestCard, UserAvatar } from "@/components/edbridge/pieces";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,7 +49,15 @@ import {
   peopleById,
   ugx,
 } from "@/lib/edbridge/data";
+import { formatSupportMilestone, rankSuggestedPeople } from "@/lib/edbridge/feedAlgorithm";
+import { compressAvatarToDataUrl } from "@/lib/edbridge/imageUpload";
 import { useEdBridge } from "@/lib/edbridge/store";
+import {
+  EDUCATION_LEVELS,
+  UGANDA_UNIVERSITIES,
+  findUniversity,
+  getYearOptionsForLevel,
+} from "@/lib/edbridge/ugandaUniversities";
 import type {
   AudienceScope,
   DisbursementMode,
@@ -87,8 +97,18 @@ function StudentDashboardScreen() {
   const { ask } = Route.useSearch();
   const {
     requests,
+    opportunities,
     joinedCommunities,
-    connections,
+    user,
+    directoryUsers,
+    acceptedConnectionIds,
+    incomingConnectionInvites,
+    outgoingConnectionInvites,
+    getConnectionStatus,
+    sendConnectionInvite,
+    acceptConnectionInvite,
+    declineConnectionInvite,
+    removeConnection,
     repostedRequestIds,
     impact,
     savedOpportunities,
@@ -99,75 +119,211 @@ function StudentDashboardScreen() {
     syncQueuedDonations,
     isOffline,
     authUser,
+    cloudProfile,
+    profileNeedsSetup,
     isAdmin,
-    isLiveDb,
     authError,
     signInWithGoogle,
     signOutUser,
+    saveUserProfile,
     createRequest,
     joinCommunity,
-    toggleConnection,
   } = useEdBridge();
   const pendingQueued = queuedDonations.filter((q) => q.status === "queued");
-  const currentUser = peopleById[CURRENT_USER_ID];
-  const displayName = authUser?.displayName ?? currentUser?.name ?? "Kizito Fahad";
-  const myRequests = requests.filter(
-    (r) => r.personId === CURRENT_USER_ID || (authUser && r.personId === authUser.uid),
+  const guestSampleUser = peopleById[CURRENT_USER_ID];
+  const displayName = authUser
+    ? cloudProfile?.displayName || authUser.displayName || "New Member"
+    : guestSampleUser?.name || "Guest Preview";
+  const displayUsername = authUser ? cloudProfile?.username || "" : "";
+  const displayBio = authUser ? cloudProfile?.bio || "" : guestSampleUser?.bio || "";
+  const realAvatarUrl = authUser
+    ? cloudProfile?.avatarDataUrl || cloudProfile?.photoURL || authUser.photoURL || null
+    : undefined;
+  const academicLine = authUser
+    ? [
+        cloudProfile?.universityName,
+        cloudProfile?.college,
+        cloudProfile?.course,
+        cloudProfile?.year,
+      ]
+        .filter(Boolean)
+        .join(" · ") ||
+      cloudProfile?.headline ||
+      (profileNeedsSetup ? "Finish setting up your campus profile" : "Ed-Bridge Member")
+    : [
+        guestSampleUser?.college,
+        guestSampleUser?.course,
+        guestSampleUser?.year ? `Year ${guestSampleUser.year}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [profileTab, setProfileTab] = useState<"reshares" | "requests" | "saved" | "network">(
+    "reshares",
   );
-  const myRepostCount = repostedRequestIds.length;
-  const myFinancialCount = impact.filter((ev) => ev.type === "financial").length;
-  const mySupportLabel =
-    myFinancialCount > 0
-      ? "Tuition Backer"
-      : myRepostCount > 0
-        ? "Circle Amplifier"
-        : "Getting Started";
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editUsername, setEditUsername] = useState("");
+  const [editBio, setEditBio] = useState("");
+  const [editUniId, setEditUniId] = useState("");
+  const [editCollege, setEditCollege] = useState("");
+  const [editLevel, setEditLevel] = useState("");
+  const [editCourse, setEditCourse] = useState("");
+  const [editYear, setEditYear] = useState("");
 
-  // Rank connected peers purely by support offered (reposts & backing) — never vanity follower counts
-  const supportScoreFor = (personId: string) => {
-    const p = peopleById[personId];
-    if (!p) return { score: 0, tier: "Peer Supporter", detail: "In your campus circle" };
-    const offersFinancial = p.offers.includes("financial") ? 3 : 0;
-    const offersAmplify = p.offers.includes("amplification") ? 2 : 0;
-    const offersReferral = p.offers.includes("referral") ? 1 : 0;
-    const base = offersFinancial + offersAmplify + offersReferral;
-    if (offersFinancial) {
-      return {
-        score: base + 1,
-        tier: "Tuition Backer",
-        detail: "Backs verified tuition appeals & shares in circle",
-      };
-    }
-    if (offersAmplify) {
-      return {
-        score: base,
-        tier: "Circle Amplifier",
-        detail: "Reposts tuition needs to reach more students",
-      };
-    }
-    if (offersReferral) {
-      return {
-        score: base,
-        tier: "Active Peer",
-        detail: "Connects students to trusted campus support",
-      };
-    }
-    return { score: 0, tier: "Member", detail: "Part of your Makerere network" };
+  const openEditProfile = () => {
+    setEditName(cloudProfile?.displayName || authUser?.displayName || "");
+    setEditUsername(cloudProfile?.username || "");
+    setEditBio(cloudProfile?.bio || "");
+    setEditUniId(cloudProfile?.universityId || "");
+    setEditCollege(cloudProfile?.college || "");
+    setEditLevel(cloudProfile?.educationLevel || "");
+    setEditCourse(cloudProfile?.course || "");
+    setEditYear(cloudProfile?.year || "");
+    setEditProfileOpen(true);
   };
 
-  const connectedPeers = connections
-    .map((id) => peopleById[id])
-    .filter((p): p is NonNullable<typeof p> => Boolean(p) && p.id !== CURRENT_USER_ID)
-    .map((p) => ({ person: p, ...supportScoreFor(p.id) }))
-    .sort((a, b) => b.score - a.score);
+  const handleAvatarUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const dataUrl = await compressAvatarToDataUrl(file);
+      const ok = await saveUserProfile({ avatarDataUrl: dataUrl });
+      if (ok) {
+        toast.success("Profile photo updated.");
+      } else {
+        toast.message("Photo preview updated on this device.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update photo.");
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
 
-  const suggestedPeers = people
-    .filter((p) => p.id !== CURRENT_USER_ID && !connections.includes(p.id))
-    .slice(0, 3);
+  const handleSaveEditProfile = async () => {
+    if (editName.trim().length < 2) {
+      toast.error("Please enter a display name.");
+      return;
+    }
+    setEditSaving(true);
+    const uniObj = findUniversity(editUniId);
+    const ok = await saveUserProfile({
+      displayName: editName.trim(),
+      username: editUsername,
+      bio: editBio.trim(),
+      universityId: editUniId,
+      universityName: uniObj ? uniObj.shortName : cloudProfile?.universityName || "",
+      college: editCollege.trim(),
+      educationLevel: editLevel,
+      course: editCourse.trim(),
+      year: editYear,
+      profileCompleted: Boolean(editUniId || editCourse.trim() || cloudProfile?.profileCompleted),
+    });
+    setEditSaving(false);
+    if (ok) {
+      setEditProfileOpen(false);
+      toast.success("Profile saved.");
+    } else {
+      toast.error("Could not save changes. Check your connection.");
+    }
+  };
+
+  const myRequests = requests.filter((r) =>
+    authUser ? r.personId === authUser.uid : r.personId === CURRENT_USER_ID,
+  );
+  const resharedRequests = requests.filter((r) => repostedRequestIds.includes(r.id));
+  const savedOppItems = opportunities.filter((o) => savedOpportunities.includes(o.id));
+  const financialPeopleSupported = impact.filter((ev) => ev.type === "financial").length;
+  const peerActionsCount = impact.filter((ev) => ev.type !== "join").length;
+  const totalSupportedCount = Math.max(financialPeopleSupported, peerActionsCount);
+
+  const resolveMemberMeta = (id: string) => {
+    const dir = directoryUsers.find((u) => u.uid === id);
+    if (dir) {
+      return {
+        id: dir.uid,
+        name: dir.displayName,
+        headline: dir.headline || dir.course || dir.universityName || "Ed-Bridge Member",
+        universityLine: [dir.universityName, dir.college].filter(Boolean).join(" · "),
+        photoUrl: dir.avatarDataUrl || dir.photoURL || undefined,
+        photoKey: undefined,
+        isSupporter: (dir.totalDonatedUGX ?? 0) > 0,
+      };
+    }
+    const seed = peopleById[id];
+    if (seed) {
+      return {
+        id: seed.id,
+        name: seed.name,
+        headline: seed.headline,
+        universityLine: [seed.college ?? "Makerere", seed.year ? `Year ${seed.year}` : ""]
+          .filter(Boolean)
+          .join(" · "),
+        photoUrl: undefined,
+        photoKey: seed.photoKey,
+        isSupporter: seed.offers.includes("financial"),
+      };
+    }
+    return {
+      id,
+      name: "Campus Member",
+      headline: "Verified Ed-Bridge network",
+      universityLine: "",
+      photoUrl: undefined,
+      photoKey: undefined,
+      isSupporter: false,
+    };
+  };
+
+  const connectedPeers = acceptedConnectionIds
+    .filter((id) => id !== CURRENT_USER_ID && id !== authUser?.uid)
+    .map((id) => resolveMemberMeta(id))
+    .sort((a, b) => Number(b.isSupporter) - Number(a.isSupporter));
+
+  const incomingInviteCards = incomingConnectionInvites.map((edge) => ({
+    edge,
+    member: resolveMemberMeta(edge.ownerId),
+  }));
+
+  const outgoingInviteIds = Array.from(new Set(outgoingConnectionInvites.map((e) => e.targetId)));
+  const outgoingInviteCards = outgoingInviteIds.map((id) => resolveMemberMeta(id));
+
+  const suggestedPeople = rankSuggestedPeople({
+    viewerUid: authUser?.uid ?? null,
+    viewerProfile: cloudProfile,
+    fallbackViewer: user,
+    viewerCircles: joinedCommunities,
+    directoryUsers,
+    seedPeople: people.filter((p) => p.id !== CURRENT_USER_ID),
+    excludedIds: [
+      ...acceptedConnectionIds,
+      ...incomingConnectionInvites.map((e) => e.ownerId),
+      ...outgoingInviteIds,
+    ],
+    maxResults: 6,
+  });
 
   const suggestedCircles = communities
     .filter((c) => c.kind !== "organization" || c.id === "mak-alumni")
     .slice(0, 5);
+
+  const handleShareProfile = async () => {
+    const shareUrl = `${window.location.origin}/student`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Profile link copied.");
+      } else {
+        toast.info("Share this page URL with your campus circle.");
+      }
+    } catch {
+      toast.info("Share this page URL with your campus circle.");
+    }
+  };
 
   const [showCreateDialog, setShowCreateDialog] = useState(ask === "1");
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -182,7 +338,7 @@ function StudentDashboardScreen() {
   const [title, setTitle] = useState("");
   const [why, setWhy] = useState("");
   const [yearOfStudy, setYearOfStudy] = useState(
-    currentUser?.year ? `Year ${currentUser.year}` : "Year 2",
+    cloudProfile?.year || (guestSampleUser?.year ? `Year ${guestSampleUser.year}` : "Year 2"),
   );
   const [displayPhotoUrl, setDisplayPhotoUrl] = useState<string | undefined>(undefined);
   const [disclosure, setDisclosure] = useState<DisclosureLevel>("shielded-alias");
@@ -287,425 +443,353 @@ function StudentDashboardScreen() {
 
   return (
     <AppShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-        <PageHeader
-          eyebrow="ME"
-          title={displayName}
-          subtitle={`${currentUser?.headline ?? "Makerere Student"} · ${joinedCommunities.length} circles joined`}
-          action={
-            <Button onClick={openRequestFlow} className="min-h-11">
-              <PlusCircle className="h-4.5 w-4.5" /> Ask for support
-            </Button>
-          }
-        />
-
-        {/* Desktop 2-column responsive layout */}
-        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-          {/* Left column: Profile & Privacy default card */}
-          <div className="space-y-4">
-            <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-              <div className="flex items-center gap-3.5">
-                <UserAvatar name={displayName} size={56} photoKey={currentUser?.photoKey} />
-                <div className="min-w-0 flex-1">
-                  <p className="inline-flex items-center gap-1.5 text-base font-bold text-foreground">
-                    <span className="truncate">{displayName}</span>
-                    {verifiedSupporterTick && <VerifiedSupporterTick size="sm" />}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {authUser
-                      ? `${authUser.email ?? "Signed in"}${isAdmin ? " · Admin" : ""}`
-                      : (currentUser?.headline ?? "Computer Science, Year 2")}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-accent px-3 py-1 text-xs font-bold text-primary">
-                  <BadgeCheck className="h-3.5 w-3.5" />
-                  {authUser ? "Verified" : "Guest"}
-                </span>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
+        {/* Clean Instagram-Inspired Profile Header — Zero Repetition */}
+        <section className="flex flex-col gap-5">
+          <div className="flex items-center gap-5 sm:gap-9">
+            {/* Avatar with Mint Ring + 1-Tap Upload */}
+            <div className="relative shrink-0">
+              <div className="rounded-full p-1 ring-2 ring-primary/55">
+                <UserAvatar
+                  name={displayName}
+                  size={88}
+                  className="sm:h-24 sm:w-24"
+                  photoKey={authUser ? undefined : guestSampleUser?.photoKey}
+                  photoUrl={realAvatarUrl}
+                />
               </div>
+              {authUser ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => avatarInputRef.current?.click()}
+                    title="Change profile photo"
+                    aria-label="Change profile photo"
+                    className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    {uploadingAvatar ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => void handleAvatarUpload(e.target.files?.[0])}
+                  />
+                </>
+              ) : null}
+            </div>
 
-              {/* Real Google Account Auth Row */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 text-xs">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground">
-                    {authUser
-                      ? isLiveDb
-                        ? "Signed in · Synced to cloud"
-                        : "Signed in · Ready to sync"
-                      : "Browsing as guest"}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {authUser
-                      ? "Private email & verification records are isolated for owner and reviewer only."
-                      : "Sign in with Google to save requests, connections, and comments across devices."}
-                  </p>
-                  {authError ? (
-                    <p className="mt-1 text-[11px] text-destructive">{authError}</p>
+            {/* Name + Single 4-Stat Strip */}
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="truncate font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                    {displayName}
+                  </h1>
+                  {verifiedSupporterTick ? <VerifiedSupporterTick size="sm" /> : null}
+                  {authUser ? (
+                    <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label="Verified" />
                   ) : null}
                 </div>
-                {authUser ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      await signOutUser();
-                      toast.info("Signed out.");
-                    }}
-                    className="min-h-9 shrink-0 rounded-full text-xs"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Sign out
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={async () => {
-                      const ok = await signInWithGoogle();
-                      if (ok) toast.success("Signed in with Google.");
-                    }}
-                    className="min-h-9 shrink-0 rounded-full text-xs font-bold"
-                  >
-                    <LogIn className="h-3.5 w-3.5" /> Sign in with Google
-                  </Button>
-                )}
+                {displayUsername ? (
+                  <p className="text-xs font-medium text-primary">@{displayUsername}</p>
+                ) : !authUser ? (
+                  <p className="text-xs text-muted-foreground">Guest preview</p>
+                ) : null}
               </div>
 
-              {verifiedSupporterTick ? (
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3.5 py-2.5 text-xs text-[#7dd3fc]">
-                  <VerifiedSupporterTick size="sm" />
-                  <span>
-                    <strong className="text-foreground">Verified Supporter Tick active</strong> ·{" "}
-                    {ugx(totalDonatedUGX)} recorded (demo)
-                  </span>
-                </div>
-              ) : (
-                <div className="mt-3 rounded-2xl border border-[#38bdf8]/25 bg-[#38bdf8]/8 px-3.5 py-2.5 text-xs text-[#7dd3fc]">
-                  Contribute from <strong className="text-foreground">UGX 1,000</strong> (demo) on
-                  the Tuition Feed to earn your glowing Blue Verification Tick.
-                </div>
-              )}
-
-              <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-accent p-3.5 text-xs leading-relaxed text-foreground">
-                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>
-                  <strong>Private by default:</strong> Classmates never see your name or photo on
-                  support requests unless you choose to change it.
-                </span>
-              </div>
-
-              {pendingQueued.length > 0 && (
-                <div className="mt-3 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 p-3.5 text-xs text-[#f5c97b]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">
-                      {pendingQueued.length} queued offline donation
-                      {pendingQueued.length === 1 ? "" : "s"}
-                    </span>
-                    {!isOffline && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const synced = syncQueuedDonations();
-                          if (synced > 0)
-                            toast.success(
-                              `Synced ${synced} demo donation${synced === 1 ? "" : "s"}.`,
-                            );
-                        }}
-                        className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground cursor-pointer"
-                      >
-                        Sync now
-                      </button>
-                    )}
-                  </div>
-                  <p className="mt-1 text-[11px]">
-                    {pendingQueued.map((q) => `${ugx(q.amountUGX)} (${q.ussdCode})`).join(" · ")}
-                  </p>
-                </div>
-              )}
-
-              <div className="mt-4 space-y-2 border-t border-border pt-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Support standing</span>
-                  <span className="font-bold text-primary">{mySupportLabel}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Demo contributions</span>
-                  <span className="font-bold text-foreground tabular-nums">
-                    {ugx(totalDonatedUGX)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                    <Repeat2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    Tuition appeals reposted
-                  </span>
-                  <span className="font-bold text-foreground tabular-nums">{myRepostCount}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Connected peers</span>
-                  <span className="font-bold text-foreground tabular-nums">
+              <div className="grid grid-cols-4 gap-2 sm:max-w-md sm:gap-4">
+                <button
+                  type="button"
+                  onClick={() => setProfileTab("network")}
+                  className="min-w-0 text-left transition-opacity hover:opacity-80 cursor-pointer"
+                >
+                  <p className="font-display text-base font-extrabold text-foreground tabular-nums sm:text-lg">
                     {connectedPeers.length}
-                  </span>
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">Connections</p>
+                </button>
+                <div className="min-w-0 text-left">
+                  <p className="font-display text-base font-extrabold text-primary tabular-nums sm:text-lg">
+                    {formatSupportMilestone(totalSupportedCount)}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">Supported</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Circles joined</span>
-                  <span className="font-bold text-foreground tabular-nums">
-                    {joinedCommunities.length}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">My requests</span>
-                  <span className="font-bold text-foreground tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => setProfileTab("reshares")}
+                  className="min-w-0 text-left transition-opacity hover:opacity-80 cursor-pointer"
+                >
+                  <p className="font-display text-base font-extrabold text-foreground tabular-nums sm:text-lg">
+                    {resharedRequests.length}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">Reshares</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProfileTab("requests")}
+                  className="min-w-0 text-left transition-opacity hover:opacity-80 cursor-pointer"
+                >
+                  <p className="font-display text-base font-extrabold text-foreground tabular-nums sm:text-lg">
                     {myRequests.length}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Saved opportunities</span>
-                  <span className="font-bold text-foreground tabular-nums">
-                    {savedOpportunities.length}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                <Button onClick={openRequestFlow} className="min-h-11 w-full">
-                  <PlusCircle className="h-4 w-4" /> New 3-step request
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate({ to: "/businesses" })}
-                  className="min-h-11 w-full"
-                >
-                  <Briefcase className="h-4 w-4" /> My businesses
-                </Button>
-              </div>
-            </section>
-
-            {/* Support-ranked Connected Network (LinkedIn style, ranked by support offered) */}
-            <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-bold text-foreground">
-                  My network · ranked by support
-                </h2>
-                <span className="text-[11px] font-semibold text-primary tabular-nums">
-                  {connectedPeers.length} connected
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Ordered by support offered — starting from reposting tuition needs to reach more
-                peers, never follower counts.
-              </p>
-
-              {connectedPeers.length === 0 ? (
-                <p className="mt-3 rounded-xl bg-secondary/60 p-3 text-xs text-muted-foreground">
-                  Connect with peers from public tuition appeals or below so their posts show up
-                  first.
-                </p>
-              ) : (
-                <ul className="mt-3 divide-y divide-border/80">
-                  {connectedPeers.map(({ person, tier, detail }, idx) => (
-                    <li
-                      key={person.id}
-                      className="flex items-center justify-between gap-2.5 py-2.5 text-xs"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <span className="w-4 shrink-0 text-[11px] font-bold text-muted-foreground tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        <UserAvatar name={person.name} size={34} photoKey={person.photoKey} />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">{person.name}</p>
-                          <p className="truncate text-[11px] font-semibold text-primary">{tier}</p>
-                          <p className="truncate text-[11px] text-muted-foreground">{detail}</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          toggleConnection(person.id);
-                          toast.info(`Removed ${person.name} from your circle`);
-                        }}
-                        className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-accent px-2.5 text-[11px] font-semibold text-primary"
-                      >
-                        <UserCheck className="h-3 w-3" aria-hidden="true" />
-                        Connected
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {suggestedPeers.length > 0 ? (
-                <div className="mt-3 border-t border-border pt-3">
-                  <p className="text-[11px] font-bold text-muted-foreground">
-                    Connect with Makerere peers
                   </p>
-                  <ul className="mt-2 divide-y divide-border/70">
-                    {suggestedPeers.map((person) => (
-                      <li
-                        key={person.id}
-                        className="flex items-center justify-between gap-2 py-2 text-xs"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <UserAvatar name={person.name} size={32} photoKey={person.photoKey} />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-foreground">{person.name}</p>
-                            <p className="truncate text-[11px] text-muted-foreground">
-                              {person.college ?? "Makerere"}
-                              {person.year ? ` · Year ${person.year}` : ""}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            toggleConnection(person.id);
-                            toast.success(`Connected with ${person.name}`);
-                          }}
-                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-[11px] font-semibold text-foreground hover:bg-secondary"
-                        >
-                          <UserPlus className="h-3 w-3" aria-hidden="true" />
-                          Connect
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </section>
-
-            {/* Circles to join (moved from home page) */}
-            <section className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-bold text-foreground">Circles to join</h2>
-                <Link
-                  to="/explore-communities"
-                  className="text-xs font-semibold text-primary hover:underline"
-                >
-                  All
-                </Link>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Opt-in only. Never auto-assigned.
-              </p>
-
-              <ul className="mt-3 divide-y divide-border/80">
-                {suggestedCircles.map((circle) => {
-                  const joined = joinedCommunities.includes(circle.id);
-                  const shortName =
-                    circle.kind === "organization"
-                      ? displayPartnerName(circle.id, circle.short)
-                      : circle.short;
-                  return (
-                    <li
-                      key={circle.id}
-                      className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                    >
-                      <Link
-                        to="/community/$id"
-                        params={{ id: circle.id }}
-                        className="min-w-0 flex-1 hover:text-primary"
-                      >
-                        <p className="truncate font-semibold text-foreground">{shortName}</p>
-                        <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-                          {circle.members.toLocaleString()} members
-                        </p>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!joined) {
-                            joinCommunity(circle.id);
-                            toast.success(`Joined ${shortName}`);
-                          } else {
-                            navigate({ to: "/community/$id", params: { id: circle.id } });
-                          }
-                        }}
-                        className={cn(
-                          "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-colors",
-                          joined
-                            ? "bg-accent text-primary"
-                            : "border border-border bg-background text-foreground hover:bg-secondary",
-                        )}
-                      >
-                        {joined ? (
-                          <>
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                            Joined
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus className="h-3 w-3" aria-hidden="true" />
-                            Join
-                          </>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-
-            {!onboarded ? (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 p-4">
-                <div>
-                  <p className="text-sm font-bold text-foreground">Finish 4-step setup</p>
-                  <p className="text-xs text-muted-foreground">
-                    Pick your Makerere college and circles in under a minute.
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate({ to: "/onboarding" })}
-                  className="min-h-11 shrink-0"
-                >
-                  Start
-                </Button>
-              </div>
-            ) : null}
-
-            {/* Quick links to secondary tools without cluttering top nav */}
-            <div className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Quick shortcuts
-              </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Link
-                  to="/home"
-                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
-                >
-                  Today&apos;s feed <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                </Link>
-                <Link
-                  to="/explore-communities"
-                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
-                >
-                  My circles <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                </Link>
-                <Link
-                  to="/impact"
-                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
-                >
-                  My gift records <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                </Link>
-                <Link
-                  to="/notifications"
-                  className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground hover:bg-secondary"
-                >
-                  Reminders <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                </Link>
+                  <p className="truncate text-[11px] text-muted-foreground">Requests</p>
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Right column: My Support Requests + 3 Verification States */}
-          <div className="space-y-4">
-            <SectionHeader
-              title="My support requests"
-              subtitle="Track verification ticks and progress at a glance"
-            />
+          {/* Bio + Quiet Unboxed Academic Identity */}
+          <div className="space-y-1.5">
+            {academicLine ? (
+              <p className="text-xs font-medium text-foreground/90">{academicLine}</p>
+            ) : null}
+            {displayBio ? (
+              <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{displayBio}</p>
+            ) : null}
+            <p className="text-[11px] text-muted-foreground">
+              Private by default on support appeals
+              {totalDonatedUGX > 0 ? ` · ${ugx(totalDonatedUGX)} backed (demo)` : ""}
+              {isAdmin ? " · Reviewer" : ""}
+            </p>
+            {authError ? <p className="text-xs text-destructive">{authError}</p> : null}
+          </div>
 
-            {myRequests.length === 0 ? (
+          {/* Single Action Row */}
+          <div className="flex flex-wrap items-center gap-2">
+            {authUser ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={openEditProfile}
+                className="min-h-10 rounded-xl px-4 text-xs font-bold"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit profile
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              onClick={openRequestFlow}
+              className="min-h-10 rounded-xl px-4 text-xs font-bold"
+            >
+              <PlusCircle className="h-3.5 w-3.5" /> Ask for support
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleShareProfile()}
+              className="min-h-10 rounded-xl px-4 text-xs font-semibold"
+            >
+              <Share2 className="h-3.5 w-3.5" /> Share profile
+            </Button>
+            {authUser ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={async () => {
+                  await signOutUser();
+                  toast.info("Signed out.");
+                }}
+                className="min-h-10 rounded-xl px-3 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Sign out
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  const ok = await signInWithGoogle();
+                  if (ok) toast.success("Signed in with Google.");
+                }}
+                className="min-h-10 rounded-xl px-4 text-xs font-bold"
+              >
+                <LogIn className="h-3.5 w-3.5" /> Sign in with Google
+              </Button>
+            )}
+          </div>
+
+          {/* Incoming Connection Requests Strip (shown only when invitations exist) */}
+          {incomingInviteCards.length > 0 ? (
+            <div className="rounded-2xl border border-primary/30 bg-accent/60 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-foreground">
+                  Connection requests ({incomingInviteCards.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setProfileTab("network")}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  View all
+                </button>
+              </div>
+              <ul className="mt-3 space-y-2.5">
+                {incomingInviteCards.slice(0, 3).map(({ edge, member }) => (
+                  <li key={edge.id} className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <UserAvatar
+                        name={member.name}
+                        size={36}
+                        photoKey={member.photoKey}
+                        photoUrl={member.photoUrl}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-foreground">{member.name}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {member.universityLine || member.headline}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          acceptConnectionInvite(edge.ownerId);
+                          toast.success(`Connected with ${member.name}`);
+                        }}
+                        className="min-h-9 rounded-xl px-3 text-xs font-bold"
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          declineConnectionInvite(edge.ownerId);
+                          toast.info("Request declined");
+                        }}
+                        className="min-h-9 rounded-xl px-3 text-xs"
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {profileNeedsSetup || (!authUser && !onboarded) ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-card px-4 py-3.5">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  {authUser ? "Finish your campus profile" : "Set up your campus profile"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  Add your university, school, course, and photo to build your real circle.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => navigate({ to: "/onboarding" })}
+                className="min-h-10 shrink-0 rounded-xl px-4 text-xs font-bold"
+              >
+                Start
+              </Button>
+            </div>
+          ) : null}
+
+          {pendingQueued.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/12 px-4 py-3 text-xs text-[#B45309]">
+              <span>
+                <strong>
+                  {pendingQueued.length} queued offline donation
+                  {pendingQueued.length === 1 ? "" : "s"}
+                </strong>{" "}
+                · {pendingQueued.map((q) => `${ugx(q.amountUGX)}`).join(", ")}
+              </span>
+              {!isOffline ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const synced = syncQueuedDonations();
+                    if (synced > 0) {
+                      toast.success(`Synced ${synced} demo donation${synced === 1 ? "" : "s"}.`);
+                    }
+                  }}
+                  className="rounded-xl bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground cursor-pointer"
+                >
+                  Sync now
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
+        {/* Instagram-Clean Bottom-Border 4-Tab Bar */}
+        <section className="space-y-5">
+          <div
+            role="tablist"
+            aria-label="Profile sections"
+            className="flex items-center justify-between border-b border-border sm:justify-start sm:gap-2"
+          >
+            {(
+              [
+                { id: "reshares", label: "Reshares", icon: Repeat2 },
+                { id: "requests", label: "Requests", icon: Shield },
+                { id: "saved", label: "Saved", icon: Bookmark },
+                { id: "network", label: "Network", icon: Users },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = profileTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setProfileTab(tab.id)}
+                  className={cn(
+                    "relative -mb-px flex min-h-12 flex-1 items-center justify-center gap-1.5 border-b-2 px-3 text-xs font-bold transition-colors sm:flex-initial sm:px-5 cursor-pointer",
+                    active
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                  {tab.id === "network" && incomingInviteCards.length > 0 ? (
+                    <span
+                      className="h-2 w-2 rounded-full bg-primary"
+                      aria-label="Pending requests"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {profileTab === "reshares" ? (
+            resharedRequests.length === 0 ? (
+              <EmptyStateCard
+                icon={Repeat2}
+                title="No reshares yet"
+                subtitle="When you repost a verified tuition appeal, it appears here so your circle can discover it too."
+                actionLabel="Browse tuition feed"
+                onAction={() => navigate({ to: "/" })}
+              />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {resharedRequests.map((req) => (
+                  <SupportRequestCard key={req.id} request={req} />
+                ))}
+              </div>
+            )
+          ) : null}
+
+          {profileTab === "requests" ? (
+            myRequests.length === 0 ? (
               <EmptyStateCard
                 icon={Lock}
                 title="No requests yet"
@@ -719,50 +803,327 @@ function StudentDashboardScreen() {
                   const steps = getStudentVerificationSteps(req);
                   return (
                     <div key={req.id} className="space-y-2">
-                      {/* 3 visual verification state ticks */}
-                      <div className="rounded-2xl border border-border bg-card p-3.5 shadow-2xs">
-                        <div className="grid gap-2 sm:grid-cols-3">
-                          {steps.map((st) => (
-                            <div
-                              key={st.key}
-                              className={cn(
-                                "flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold",
-                                st.done
-                                  ? "bg-accent text-primary"
-                                  : "bg-secondary/60 text-muted-foreground",
-                              )}
-                            >
-                              {st.done ? (
-                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#02A95C]" />
-                              ) : (
-                                <Circle className="h-4 w-4 shrink-0" />
-                              )}
-                              <span className="leading-tight">{st.label}</span>
-                            </div>
-                          ))}
-                        </div>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {steps.map((st) => (
+                          <div
+                            key={st.key}
+                            className={cn(
+                              "flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold",
+                              st.done
+                                ? "border-primary/25 bg-accent text-primary"
+                                : "bg-card text-muted-foreground",
+                            )}
+                          >
+                            {st.done ? (
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#EB6424]" />
+                            ) : (
+                              <Circle className="h-4 w-4 shrink-0" />
+                            )}
+                            <span className="leading-tight">{st.label}</span>
+                          </div>
+                        ))}
                       </div>
                       <SupportRequestCard request={req} />
                     </div>
                   );
                 })}
               </div>
-            )}
+            )
+          ) : null}
 
-            {/* One clear next step */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-              <p className="text-sm font-semibold text-foreground">
-                Looking for deadlines or student businesses?
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => navigate({ to: "/scholarships" })}
-                className="min-h-11"
-              >
-                Browse scholarships <ArrowRight className="h-4 w-4" />
-              </Button>
+          {profileTab === "saved" ? (
+            savedOppItems.length === 0 ? (
+              <EmptyStateCard
+                icon={Bookmark}
+                title="Nothing saved yet"
+                subtitle="Bookmark scholarships or student businesses to revisit them anytime."
+                actionLabel="Browse scholarships"
+                onAction={() => navigate({ to: "/scholarships" })}
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {savedOppItems.map((opp) => (
+                  <article
+                    key={opp.id}
+                    className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-bold text-primary">{opp.kind}</span>
+                        <h3 className="mt-0.5 text-sm font-bold text-foreground">{opp.title}</h3>
+                        <p className="text-xs text-muted-foreground">
+                          {opp.org} · {opp.location}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground tabular-nums">
+                        {opp.closesInDays}d left
+                      </span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{opp.summary}</p>
+                  </article>
+                ))}
+              </div>
+            )
+          ) : null}
+
+          {profileTab === "network" ? (
+            <div className="space-y-6">
+              {/* Accepted Connections */}
+              <div>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Connected ({connectedPeers.length})
+                </h2>
+                {connectedPeers.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    No connections yet. Send an invite below or from the tuition feed.
+                  </p>
+                ) : (
+                  <ul className="mt-3 divide-y divide-border/80 rounded-2xl border border-border bg-card px-4">
+                    {connectedPeers.map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center justify-between gap-3 py-3 text-xs"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <UserAvatar
+                            name={member.name}
+                            size={40}
+                            photoKey={member.photoKey}
+                            photoUrl={member.photoUrl}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-foreground">
+                              {member.name}
+                            </p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {member.universityLine || member.headline}
+                              {member.isSupporter ? " · Tuition Backer" : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeConnection(member.id);
+                            toast.info(`Removed ${member.name}`);
+                          }}
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-primary/35 bg-accent px-3 text-[11px] font-semibold text-primary cursor-pointer"
+                        >
+                          <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Connected
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Outgoing Pending Invites */}
+              {outgoingInviteCards.length > 0 ? (
+                <div>
+                  <h2 className="font-display text-sm font-bold text-foreground">
+                    Pending sent ({outgoingInviteCards.length})
+                  </h2>
+                  <ul className="mt-3 divide-y divide-border/80 rounded-2xl border border-border bg-card px-4">
+                    {outgoingInviteCards.map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center justify-between gap-3 py-3 text-xs"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <UserAvatar
+                            name={member.name}
+                            size={38}
+                            photoKey={member.photoKey}
+                            photoUrl={member.photoUrl}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-foreground">
+                              {member.name}
+                            </p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              Waiting for acceptance
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeConnection(member.id);
+                            toast.info("Request canceled");
+                          }}
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-border bg-secondary px-3 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Pending
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {/* People You May Know */}
+              {suggestedPeople.length > 0 ? (
+                <div>
+                  <h2 className="font-display text-sm font-bold text-foreground">
+                    People you may know
+                  </h2>
+                  <ul className="mt-3 divide-y divide-border/80 rounded-2xl border border-border bg-card px-4">
+                    {suggestedPeople.map((person) => {
+                      const status = getConnectionStatus(person.id);
+                      return (
+                        <li
+                          key={person.id}
+                          className="flex items-center justify-between gap-3 py-3 text-xs"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <UserAvatar
+                              name={person.name}
+                              size={40}
+                              photoKey={person.photoKey}
+                              photoUrl={person.photoUrl}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-foreground">
+                                {person.name}
+                              </p>
+                              <p className="truncate text-[11px] text-primary">
+                                {person.sharedReason}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (status === "pending") {
+                                removeConnection(person.id);
+                                toast.info("Request canceled");
+                              } else {
+                                sendConnectionInvite(person.id);
+                                toast.success(`Invite sent to ${person.name}`);
+                              }
+                            }}
+                            className={cn(
+                              "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl px-3 text-[11px] font-bold transition-colors cursor-pointer",
+                              status === "pending"
+                                ? "border border-border bg-secondary text-muted-foreground"
+                                : "bg-primary text-primary-foreground",
+                            )}
+                          >
+                            {status === "pending" ? (
+                              <>
+                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                Pending
+                              </>
+                            ) : (
+                              <>
+                                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                Connect
+                              </>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+
+              {/* Opt-in Circles */}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-sm font-bold text-foreground">
+                    Circles ({joinedCommunities.length} joined)
+                  </h2>
+                  <Link
+                    to="/explore-communities"
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Explore all
+                  </Link>
+                </div>
+                <ul className="mt-3 divide-y divide-border/80 rounded-2xl border border-border bg-card px-4">
+                  {suggestedCircles.map((circle) => {
+                    const joined = joinedCommunities.includes(circle.id);
+                    const shortName =
+                      circle.kind === "organization"
+                        ? displayPartnerName(circle.id, circle.short)
+                        : circle.short;
+                    return (
+                      <li
+                        key={circle.id}
+                        className="flex items-center justify-between gap-3 py-3 text-xs"
+                      >
+                        <Link
+                          to="/community/$id"
+                          params={{ id: circle.id }}
+                          className="min-w-0 flex-1 hover:text-primary"
+                        >
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {shortName}
+                          </p>
+                          <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+                            {circle.members.toLocaleString()} members
+                          </p>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!joined) {
+                              joinCommunity(circle.id);
+                              toast.success(`Joined ${shortName}`);
+                            } else {
+                              navigate({ to: "/community/$id", params: { id: circle.id } });
+                            }
+                          }}
+                          className={cn(
+                            "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl px-3 text-[11px] font-semibold transition-colors cursor-pointer",
+                            joined
+                              ? "bg-accent text-primary"
+                              : "border border-border bg-background text-foreground hover:bg-secondary",
+                          )}
+                        >
+                          {joined ? (
+                            <>
+                              <Check className="h-3 w-3" aria-hidden="true" />
+                              Joined
+                            </>
+                          ) : (
+                            <>
+                              <UserPlus className="h-3 w-3" aria-hidden="true" />
+                              Join
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
+          ) : null}
+        </section>
+
+        {/* Quiet footer link strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/impact" className="hover:text-foreground">
+              Gift records
+            </Link>
+            <Link to="/notifications" className="hover:text-foreground">
+              Reminders
+            </Link>
+            <Link to="/businesses" className="hover:text-foreground">
+              Student businesses
+            </Link>
           </div>
+          <Link
+            to="/scholarships"
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            Browse scholarships <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </div>
 
@@ -772,7 +1133,7 @@ function StudentDashboardScreen() {
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-[#02A95C]" />
+                <Shield className="h-5 w-5 text-[#EB6424]" />
                 Ask for support
               </span>
               <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-primary">
@@ -792,7 +1153,7 @@ function StudentDashboardScreen() {
                 <div
                   className={cn(
                     "h-2 rounded-full transition-colors",
-                    step >= item.n ? "bg-[#02A95C]" : "bg-secondary",
+                    step >= item.n ? "bg-[#EB6424]" : "bg-secondary",
                   )}
                 />
                 <p
@@ -878,7 +1239,7 @@ function StudentDashboardScreen() {
                       <strong>Institution</strong> — paid against your Makerere Payment Reference
                       Number (PRN).
                     </p>
-                    <p className="text-[11px] font-semibold text-[#f5c97b]">
+                    <p className="text-[11px] font-semibold text-[#B45309]">
                       Planned: subject to agreement with the institution
                     </p>
                     <input
@@ -1116,8 +1477,8 @@ function StudentDashboardScreen() {
           {/* STEP 3: Prove it's you, safely (SIMULATED upload — nothing stored) */}
           {step === 3 ? (
             <div className="space-y-3.5 pt-1">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 px-3.5 py-2.5 text-xs">
-                <span className="font-bold text-[#f5c97b]">Demo: no photo is stored</span>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/12 px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-[#B45309]">Demo: no photo is stored</span>
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 font-extrabold text-foreground">
                   Today&apos;s code: {todaysCode}
                 </span>
@@ -1144,7 +1505,7 @@ function StudentDashboardScreen() {
               {/* Simulated file input — never stores, sends, or previews image */}
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-primary/45 bg-background p-4 hover:bg-secondary/50">
                 <span className="flex items-center gap-3 text-xs font-semibold text-foreground">
-                  <Camera className="h-5 w-5 shrink-0 text-[#02A95C]" />
+                  <Camera className="h-5 w-5 shrink-0 text-[#EB6424]" />
                   <span>
                     {simulatedPhotoReady
                       ? "Demo check attached (nothing saved or uploaded)"
@@ -1237,6 +1598,169 @@ function StudentDashboardScreen() {
                 Submit privately
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Profile Dialog */}
+      <Dialog open={editProfileOpen} onOpenChange={setEditProfileOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto bg-card">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between gap-2">
+              <span>Edit profile</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditProfileOpen(false);
+                  navigate({ to: "/onboarding" });
+                }}
+                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Guided setup
+              </button>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3.5 text-xs">
+            <div>
+              <label className="mb-1 block font-semibold text-foreground">Display name</label>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                maxLength={80}
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-semibold text-foreground">Username</label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                  @
+                </span>
+                <input
+                  type="text"
+                  value={editUsername}
+                  onChange={(e) =>
+                    setEditUsername(
+                      e.target.value
+                        .toLowerCase()
+                        .replace(/^@+/, "")
+                        .replace(/[^a-z0-9._]/g, ""),
+                    )
+                  }
+                  maxLength={32}
+                  className="h-11 w-full rounded-xl border border-border bg-background pl-7 pr-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 flex justify-between font-semibold text-foreground">
+                <span>Bio</span>
+                <span className="text-muted-foreground">{editBio.length}/160</span>
+              </label>
+              <textarea
+                rows={2}
+                value={editBio}
+                onChange={(e) => setEditBio(e.target.value.slice(0, 160))}
+                placeholder="Tell peers what you study or build"
+                className="w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-semibold text-foreground">University</label>
+              <select
+                value={editUniId}
+                onChange={(e) => setEditUniId(e.target.value)}
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              >
+                <option value="">Select university…</option>
+                {UGANDA_UNIVERSITIES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">College / School</label>
+                <input
+                  type="text"
+                  value={editCollege}
+                  onChange={(e) => setEditCollege(e.target.value)}
+                  placeholder="e.g., CoCIS"
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">Level</label>
+                <select
+                  value={editLevel}
+                  onChange={(e) => setEditLevel(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                >
+                  <option value="">Level…</option>
+                  {EDUCATION_LEVELS.map((lvl) => (
+                    <option key={lvl.id} value={lvl.id}>
+                      {lvl.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">Course</label>
+                <input
+                  type="text"
+                  value={editCourse}
+                  onChange={(e) => setEditCourse(e.target.value)}
+                  placeholder="e.g., Computer Science"
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">Year / Stage</label>
+                <select
+                  value={editYear}
+                  onChange={(e) => setEditYear(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                >
+                  <option value="">Year…</option>
+                  {getYearOptionsForLevel(editLevel).map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setEditProfileOpen(false)}
+              className="min-h-11"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={editSaving}
+              onClick={() => void handleSaveEditProfile()}
+              className="min-h-11 font-bold"
+            >
+              {editSaving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+              Save changes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -58,6 +58,13 @@ service cloud.firestore {
             || data[key].matches('^/assets/.*')));
     }
 
+    function validOptAvatarDataUrl(data, key, maxLen) {
+      return !(key in data)
+        || (data[key] is string && data[key].size() <= maxLen
+          && (data[key].size() == 0
+            || data[key].matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$')));
+    }
+
     function validOptStrList(data, key, maxItems) {
       return !(key in data)
         || (data[key] is list && data[key].size() <= maxItems);
@@ -72,22 +79,35 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     function isValidUserProfile(data, userId) {
       return data.keys().hasOnly([
-          'uid', 'displayName', 'aliasLabel', 'role', 'college', 'year',
-          'headline', 'circles', 'verifiedSupporterTick', 'totalDonatedUGX',
-          'repostCount', 'photoURL', 'createdAt', 'updatedAt'
+          'uid', 'displayName', 'username', 'aliasLabel', 'role',
+          'universityId', 'universityName', 'college', 'educationLevel',
+          'course', 'courseNormalized', 'studyField', 'year', 'headline', 'bio',
+          'circles', 'profileCompleted', 'verifiedSupporterTick',
+          'totalDonatedUGX', 'repostCount', 'photoURL', 'avatarDataUrl',
+          'createdAt', 'updatedAt'
         ])
         && data.uid == userId
         && validStr(data.displayName, 1, 80)
+        && validOptStr(data, 'username', 32)
         && validStr(data.aliasLabel, 1, 100)
         && data.role in ['student', 'supporter', 'mentor', 'alumni', 'organization']
-        && validOptStr(data, 'college', 24)
-        && validOptStr(data, 'year', 24)
+        && validOptStr(data, 'universityId', 64)
+        && validOptStr(data, 'universityName', 120)
+        && validOptStr(data, 'college', 120)
+        && validOptStr(data, 'educationLevel', 48)
+        && validOptStr(data, 'course', 120)
+        && validOptStr(data, 'courseNormalized', 80)
+        && validOptStr(data, 'studyField', 64)
+        && validOptStr(data, 'year', 40)
         && validOptStr(data, 'headline', 160)
+        && validOptStr(data, 'bio', 240)
         && validOptStrList(data, 'circles', 20)
+        && validOptBool(data, 'profileCompleted')
         && data.verifiedSupporterTick is bool
         && data.totalDonatedUGX is int && data.totalDonatedUGX >= 0 && data.totalDonatedUGX <= 500000000
         && data.repostCount is int && data.repostCount >= 0 && data.repostCount <= 100000
         && validOptUrl(data, 'photoURL', 512)
+        && validOptAvatarDataUrl(data, 'avatarDataUrl', 90000)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -322,9 +342,11 @@ service cloud.firestore {
                 && request.resource.data.totalDonatedUGX >= 1000)
             )
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'displayName', 'aliasLabel', 'role', 'college', 'year',
-              'headline', 'circles', 'verifiedSupporterTick',
-              'totalDonatedUGX', 'repostCount', 'photoURL', 'updatedAt'
+              'displayName', 'username', 'aliasLabel', 'role',
+              'universityId', 'universityName', 'college', 'educationLevel',
+              'course', 'courseNormalized', 'studyField', 'year', 'headline', 'bio',
+              'circles', 'profileCompleted', 'verifiedSupporterTick',
+              'totalDonatedUGX', 'repostCount', 'photoURL', 'avatarDataUrl', 'updatedAt'
             ])
           )
         );
@@ -556,12 +578,24 @@ service cloud.firestore {
           || isAdmin());
       allow create: if isVerifiedAuth()
         && isValidId(connectionId)
-        && request.resource.data.keys().hasOnly(['ownerId', 'targetId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerId', 'targetId', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.ownerId == request.auth.uid
         && validStr(request.resource.data.targetId, 1, 128)
-        && validTimestampField(request.resource.data.createdAt);
-      allow update: if false;
-      allow delete: if isOwner(resource.data.ownerId) || isAdmin();
+        && request.resource.data.targetId != request.auth.uid
+        && (!('status' in request.resource.data) || request.resource.data.status == 'pending')
+        && validTimestampField(request.resource.data.createdAt)
+        && (!('updatedAt' in request.resource.data) || validTimestampField(request.resource.data.updatedAt));
+      allow update: if isVerifiedAuth()
+        && resource.data.targetId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.targetId == resource.data.targetId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && validTimestampField(request.resource.data.updatedAt);
+      allow delete: if isOwner(resource.data.ownerId)
+        || (isSignedIn() && resource.data.targetId == request.auth.uid)
+        || isAdmin();
     }
 
     // ------------------------------------------------------------------

@@ -104,18 +104,18 @@ function ImpactPassportScreen() {
         </section>
 
         {/* LinkedIn-Ready Verified Ally Certificate & Broadcast Tracker */}
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[#0f171b] via-[#0b1215] to-[#080c0e] p-5 text-white shadow-[var(--shadow-elegant)]">
+        <section className="relative overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-br from-[#FFF9F4] via-[#FFF1E7] to-[#FCE3D3] p-5 text-[#1A1715] shadow-[var(--shadow-elegant)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-[0_6px_16px_-6px_rgba(235,100,36,0.65)]">
                 <Award className="h-3 w-3" /> LinkedIn Impact Credential
               </span>
-              <h2 className="font-display mt-2 text-lg font-extrabold text-white sm:text-xl">
+              <h2 className="font-display mt-2 text-lg font-extrabold text-[#1A1715] sm:text-xl">
                 {allyCertificate.unlocked
                   ? "Verified Campus Ally Certificate Unlocked"
                   : `${allyCertificate.totalShares} of ${allyCertificate.requiredForCert} Verified Broadcasts`}
               </h2>
-              <p className="mt-1 text-xs text-[#D1E3D8]">
+              <p className="mt-1 text-xs text-[#5C534B]">
                 {allyCertificate.unlocked
                   ? `Credential ID ${allyCertificate.credentialId} — Download PNG or add directly to your LinkedIn Certifications.`
                   : `You are ${allyCertificate.remainingSteps} step${allyCertificate.remainingSteps === 1 ? "" : "s"} away from earning your verified LinkedIn certificate.`}
@@ -123,7 +123,7 @@ function ImpactPassportScreen() {
             </div>
             <Button
               onClick={() => setShowCertModal(true)}
-              className="shrink-0 rounded-full bg-primary font-bold text-primary-foreground hover:bg-[#26f7ae]"
+              className="btn-glow-green shrink-0 rounded-full font-bold text-white"
             >
               <Award className="h-4 w-4" />
               {allyCertificate.unlocked ? "Open & Post to LinkedIn" : "Preview Certificate"}
@@ -136,34 +136,36 @@ function ImpactPassportScreen() {
                 key={idx}
                 className={cn(
                   "h-2 rounded-full transition-all",
-                  idx < allyCertificate.totalShares ? "bg-primary" : "bg-white/15",
+                  idx < allyCertificate.totalShares
+                    ? "bg-primary shadow-[0_0_8px_rgba(235,100,36,0.45)]"
+                    : "bg-[#1A1715]/10",
                 )}
               />
             ))}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A8F0C4]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B625A]">
             <span>
               Share verified requests or student businesses to WhatsApp, Instagram, Facebook &amp;
               TikTok
             </span>
             <Link
               to="/explore-support"
-              className="inline-flex items-center gap-1 font-bold underline"
+              className="inline-flex items-center gap-1 font-bold text-[#C84B10] underline"
             >
               <Share2 className="h-3 w-3" /> Broadcast a cause now
             </Link>
           </div>
 
           {broadcastShares.length > 0 ? (
-            <div className="mt-3.5 space-y-1.5 border-t border-white/15 pt-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-primary/85">
+            <div className="mt-3.5 space-y-1.5 border-t border-[#E6D2C2] pt-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C84B10]">
                 Recent Credited Broadcasts ({broadcastShares.length})
               </p>
               {broadcastShares.slice(0, 3).map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white/8 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#EAD9CC] bg-white/80 px-3 py-2 text-xs"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {b.disclosureMode === "shielded-alias" ? (
@@ -171,9 +173,9 @@ function ImpactPassportScreen() {
                     ) : (
                       <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" />
                     )}
-                    <span className="truncate font-medium text-white">{b.targetTitle}</span>
+                    <span className="truncate font-medium text-[#1A1715]">{b.targetTitle}</span>
                   </div>
-                  <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-primary">
+                  <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold capitalize text-[#C84B10]">
                     {b.platform}
                   </span>
                 </div>
@@ -205,7 +207,7 @@ function ImpactPassportScreen() {
               <span
                 className={cn(
                   "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]",
-                  proof.verified ? "bg-accent text-primary" : "bg-[#f5c97b]/12 text-[#f5c97b]",
+                  proof.verified ? "bg-accent text-primary" : "bg-amber-500/12 text-[#B45309]",
                 )}
               >
                 {proof.verified ? (

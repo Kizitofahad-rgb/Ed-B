@@ -28,7 +28,7 @@ export function VerificationBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/12 px-2.5 py-1 text-xs font-medium text-[#2B8A57] dark:bg-[#A8F0C4]/15 dark:text-[#A8F0C4]",
+          "inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/12 px-2.5 py-1 text-xs font-medium text-[#2B8A57] dark:bg-[#FFD1BE]/15 dark:text-[#FFD1BE]",
           className,
         )}
       >
@@ -39,7 +39,7 @@ export function VerificationBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/12 px-2.5 py-1 text-xs font-medium text-[#2B8A57] dark:bg-[#A8F0C4]/15 dark:text-[#A8F0C4]",
+        "inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/12 px-2.5 py-1 text-xs font-medium text-[#2B8A57] dark:bg-[#FFD1BE]/15 dark:text-[#FFD1BE]",
         className,
       )}
     >

@@ -96,7 +96,7 @@ function SupporterDashboardScreen() {
                   : `${allyCertificate.remainingSteps} left`
               }
               icon={Award}
-              accentColorClass="bg-[#f5c97b]/12 text-[#f5c97b]"
+              accentColorClass="bg-amber-500/12 text-[#B45309]"
             />
           </div>
 

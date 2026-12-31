@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "theme-color", content: "#080C0E" },
+      { name: "theme-color", content: "#FAF8F5" },
     ],
     links: [
       { rel: "icon", type: "image/jpeg", href: "/assets/edbridge/img_edbridge_logo.jpg" },

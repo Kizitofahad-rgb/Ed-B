@@ -93,7 +93,7 @@ export function DiscoveryRibbon({
                   "inline-flex min-h-10 w-full items-center justify-center rounded-full border text-xs font-bold transition-colors",
                   item.actionActive
                     ? "border-primary/40 bg-accent text-primary"
-                    : "border-primary bg-primary text-primary-foreground hover:bg-[#26f7ae]",
+                    : "border-primary bg-primary text-primary-foreground hover:bg-[#FF7A45]",
                 )}
               >
                 {item.actionLabel}

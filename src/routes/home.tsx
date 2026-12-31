@@ -202,7 +202,7 @@ function HomeFeedPage() {
                   <Sparkles className="h-3 w-3" /> {item.pillar}
                 </span>
                 {item.urgent ? (
-                  <span className="rounded-full bg-[#f5c97b]/12 px-2 py-0.5 text-[10px] font-bold text-[#f5c97b]">
+                  <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
                     Closing soon
                   </span>
                 ) : null}
@@ -265,8 +265,8 @@ function HomeFeedPage() {
                       className={cn(
                         "flex h-16 w-16 items-center justify-center rounded-full p-0.5 transition-transform",
                         isSelected
-                          ? "scale-105 bg-gradient-to-tr from-[#02A95C] to-[#F59E0B]"
-                          : "bg-gradient-to-tr from-[#02A95C] to-[#8CE99A]",
+                          ? "scale-105 bg-gradient-to-tr from-[#EB6424] to-[#F59E0B]"
+                          : "bg-gradient-to-tr from-[#EB6424] to-[#FF8A4C]",
                       )}
                     >
                       {biz.imageUrl ? (
@@ -540,7 +540,7 @@ function FeedScholarshipCard({
   const daysLeft = resolveDaysLeft(item);
   const progress = Math.max(6, deadlineProgress(daysLeft, 30));
   const closingSoon = daysLeft <= 14;
-  const ringColor = closingSoon ? "#FFB020" : "#02A95C";
+  const ringColor = closingSoon ? "#FFB020" : "#EB6424";
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
@@ -552,7 +552,7 @@ function FeedScholarshipCard({
                 <School className="h-3 w-3" /> {item.kind}
               </span>
               {closingSoon ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#f5c97b]/12 px-2 py-0.5 text-[10px] font-bold text-[#f5c97b]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
                   <Clock className="h-3 w-3" /> Closing soon
                 </span>
               ) : null}

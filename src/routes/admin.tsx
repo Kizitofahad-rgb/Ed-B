@@ -264,7 +264,7 @@ function AdminScreen() {
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          payoutReady ? "bg-accent text-primary" : "bg-[#f5c97b]/12 text-[#f5c97b]",
+                          payoutReady ? "bg-accent text-primary" : "bg-amber-500/12 text-[#B45309]",
                         )}
                       >
                         Payout: {payoutReady ? "Ready (simulated)" : "Pending verification"}

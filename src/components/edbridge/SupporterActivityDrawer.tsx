@@ -157,7 +157,7 @@ export function SupporterActivityDrawer({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 px-3 py-2 text-[11px] text-[#f5c97b]">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/12 px-3 py-2 text-[11px] text-[#B45309]">
                 Demo payment ledger: no real money moved. Phone numbers are masked for privacy.
               </div>
               {orderedGifts.length === 0 ? (
@@ -228,12 +228,12 @@ export function SupporterActivityDrawer({
                     type="checkbox"
                     checked={postAsPrivate}
                     onChange={(e) => setPostAsPrivate(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#00e599]"
+                    className="h-3.5 w-3.5 accent-[#EB6424]"
                   />
                   Post privately
                 </label>
                 {verifiedSupporterTick ? (
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#38bdf8]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#0284C7]">
                     <VerifiedSupporterTick size="xs" />
                     Blue tick attached
                   </span>

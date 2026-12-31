@@ -22,6 +22,8 @@ import { handleFirestoreError, OperationType } from "./firestoreErrors";
 import type {
   AppNotification,
   AudienceScope,
+  ConnectionEdge,
+  ConnectionStatus,
   DisbursementMode,
   DisclosureLevel,
   FundingStatus,
@@ -40,18 +42,48 @@ import type {
 export interface FirestoreUserProfile {
   uid: string;
   displayName: string;
+  username?: string;
   aliasLabel: string;
   role: "student" | "supporter" | "mentor" | "alumni" | "organization";
+  universityId?: string;
+  universityName?: string;
   college?: string;
+  educationLevel?: string;
+  course?: string;
+  courseNormalized?: string;
+  studyField?: string;
   year?: string;
   headline?: string;
+  bio?: string;
   circles?: string[];
+  profileCompleted?: boolean;
   verifiedSupporterTick: boolean;
   totalDonatedUGX: number;
   repostCount: number;
   photoURL?: string;
+  avatarDataUrl?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface UserProfilePatch {
+  displayName?: string;
+  username?: string;
+  role?: FirestoreUserProfile["role"];
+  universityId?: string;
+  universityName?: string;
+  college?: string;
+  educationLevel?: string;
+  course?: string;
+  courseNormalized?: string;
+  studyField?: string;
+  year?: string;
+  headline?: string;
+  bio?: string;
+  circles?: string[];
+  profileCompleted?: boolean;
+  avatarDataUrl?: string;
+  defaultDisclosure?: DisclosureLevel;
 }
 
 export interface EvidenceMetaInput {
@@ -82,6 +114,19 @@ function safeUrl(raw: string | undefined): string | undefined {
   if (!clean) return undefined;
   if (clean.startsWith("https://") || clean.startsWith("/assets/")) {
     return clean.slice(0, 512);
+  }
+  return undefined;
+}
+
+function safeAvatarDataUrl(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const clean = raw.trim();
+  if (clean === "") return "";
+  if (
+    clean.length <= 89_000 &&
+    /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(clean)
+  ) {
+    return clean;
   }
   return undefined;
 }
@@ -128,6 +173,8 @@ export function mapDocToSupportRequest(
     ledger: gifts,
     deadlineDays: typeof data.deadlineDays === "number" ? data.deadlineDays : 14,
     supporters: typeof data.supporters === "number" ? data.supporters : 0,
+    boostCount: typeof data.boostCount === "number" ? data.boostCount : undefined,
+    repostCount: typeof data.repostCount === "number" ? data.repostCount : undefined,
     supportTypes: Array.isArray(data.supportTypes)
       ? (data.supportTypes as SupportType[])
       : ["financial"],
@@ -178,12 +225,21 @@ export async function ensureUserProfile(user: User): Promise<FirestoreUserProfil
       const profile: Record<string, unknown> = {
         uid: user.uid,
         displayName,
+        username: "",
         aliasLabel: `Verified Member · #EB-${shortTag}`,
         role: "student",
-        college: "Makerere",
-        year: "Student",
-        headline: "Verified Ed-Bridge campus member",
-        circles: ["cocis"],
+        universityId: "",
+        universityName: "",
+        college: "",
+        educationLevel: "",
+        course: "",
+        courseNormalized: "",
+        studyField: "",
+        year: "",
+        headline: "Complete your campus profile",
+        bio: "",
+        circles: [],
+        profileCompleted: false,
         verifiedSupporterTick: false,
         totalDonatedUGX: 0,
         repostCount: 0,
@@ -205,12 +261,21 @@ export async function ensureUserProfile(user: User): Promise<FirestoreUserProfil
       return {
         uid: user.uid,
         displayName,
+        username: "",
         aliasLabel: `Verified Member · #EB-${shortTag}`,
         role: "student",
-        college: "Makerere",
-        year: "Student",
-        headline: "Verified Ed-Bridge campus member",
-        circles: ["cocis"],
+        universityId: "",
+        universityName: "",
+        college: "",
+        educationLevel: "",
+        course: "",
+        courseNormalized: "",
+        studyField: "",
+        year: "",
+        headline: "Complete your campus profile",
+        bio: "",
+        circles: [],
+        profileCompleted: false,
         verifiedSupporterTick: false,
         totalDonatedUGX: 0,
         repostCount: 0,
@@ -234,6 +299,71 @@ export async function ensureUserProfile(user: User): Promise<FirestoreUserProfil
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
     return null;
+  }
+}
+
+export async function updateUserProfileInDb(user: User, patch: UserProfilePatch): Promise<boolean> {
+  if (!user.emailVerified) return false;
+  const userRef = doc(db, "users", user.uid);
+  const privateRef = doc(db, "users", user.uid, "private", "info");
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  if (patch.displayName !== undefined) {
+    const cleanName = safeStr(patch.displayName, 80);
+    if (cleanName) payload.displayName = cleanName;
+  }
+  if (patch.username !== undefined) {
+    payload.username = patch.username
+      .toLowerCase()
+      .replace(/^@+/, "")
+      .replace(/[^a-z0-9._]/g, "")
+      .slice(0, 32);
+  }
+  if (patch.role !== undefined) payload.role = patch.role;
+  if (patch.universityId !== undefined) payload.universityId = safeStr(patch.universityId, 64);
+  if (patch.universityName !== undefined)
+    payload.universityName = safeStr(patch.universityName, 120);
+  if (patch.college !== undefined) payload.college = safeStr(patch.college, 120);
+  if (patch.educationLevel !== undefined)
+    payload.educationLevel = safeStr(patch.educationLevel, 48);
+  if (patch.course !== undefined) payload.course = safeStr(patch.course, 120);
+  if (patch.courseNormalized !== undefined) {
+    payload.courseNormalized = safeStr(patch.courseNormalized, 80);
+  }
+  if (patch.studyField !== undefined) payload.studyField = safeStr(patch.studyField, 64);
+  if (patch.year !== undefined) payload.year = safeStr(patch.year, 40);
+  if (patch.headline !== undefined) payload.headline = safeStr(patch.headline, 160);
+  if (patch.bio !== undefined) payload.bio = safeStr(patch.bio, 240);
+  if (patch.circles !== undefined) payload.circles = patch.circles.slice(0, 20);
+  if (patch.profileCompleted !== undefined) payload.profileCompleted = patch.profileCompleted;
+
+  const cleanAvatar = safeAvatarDataUrl(patch.avatarDataUrl);
+  if (cleanAvatar !== undefined) {
+    payload.avatarDataUrl = cleanAvatar;
+  }
+
+  try {
+    await updateDoc(userRef, payload);
+    if (patch.defaultDisclosure) {
+      await setDoc(
+        privateRef,
+        {
+          uid: user.uid,
+          email: safeStr(user.email ?? "", 180),
+          defaultDisclosure: patch.defaultDisclosure,
+          consentAcceptedAt: new Date().toISOString().slice(0, 10),
+          nonGuaranteeAcknowledged: true,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    return false;
   }
 }
 
@@ -803,24 +933,137 @@ export async function saveUserState(
   }
 }
 
+export async function fetchDirectoryUsers(limitCount = 30): Promise<FirestoreUserProfile[]> {
+  try {
+    const q = query(collection(db, "users"), limit(Math.min(Math.max(limitCount, 1), 50)));
+    const snap = await getDocs(q);
+    const items: FirestoreUserProfile[] = [];
+    snap.forEach((d) => {
+      const data = d.data() as Record<string, unknown>;
+      items.push({
+        uid: String(data.uid ?? d.id),
+        displayName: String(data.displayName ?? "Member"),
+        username: typeof data.username === "string" ? data.username : undefined,
+        aliasLabel: String(data.aliasLabel ?? "Ed-Bridge Member"),
+        role: (data.role as FirestoreUserProfile["role"]) ?? "student",
+        universityId: typeof data.universityId === "string" ? data.universityId : undefined,
+        universityName: typeof data.universityName === "string" ? data.universityName : undefined,
+        college: typeof data.college === "string" ? data.college : undefined,
+        educationLevel: typeof data.educationLevel === "string" ? data.educationLevel : undefined,
+        course: typeof data.course === "string" ? data.course : undefined,
+        courseNormalized:
+          typeof data.courseNormalized === "string" ? data.courseNormalized : undefined,
+        studyField: typeof data.studyField === "string" ? data.studyField : undefined,
+        year: typeof data.year === "string" ? data.year : undefined,
+        headline: typeof data.headline === "string" ? data.headline : undefined,
+        bio: typeof data.bio === "string" ? data.bio : undefined,
+        circles: Array.isArray(data.circles) ? (data.circles as string[]) : undefined,
+        profileCompleted: Boolean(data.profileCompleted),
+        verifiedSupporterTick: Boolean(data.verifiedSupporterTick),
+        totalDonatedUGX: typeof data.totalDonatedUGX === "number" ? data.totalDonatedUGX : 0,
+        repostCount: typeof data.repostCount === "number" ? data.repostCount : 0,
+        photoURL: typeof data.photoURL === "string" ? data.photoURL : undefined,
+        avatarDataUrl: typeof data.avatarDataUrl === "string" ? data.avatarDataUrl : undefined,
+      });
+    });
+    return items;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, "users");
+    return [];
+  }
+}
+
+export async function fetchConnectionEdges(user: User): Promise<ConnectionEdge[]> {
+  try {
+    const outgoingQ = query(
+      collection(db, "connections"),
+      where("ownerId", "==", user.uid),
+      limit(50),
+    );
+    const incomingQ = query(
+      collection(db, "connections"),
+      where("targetId", "==", user.uid),
+      limit(50),
+    );
+    const [outSnap, inSnap] = await Promise.all([getDocs(outgoingQ), getDocs(incomingQ)]);
+    const byId = new Map<string, ConnectionEdge>();
+    const pushDoc = (id: string, data: Record<string, unknown>) => {
+      const rawStatus = data.status;
+      const status: ConnectionStatus =
+        rawStatus === "pending" || rawStatus === "accepted" || rawStatus === "declined"
+          ? rawStatus
+          : "accepted";
+      byId.set(id, {
+        id,
+        ownerId: String(data.ownerId ?? ""),
+        targetId: String(data.targetId ?? ""),
+        status,
+        createdAt: toDateStr(data.createdAt),
+        updatedAt: data.updatedAt ? toDateStr(data.updatedAt) : undefined,
+      });
+    };
+    outSnap.forEach((d) => pushDoc(d.id, d.data() as Record<string, unknown>));
+    inSnap.forEach((d) => pushDoc(d.id, d.data() as Record<string, unknown>));
+    return Array.from(byId.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, "connections");
+    return [];
+  }
+}
+
+export async function sendConnectionInviteInDb(user: User, targetId: string): Promise<void> {
+  const edgeId = safeDocId(`${user.uid}__${targetId}`);
+  try {
+    await setDoc(doc(db, "connections", edgeId), {
+      ownerId: user.uid,
+      targetId: safeStr(targetId, 128),
+      status: "pending",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `connections/${edgeId}`);
+  }
+}
+
+export async function respondConnectionInviteInDb(
+  user: User,
+  ownerId: string,
+  status: "accepted" | "declined",
+): Promise<void> {
+  const edgeId = safeDocId(`${ownerId}__${user.uid}`);
+  try {
+    await updateDoc(doc(db, "connections", edgeId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `connections/${edgeId}`);
+  }
+}
+
+export async function deleteConnectionEdgeInDb(user: User, otherId: string): Promise<void> {
+  const outId = safeDocId(`${user.uid}__${otherId}`);
+  const inId = safeDocId(`${otherId}__${user.uid}`);
+  try {
+    await Promise.allSettled([
+      deleteDoc(doc(db, "connections", outId)),
+      deleteDoc(doc(db, "connections", inId)),
+    ]);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `connections/${outId}`);
+  }
+}
+
 export async function toggleConnectionInDb(
   user: User,
   targetId: string,
   connected: boolean,
 ): Promise<void> {
-  const edgeId = safeDocId(`${user.uid}__${targetId}`);
-  try {
-    if (connected) {
-      await setDoc(doc(db, "connections", edgeId), {
-        ownerId: user.uid,
-        targetId: safeStr(targetId, 128),
-        createdAt: serverTimestamp(),
-      });
-    } else {
-      await deleteDoc(doc(db, "connections", edgeId));
-    }
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `connections/${edgeId}`);
+  if (connected) {
+    await sendConnectionInviteInDb(user, targetId);
+  } else {
+    await deleteConnectionEdgeInDb(user, targetId);
   }
 }
 

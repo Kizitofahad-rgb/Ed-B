@@ -21,7 +21,10 @@ import {
   checkIsAdmin,
   createOpportunityInDb,
   createSupportRequestInDb,
+  deleteConnectionEdgeInDb,
   ensureUserProfile,
+  fetchConnectionEdges,
+  fetchDirectoryUsers,
   fetchOpportunities,
   fetchRequestActivity,
   fetchSeedStatus,
@@ -29,13 +32,21 @@ import {
   fetchUserNotifications,
   fetchUserState,
   recordDemoGiftInDb,
+  respondConnectionInviteInDb,
   saveUserState,
   seedStarterCampusData,
-  toggleConnectionInDb,
+  sendConnectionInviteInDb,
   toggleReactionInDb,
   updateSupportRequestVerificationInDb,
+  updateUserProfileInDb,
   type FirestoreUserProfile,
+  type UserProfilePatch,
 } from "./firestoreRepo";
+import {
+  buildAutoHeadline,
+  inferStudyFieldFromCourse,
+  normalizeCourseKey,
+} from "./ugandaUniversities";
 import {
   ALLY_CERT_THRESHOLD,
   AUDIENCE_META,
@@ -76,6 +87,7 @@ import type {
   BroadcastPlatform,
   BroadcastShareRecord,
   BroadcastTargetKind,
+  ConnectionEdge,
   DisbursementMode,
   DisclosureLevel,
   GiftChannel,
@@ -108,6 +120,7 @@ interface State {
   notifications: AppNotification[];
   joinedCommunities: string[];
   connections: string[];
+  pendingOutgoingConnections: string[];
   mentorships: string[];
   savedOpportunities: string[];
   appliedOpportunities: string[];
@@ -140,6 +153,12 @@ interface Ctx extends State {
   authReady: boolean;
   authUser: User | null;
   cloudProfile: FirestoreUserProfile | null;
+  directoryUsers: FirestoreUserProfile[];
+  connectionEdges: ConnectionEdge[];
+  acceptedConnectionIds: string[];
+  incomingConnectionInvites: ConnectionEdge[];
+  outgoingConnectionInvites: ConnectionEdge[];
+  profileNeedsSetup: boolean;
   isAdmin: boolean;
   isLiveDb: boolean;
   dbSeeded: boolean;
@@ -147,6 +166,7 @@ interface Ctx extends State {
   signInWithGoogle: () => Promise<boolean>;
   signOutUser: () => Promise<void>;
   refreshFromCloud: () => Promise<void>;
+  saveUserProfile: (patch: UserProfilePatch) => Promise<boolean>;
   seedDemoData: () => Promise<{ seeded: boolean; alreadySeeded: boolean; count: number }>;
   loadRequestActivity: (requestId: string) => Promise<void>;
   isOffline: boolean;
@@ -155,12 +175,23 @@ interface Ctx extends State {
   setRole: (r: DemoRole) => void;
   completeOnboarding: (opts?: {
     name?: string;
+    username?: string;
+    bio?: string;
+    avatarDataUrl?: string;
     role?: DemoRole;
+    universityId?: string;
+    universityName?: string;
+    college?: string;
+    educationLevel?: string;
+    course?: string;
+    courseNormalized?: string;
+    studyField?: string;
+    year?: string;
     institution?: string;
     field?: string;
     communities?: string[];
     defaultShielded?: boolean;
-  }) => void;
+  }) => Promise<boolean>;
   supportFinancially: (
     requestId: string,
     amount: number,
@@ -198,6 +229,11 @@ interface Ctx extends State {
   ) => void;
   joinCommunity: (id: string) => void;
   toggleConnection: (personId: string) => void;
+  sendConnectionInvite: (targetId: string) => void;
+  acceptConnectionInvite: (ownerId: string) => void;
+  declineConnectionInvite: (ownerId: string) => void;
+  removeConnection: (otherId: string) => void;
+  getConnectionStatus: (targetId: string) => "none" | "pending" | "incoming" | "connected";
   toggleRepostRequest: (requestId: string, label?: string) => void;
   toggleSaveOpportunity: (opportunityId: string) => void;
   applyOpportunity: (opportunityId: string, title: string) => void;
@@ -322,6 +358,7 @@ const initial: State = {
   notifications: seedNotifications,
   joinedCommunities: ["cocis", "cs", "busia-alumni"],
   connections: ["p-amina", "p-david", "p-sarah", "p-hassan"],
+  pendingOutgoingConnections: [],
   mentorships: ["p-joel"],
   savedOpportunities: ["o-1"],
   appliedOpportunities: [],
@@ -356,6 +393,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [cloudProfile, setCloudProfile] = useState<FirestoreUserProfile | null>(null);
+  const [directoryUsers, setDirectoryUsers] = useState<FirestoreUserProfile[]>([]);
+  const [connectionEdges, setConnectionEdges] = useState<ConnectionEdge[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
   const [dbSeeded, setDbSeeded] = useState<boolean>(false);
@@ -379,10 +418,17 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         }));
       }
       if (user) {
-        const [uState, cloudNotifs] = await Promise.all([
+        const [uState, cloudNotifs, cloudDir, cloudEdges] = await Promise.all([
           fetchUserState(user),
           fetchUserNotifications(user),
+          fetchDirectoryUsers(30),
+          fetchConnectionEdges(user),
         ]);
+        if (cloudDir.length > 0) setDirectoryUsers(cloudDir);
+        setConnectionEdges(cloudEdges);
+        const cloudAcceptedIds = cloudEdges
+          .filter((e) => e.status === "accepted")
+          .map((e) => (e.ownerId === user.uid ? e.targetId : e.ownerId));
         setState((prev) => ({
           ...prev,
           joinedCommunities: uState?.joinedCommunities?.length
@@ -391,6 +437,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           savedOpportunities: uState?.savedOpportunities ?? prev.savedOpportunities,
           appliedOpportunities: uState?.appliedOpportunities ?? prev.appliedOpportunities,
           mentorships: uState?.mentorships ?? prev.mentorships,
+          connections: Array.from(new Set([...prev.connections, ...cloudAcceptedIds])),
           notifications: cloudNotifs.length > 0 ? cloudNotifs : prev.notifications,
         }));
       }
@@ -441,7 +488,16 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         if (profile) {
           setState((prev) => ({
             ...prev,
-            role: adminFlag ? "admin" : prev.role === "visitor" ? "student" : prev.role,
+            role: adminFlag
+              ? "admin"
+              : prev.role === "visitor"
+                ? profile.role === "alumni"
+                  ? "supporter"
+                  : profile.role === "mentor"
+                    ? "community"
+                    : profile.role
+                : prev.role,
+            onboarded: Boolean(profile.profileCompleted) || prev.onboarded,
             totalDonatedUGX: Math.max(prev.totalDonatedUGX, profile.totalDonatedUGX ?? 0),
             verifiedSupporterTick:
               prev.verifiedSupporterTick || Boolean(profile.verifiedSupporterTick),
@@ -450,6 +506,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
         await refreshFromCloudInternal(u, adminFlag);
       } else {
         setCloudProfile(null);
+        setDirectoryUsers([]);
+        setConnectionEdges([]);
         setIsAdmin(false);
         await refreshFromCloudInternal(null, false);
       }
@@ -1033,29 +1091,140 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       };
     });
 
-  const toggleConnection: Ctx["toggleConnection"] = (personId) => {
-    const alreadyConnected = state.connections.includes(personId);
+  const resolveDisplayName = (id: string) =>
+    directoryUsers.find((u) => u.uid === id)?.displayName || peopleById[id]?.name || "Member";
+
+  const sendConnectionInvite: Ctx["sendConnectionInvite"] = (targetId) => {
+    if (!targetId || targetId === authUser?.uid) return;
+    const isRealTarget = directoryUsers.some((u) => u.uid === targetId);
+    const label = resolveDisplayName(targetId);
+
     update((s) => {
-      const person = peopleById[personId];
-      const has = s.connections.includes(personId);
-      if (has) {
-        return {
-          ...s,
-          connections: s.connections.filter((id) => id !== personId),
-        };
+      if (
+        s.connections.includes(targetId) ||
+        (s.pendingOutgoingConnections ?? []).includes(targetId)
+      ) {
+        return s;
       }
       return {
         ...s,
-        connections: [...s.connections, personId],
+        pendingOutgoingConnections: [...(s.pendingOutgoingConnections ?? []), targetId],
         notifications: notify(s, {
-          title: "Connected in your circle",
-          body: `${person?.name ?? "Member"} is now connected — you will see their posts first.`,
+          title: "Connection invite sent",
+          body: `Waiting for ${label} to accept your request.`,
           tone: "match",
         }),
       };
     });
+
     if (authUser?.emailVerified) {
-      void toggleConnectionInDb(authUser, personId, !alreadyConnected);
+      const optimisticEdge: ConnectionEdge = {
+        id: `${authUser.uid}__${targetId}`,
+        ownerId: authUser.uid,
+        targetId,
+        status: "pending",
+        createdAt: today(),
+      };
+      setConnectionEdges((prev) =>
+        prev.some((e) => e.id === optimisticEdge.id) ? prev : [...prev, optimisticEdge],
+      );
+      if (isRealTarget || !peopleById[targetId]) {
+        void sendConnectionInviteInDb(authUser, targetId);
+      }
+    }
+  };
+
+  const acceptConnectionInvite: Ctx["acceptConnectionInvite"] = (ownerId) => {
+    if (!ownerId) return;
+    const label = resolveDisplayName(ownerId);
+    setConnectionEdges((prev) =>
+      prev.map((e) =>
+        e.ownerId === ownerId && e.targetId === authUser?.uid
+          ? { ...e, status: "accepted", updatedAt: today() }
+          : e,
+      ),
+    );
+    update((s) => ({
+      ...s,
+      connections: s.connections.includes(ownerId) ? s.connections : [...s.connections, ownerId],
+      pendingOutgoingConnections: (s.pendingOutgoingConnections ?? []).filter(
+        (id) => id !== ownerId,
+      ),
+      notifications: notify(s, {
+        title: "Connection accepted",
+        body: `You and ${label} are now connected.`,
+        tone: "match",
+      }),
+    }));
+    if (authUser?.emailVerified) {
+      void respondConnectionInviteInDb(authUser, ownerId, "accepted");
+    }
+  };
+
+  const declineConnectionInvite: Ctx["declineConnectionInvite"] = (ownerId) => {
+    if (!ownerId) return;
+    setConnectionEdges((prev) =>
+      prev.map((e) =>
+        e.ownerId === ownerId && e.targetId === authUser?.uid
+          ? { ...e, status: "declined", updatedAt: today() }
+          : e,
+      ),
+    );
+    if (authUser?.emailVerified) {
+      void respondConnectionInviteInDb(authUser, ownerId, "declined");
+    }
+  };
+
+  const removeConnection: Ctx["removeConnection"] = (otherId) => {
+    setConnectionEdges((prev) =>
+      prev.filter((e) => !(e.ownerId === otherId || e.targetId === otherId)),
+    );
+    update((s) => ({
+      ...s,
+      connections: s.connections.filter((id) => id !== otherId),
+      pendingOutgoingConnections: (s.pendingOutgoingConnections ?? []).filter(
+        (id) => id !== otherId,
+      ),
+    }));
+    if (
+      authUser?.emailVerified &&
+      (!peopleById[otherId] || directoryUsers.some((u) => u.uid === otherId))
+    ) {
+      void deleteConnectionEdgeInDb(authUser, otherId);
+    }
+  };
+
+  const getConnectionStatus: Ctx["getConnectionStatus"] = (targetId) => {
+    if (authUser) {
+      const incoming = connectionEdges.find(
+        (e) => e.ownerId === targetId && e.targetId === authUser.uid && e.status === "pending",
+      );
+      if (incoming) return "incoming";
+      const acceptedEdge = connectionEdges.find(
+        (e) =>
+          e.status === "accepted" &&
+          ((e.ownerId === authUser.uid && e.targetId === targetId) ||
+            (e.ownerId === targetId && e.targetId === authUser.uid)),
+      );
+      if (acceptedEdge) return "connected";
+      const outgoingEdge = connectionEdges.find(
+        (e) => e.ownerId === authUser.uid && e.targetId === targetId && e.status === "pending",
+      );
+      if (outgoingEdge) return "pending";
+    }
+    if (state.connections.includes(targetId)) return "connected";
+    if ((state.pendingOutgoingConnections ?? []).includes(targetId)) return "pending";
+    return "none";
+  };
+
+  const toggleConnection: Ctx["toggleConnection"] = (personId) => {
+    const status = getConnectionStatus(personId);
+    if (status === "connected" || status === "pending") {
+      removeConnection(personId);
+    } else if (status === "incoming") {
+      acceptConnectionInvite(personId);
+    } else {
+      sendConnectionInvite(personId);
     }
   };
 
@@ -1184,11 +1353,18 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
           ? "vendor"
           : "student";
     const goalUGX = r.amountNeeded ?? 0;
-    const yearLabel = r.yearOfStudy?.trim() || "Year 2";
+    const yearLabel = r.yearOfStudy?.trim() || cloudProfile?.year || "Student";
+    const schoolTag =
+      cloudProfile?.college?.trim() || cloudProfile?.universityName?.trim() || "Ed-Bridge";
+    const realName =
+      authUser?.displayName ||
+      cloudProfile?.displayName ||
+      peopleById[CURRENT_USER_ID]?.name ||
+      "Member";
     const aliasLabel =
       disclosureLevel === "shielded-alias"
-        ? `Verified CoCIS ${yearLabel} Student · #EB-${Math.floor(100 + Math.random() * 899)}`
-        : `Kizito Fahad (CoCIS ${yearLabel})`;
+        ? `Verified ${schoolTag} ${yearLabel} · #EB-${Math.floor(100 + Math.random() * 899)}`
+        : `${realName} (${schoolTag} · ${yearLabel})`;
 
     update((s) => ({
       ...s,
@@ -1793,24 +1969,133 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const completeOnboarding: Ctx["completeOnboarding"] = (opts) =>
-    update((s) => {
-      const nextRole = opts?.role ?? "student";
-      const nextCommunities = opts?.communities?.length
-        ? Array.from(new Set([...s.joinedCommunities, ...opts.communities]))
-        : s.joinedCommunities;
-      return {
-        ...s,
-        onboarded: true,
-        role: nextRole,
-        joinedCommunities: nextCommunities,
-        notifications: notify(s, {
-          title: "Profile saved with your privacy settings",
-          body: `Welcome${opts?.name ? `, ${opts.name}` : ""} (${opts?.institution ?? "Makerere University"}${opts?.field ? ` · ${opts.field}` : ""}). Privacy default: ${opts?.defaultShielded === false ? "Circle members" : "Private by default"}.`,
-          tone: "verification",
-        }),
-      };
+  const saveUserProfile: Ctx["saveUserProfile"] = useCallback(
+    async (patch) => {
+      const normalizedPatch: UserProfilePatch = { ...patch };
+      if (normalizedPatch.course !== undefined && normalizedPatch.course.trim()) {
+        normalizedPatch.courseNormalized =
+          normalizedPatch.courseNormalized || normalizeCourseKey(normalizedPatch.course);
+        normalizedPatch.studyField =
+          normalizedPatch.studyField || inferStudyFieldFromCourse(normalizedPatch.course);
+      }
+      if (normalizedPatch.headline === undefined) {
+        const nextCourse = normalizedPatch.course ?? cloudProfile?.course;
+        const nextLevel = normalizedPatch.educationLevel ?? cloudProfile?.educationLevel;
+        const nextUni = normalizedPatch.universityName ?? cloudProfile?.universityName;
+        const nextYear = normalizedPatch.year ?? cloudProfile?.year;
+        if (nextCourse || nextUni || nextLevel) {
+          normalizedPatch.headline = buildAutoHeadline({
+            course: nextCourse,
+            educationLevel: nextLevel,
+            universityShort: nextUni,
+            year: nextYear,
+          });
+        }
+      }
+
+      // Optimistically update local profile snapshot
+      setCloudProfile((prev) => {
+        const base: FirestoreUserProfile = prev ?? {
+          uid: authUser?.uid ?? "local",
+          displayName: authUser?.displayName ?? "Member",
+          aliasLabel: "Verified Member",
+          role: "student",
+          verifiedSupporterTick: state.verifiedSupporterTick,
+          totalDonatedUGX: state.totalDonatedUGX,
+          repostCount: state.repostedRequestIds.length,
+        };
+        return {
+          ...base,
+          ...normalizedPatch,
+        };
+      });
+
+      if (!authUser?.emailVerified) {
+        return true;
+      }
+      return updateUserProfileInDb(authUser, normalizedPatch);
+    },
+    [
+      authUser,
+      cloudProfile,
+      state.verifiedSupporterTick,
+      state.totalDonatedUGX,
+      state.repostedRequestIds.length,
+    ],
+  );
+
+  const completeOnboarding: Ctx["completeOnboarding"] = async (opts) => {
+    const nextRole = opts?.role ?? "student";
+    const dbRole: FirestoreUserProfile["role"] =
+      nextRole === "community"
+        ? "mentor"
+        : nextRole === "supporter"
+          ? "alumni"
+          : nextRole === "organization"
+            ? "organization"
+            : "student";
+
+    const nextCommunities = opts?.communities?.length
+      ? Array.from(new Set([...state.joinedCommunities, ...opts.communities]))
+      : state.joinedCommunities;
+
+    const course = opts?.course?.trim() ?? "";
+    const courseNormalized = opts?.courseNormalized || (course ? normalizeCourseKey(course) : "");
+    const studyField = opts?.studyField || (course ? inferStudyFieldFromCourse(course) : "");
+    const universityName = opts?.universityName?.trim() || opts?.institution?.trim() || "";
+    const year = opts?.year?.trim() || opts?.field?.trim() || "";
+    const autoHeadline = buildAutoHeadline({
+      course,
+      educationLevel: opts?.educationLevel,
+      universityShort: universityName,
+      year,
     });
+
+    update((s) => ({
+      ...s,
+      onboarded: true,
+      role: nextRole,
+      joinedCommunities: opts?.communities?.length
+        ? Array.from(new Set([...s.joinedCommunities, ...opts.communities]))
+        : s.joinedCommunities,
+      notifications: notify(s, {
+        title: "Profile saved with your privacy settings",
+        body: `Welcome${opts?.name ? `, ${opts.name}` : ""}${universityName ? ` (${universityName}${year ? ` · ${year}` : ""})` : ""}. Privacy default: ${opts?.defaultShielded === false ? "Circle members" : "Private by default"}.`,
+        tone: "verification",
+      }),
+    }));
+
+    const patch: UserProfilePatch = {
+      ...(opts?.name?.trim() ? { displayName: opts.name.trim() } : {}),
+      ...(opts?.username !== undefined ? { username: opts.username } : {}),
+      ...(opts?.bio !== undefined ? { bio: opts.bio } : {}),
+      ...(opts?.avatarDataUrl !== undefined ? { avatarDataUrl: opts.avatarDataUrl } : {}),
+      role: dbRole,
+      universityId: opts?.universityId ?? "",
+      universityName,
+      college: opts?.college ?? "",
+      educationLevel: opts?.educationLevel ?? "",
+      course,
+      courseNormalized,
+      studyField,
+      year,
+      headline: autoHeadline,
+      circles: nextCommunities.slice(0, 20),
+      profileCompleted: true,
+      defaultDisclosure: opts?.defaultShielded === false ? "circle-trusted" : "shielded-alias",
+    };
+
+    const ok = await saveUserProfile(patch);
+    if (authUser?.emailVerified) {
+      void saveUserState(authUser, {
+        joinedCommunities: nextCommunities,
+        savedOpportunities: state.savedOpportunities,
+        appliedOpportunities: state.appliedOpportunities,
+        mentorships: state.mentorships,
+      });
+    }
+    return ok;
+  };
 
   const recordBroadcastShare: Ctx["recordBroadcastShare"] = (input) => {
     const prevCount = state.broadcastShares.length;
@@ -1916,19 +2201,67 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     };
 
     const baseUser = peopleById[CURRENT_USER_ID];
-    const effectiveUser = authUser
+    const parsedYearMatch = cloudProfile?.year?.match(/\d+/);
+    const parsedYear = parsedYearMatch ? Number(parsedYearMatch[0]) : undefined;
+    const validMakerereColleges = new Set([
+      "CoCIS",
+      "CEDAT",
+      "CHUSS",
+      "CAES",
+      "CONAS",
+      "CEES",
+      "COBAMS",
+      "CHS",
+    ]);
+    const typedCollege =
+      cloudProfile?.college && validMakerereColleges.has(cloudProfile.college)
+        ? (cloudProfile.college as (typeof baseUser)["college"])
+        : undefined;
+    const effectiveUser: (typeof people)[number] = authUser
       ? {
           ...baseUser,
-          name: authUser.displayName ?? baseUser.name,
-          headline: cloudProfile?.headline ?? baseUser.headline,
+          id: authUser.uid,
+          name: cloudProfile?.displayName || authUser.displayName || "New Member",
+          headline:
+            cloudProfile?.headline ||
+            (cloudProfile?.profileCompleted ? "Ed-Bridge Member" : "Complete your campus profile"),
+          college: typedCollege,
+          year: parsedYear,
+          bio: cloudProfile?.bio || "",
+          photoKey: undefined,
         }
       : baseUser;
+
+    const profileNeedsSetup = Boolean(
+      authReady && authUser && (!cloudProfile || !cloudProfile.profileCompleted),
+    );
+
+    const incomingConnectionInvites = authUser
+      ? connectionEdges.filter((e) => e.targetId === authUser.uid && e.status === "pending")
+      : [];
+    const outgoingConnectionInvites = authUser
+      ? connectionEdges.filter((e) => e.ownerId === authUser.uid && e.status === "pending")
+      : [];
+    const acceptedConnectionIds = Array.from(
+      new Set([
+        ...state.connections,
+        ...connectionEdges
+          .filter((e) => e.status === "accepted")
+          .map((e) => (authUser && e.ownerId === authUser.uid ? e.targetId : e.ownerId)),
+      ]),
+    );
 
     return {
       ...state,
       authReady,
       authUser,
       cloudProfile,
+      directoryUsers,
+      connectionEdges,
+      acceptedConnectionIds,
+      incomingConnectionInvites,
+      outgoingConnectionInvites,
+      profileNeedsSetup,
       isAdmin,
       isLiveDb,
       dbSeeded,
@@ -1954,6 +2287,7 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       refreshFromCloud: async () => {
         await refreshFromCloudInternal(authUser, isAdmin);
       },
+      saveUserProfile,
       seedDemoData: async () => {
         if (!authUser || !isAdmin) {
           return { seeded: false, alreadySeeded: false, count: 0 };
@@ -2011,6 +2345,11 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
       postRequestUpdate,
       joinCommunity,
       toggleConnection,
+      sendConnectionInvite,
+      acceptConnectionInvite,
+      declineConnectionInvite,
+      removeConnection,
+      getConnectionStatus,
       toggleRepostRequest,
       toggleSaveOpportunity,
       applyOpportunity,
@@ -2045,6 +2384,8 @@ export function EdBridgeProvider({ children }: { children: ReactNode }) {
     authReady,
     authUser,
     cloudProfile,
+    directoryUsers,
+    connectionEdges,
     isAdmin,
     isLiveDb,
     dbSeeded,

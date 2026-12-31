@@ -37,10 +37,10 @@ export function ContributionHeatmap({
                 intensity === 0
                   ? "bg-secondary"
                   : intensity === 1
-                    ? "bg-[#A8F0C4]/70 dark:bg-[#02A95C]/30"
+                    ? "bg-[#FFD1BE]/70 "
                     : intensity === 2
-                      ? "bg-[#02A95C]/65"
-                      : "bg-[#02A95C]";
+                      ? "bg-[#EB6424]/65"
+                      : "bg-[#EB6424]";
               return (
                 <motion.div
                   key={col}

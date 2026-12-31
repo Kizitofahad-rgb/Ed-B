@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark, BrandWordmark } from "@/components/edbridge/BrandMark";
+import { ProfileOnboardingModal } from "@/components/edbridge/ProfileOnboardingModal";
+import { UserAvatar } from "@/components/edbridge/pieces";
 import { UssdSimulatorModal } from "@/components/edbridge/UssdSimulatorModal";
 import { useEdBridge } from "@/lib/edbridge/store";
 import { cn } from "@/lib/utils";
@@ -46,8 +48,35 @@ function isNavItemActive(pathname: string, to: (typeof mainNavItems)[number]["to
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+const ONBOARDING_DISMISSED_KEY = "edbridge.onboarding_prompt_dismissed_v1";
+
 export function AppShell({ children }: { children: ReactNode; headerTone?: "auto" | "dark" }) {
   const [ussdOpen, setUssdOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const { authUser, profileNeedsSetup } = useEdBridge();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    if (!profileNeedsSetup || !authUser || pathname === "/onboarding") return;
+    try {
+      const dismissedFor = sessionStorage.getItem(ONBOARDING_DISMISSED_KEY);
+      if (dismissedFor === authUser.uid) return;
+    } catch {
+      /* ignore */
+    }
+    setSetupOpen(true);
+  }, [profileNeedsSetup, authUser, pathname]);
+
+  const handleSetupOpenChange = (open: boolean) => {
+    setSetupOpen(open);
+    if (!open && authUser) {
+      try {
+        sessionStorage.setItem(ONBOARDING_DISMISSED_KEY, authUser.uid);
+      } catch {
+        /* ignore */
+      }
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground pb-20 md:pb-0">
@@ -58,6 +87,7 @@ export function AppShell({ children }: { children: ReactNode; headerTone?: "auto
       <SiteFooter onOpenUssd={() => setUssdOpen(true)} />
       <MobileBottomBar />
       <UssdSimulatorModal open={ussdOpen} onOpenChange={setUssdOpen} />
+      <ProfileOnboardingModal open={setupOpen} onOpenChange={handleSetupOpenChange} />
     </div>
   );
 }
@@ -75,7 +105,7 @@ function OfflineStatusBar() {
       className={cn(
         "border-b px-3 py-2 text-xs",
         isOffline
-          ? "border-[#f5c97b]/30 bg-[#f5c97b]/10 text-[#f5c97b]"
+          ? "border-amber-500/30 bg-amber-50 text-[#92400E]"
           : "border-primary/25 bg-accent text-accent-foreground",
       )}
     >
@@ -256,9 +286,14 @@ export function SiteHeader() {
     isOffline,
     toggleSimulatedOffline,
     authUser,
+    cloudProfile,
+    profileNeedsSetup,
     authReady,
     signInWithGoogle,
   } = useEdBridge();
+  const realAvatarUrl =
+    cloudProfile?.avatarDataUrl || cloudProfile?.photoURL || authUser?.photoURL || null;
+  const realDisplayName = cloudProfile?.displayName || authUser?.displayName || "Me";
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const unread = notifications.filter((n) => !n.read).length;
@@ -312,7 +347,7 @@ export function SiteHeader() {
                   className={cn(
                     "absolute inset-x-2 bottom-0 h-[3px] rounded-t-full transition-all duration-200",
                     active
-                      ? "bg-primary opacity-100 shadow-[0_-2px_12px_rgba(0,229,153,0.65)]"
+                      ? "bg-primary opacity-100 shadow-[0_-2px_12px_rgba(235,100,36,0.65)]"
                       : "bg-primary/40 opacity-0 group-hover:opacity-45",
                   )}
                 />
@@ -339,7 +374,7 @@ export function SiteHeader() {
             className={cn(
               "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:px-3",
               isOffline
-                ? "border-[#f5c97b]/35 bg-[#f5c97b]/12 text-[#f5c97b]"
+                ? "border-amber-500/35 bg-amber-50 text-[#92400E]"
                 : "border-border bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
@@ -388,6 +423,21 @@ export function SiteHeader() {
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </button>
+          ) : authUser ? (
+            <Link
+              to={profileNeedsSetup ? "/onboarding" : "/student"}
+              title={profileNeedsSetup ? "Finish profile setup" : realDisplayName}
+              aria-label={profileNeedsSetup ? "Finish profile setup" : "Open my profile"}
+              className={cn(
+                "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0.5 transition-transform hover:scale-105",
+                profileNeedsSetup ? "ring-2 ring-primary" : "ring-1 ring-border",
+              )}
+            >
+              <UserAvatar name={realDisplayName} size={34} photoUrl={realAvatarUrl} />
+              {profileNeedsSetup ? (
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0a0f12] bg-primary" />
+              ) : null}
+            </Link>
           ) : null}
 
           <Button
@@ -481,7 +531,7 @@ export function SiteFooter({ onOpenUssd }: { onOpenUssd?: () => void }) {
                   to="/onboarding"
                   className="inline-flex min-h-8 items-center hover:text-primary"
                 >
-                  Quick Join (4 steps)
+                  Profile Setup
                 </Link>
               </li>
               <li>

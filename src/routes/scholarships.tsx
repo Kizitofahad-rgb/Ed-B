@@ -85,7 +85,7 @@ function ScholarshipsPage() {
                       <span
                         className={
                           days <= 14
-                            ? "shrink-0 font-bold text-[#f5c97b] tabular-nums"
+                            ? "shrink-0 font-bold text-[#B45309] tabular-nums"
                             : "shrink-0 font-bold text-primary tabular-nums"
                         }
                       >
@@ -151,7 +151,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
   const days = resolveDays(item);
   const progress = Math.max(6, deadlineProgress(days, 30));
   const closingSoon = days <= 14;
-  const ringColor = closingSoon ? "#f5c97b" : "#00e599";
+  const ringColor = closingSoon ? "#D97706" : "#EB6424";
   const steps = item.applicationSteps?.length
     ? item.applicationSteps
     : ["Check eligibility", "Prepare required documents", "Submit to the provider"];
@@ -180,7 +180,7 @@ function ScholarshipCard({ item }: { item: Opportunity }) {
                   <span aria-hidden="true" className="text-muted-foreground">
                     ·
                   </span>
-                  <span className="text-[#f5c97b]">Closing soon</span>
+                  <span className="text-[#B45309]">Closing soon</span>
                 </>
               ) : null}
             </div>

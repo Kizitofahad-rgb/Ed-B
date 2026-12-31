@@ -10,16 +10,26 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "maxLength": 32 },
         "aliasLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
         "role": { "type": "string", "enum": ["student", "supporter", "mentor", "alumni", "organization"] },
-        "college": { "type": "string", "maxLength": 24 },
-        "year": { "type": "string", "maxLength": 24 },
+        "universityId": { "type": "string", "maxLength": 64 },
+        "universityName": { "type": "string", "maxLength": 120 },
+        "college": { "type": "string", "maxLength": 120 },
+        "educationLevel": { "type": "string", "maxLength": 48 },
+        "course": { "type": "string", "maxLength": 120 },
+        "courseNormalized": { "type": "string", "maxLength": 80 },
+        "studyField": { "type": "string", "maxLength": 64 },
+        "year": { "type": "string", "maxLength": 40 },
         "headline": { "type": "string", "maxLength": 160 },
+        "bio": { "type": "string", "maxLength": 240 },
         "circles": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 48 } },
+        "profileCompleted": { "type": "boolean" },
         "verifiedSupporterTick": { "type": "boolean" },
         "totalDonatedUGX": { "type": "integer", "minimum": 0, "maximum": 500000000 },
         "repostCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
         "photoURL": { "type": "string", "maxLength": 512 },
+        "avatarDataUrl": { "type": "string", "maxLength": 90000 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -179,7 +189,9 @@
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "targetId", "createdAt"]
     },

@@ -45,12 +45,14 @@ export function UserAvatar({
   size = 42,
   isShielded = false,
   photoKey,
+  photoUrl: customPhotoUrl,
   className,
 }: {
   name: string;
   size?: number;
   isShielded?: boolean;
   photoKey?: string;
+  photoUrl?: string | null;
   className?: string;
 }) {
   if (isShielded) {
@@ -60,7 +62,7 @@ export function UserAvatar({
         aria-label="Private student — Ed-Bridge protected identity"
         title="Private student — Ed-Bridge logo used in place of photo"
         className={cn(
-          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/45 bg-gradient-to-br from-[#141f24] via-[#0d1519] to-[#080c0e] shadow-[0_0_16px_-6px_rgba(0,229,153,0.5)]",
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-gradient-to-br from-[#FFF8F3] via-[#FFEADF] to-[#FFD6BF] shadow-[0_6px_16px_-6px_rgba(235,100,36,0.45)]",
           className,
         )}
         style={{ height: size, width: size }}
@@ -70,12 +72,18 @@ export function UserAvatar({
     );
   }
 
-  const photoUrl = photoKey ? PHOTO_URL[photoKey] : undefined;
-  if (photoUrl) {
+  const resolvedUrl =
+    customPhotoUrl !== undefined
+      ? customPhotoUrl || undefined
+      : photoKey
+        ? PHOTO_URL[photoKey]
+        : undefined;
+  if (resolvedUrl) {
     return (
       <img
-        src={photoUrl}
+        src={resolvedUrl}
         alt={`${name} profile`}
+        referrerPolicy="no-referrer"
         style={{ height: size, width: size }}
         className={cn("shrink-0 rounded-full object-cover ring-1 ring-border", className)}
       />
@@ -115,17 +123,17 @@ export function StatusBadge({ status }: { status: SupportRequest["status"] }) {
     pending: {
       label: "Submitted",
       icon: Clock,
-      cls: "bg-[#f5c97b]/12 text-[#f5c97b] border border-[#f5c97b]/25",
+      cls: "bg-amber-500/12 text-[#B45309] border border-amber-500/25",
     },
     "needs-info": {
       label: "Checked by a campus ambassador",
       icon: BadgeCheck,
-      cls: "bg-[#38bdf8]/12 text-[#7dd3fc] border border-[#38bdf8]/25",
+      cls: "bg-sky-500/12 text-[#0369A1] border border-sky-500/25",
     },
     rejected: {
       label: "Not approved",
       icon: XCircle,
-      cls: "bg-[#f87171]/12 text-[#fca5a5] border border-[#f87171]/25",
+      cls: "bg-red-500/12 text-[#B91C1C] border border-red-500/25",
     },
   } as const;
   const s = map[status];
@@ -212,7 +220,7 @@ export function SupportTypePill({ type }: { type: SupportType }) {
     },
     referral: {
       label: "Referral",
-      cls: "bg-[#f5c97b]/12 text-[#f5c97b]",
+      cls: "bg-amber-500/12 text-[#B45309]",
     },
     amplification: {
       label: "Amplification",
@@ -322,8 +330,8 @@ export function Progress({ raised, needed }: { raised: number; needed: number })
       <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(0,229,153,0.45)]",
-            pct >= 100 ? "bg-[#57ffca]" : "bg-primary",
+            "h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(235,100,36,0.38)]",
+            pct >= 100 ? "bg-[#FF8A4C]" : "bg-primary",
           )}
           style={{ width: `${Math.max(pct, 4)}%` }}
         />
@@ -384,18 +392,18 @@ export function SupportRequestCard({
       {/* Top editorial band — zero duplicate pill stacks */}
       {isShielded ? (
         <div
-          className="relative flex h-32 flex-col justify-between overflow-hidden bg-[#0a1114] p-5 text-foreground"
+          className="relative flex h-32 flex-col justify-between overflow-hidden border-b border-border/70 p-5 text-[#1A1715]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 90% 10%, rgba(0,229,153,0.16), transparent 52%), linear-gradient(135deg, #0d1519 0%, #080d10 100%)",
+              "radial-gradient(circle at 90% 10%, rgba(235,100,36,0.16), transparent 52%), linear-gradient(135deg, #FFF7F2 0%, #FCECE1 100%)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#6B625A]">
             <span className="inline-flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               Private request
             </span>
-            <span className="inline-flex items-center gap-1 text-primary">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#C84B10]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {PLAIN_STATUS_LABELS[request.status]}
             </span>
@@ -404,10 +412,10 @@ export function SupportRequestCard({
           <div className="flex items-center gap-3">
             <UserAvatar name={displayName} size={36} isShielded />
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold tracking-tight text-foreground">
+              <p className="truncate font-display text-sm font-bold tracking-tight text-[#1A1715]">
                 {displayName}
               </p>
-              <p className="truncate text-xs text-muted-foreground">Name hidden from classmates</p>
+              <p className="truncate text-xs text-[#6B625A]">Name hidden from classmates</p>
             </div>
           </div>
         </div>
@@ -421,14 +429,14 @@ export function SupportRequestCard({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#080c0e]/92 via-[#080c0e]/35 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#1A1715]/88 via-[#1A1715]/32 to-transparent"
           />
-          <div className="absolute right-4 top-3.5 text-[11px] font-semibold text-primary">
+          <div className="absolute right-4 top-3.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#C84B10] shadow-xs">
             {PLAIN_STATUS_LABELS[request.status]}
           </div>
-          <div className="absolute bottom-3.5 left-5 right-5 flex items-baseline gap-2 text-foreground">
+          <div className="absolute bottom-3.5 left-5 right-5 flex items-baseline gap-2 text-white">
             <span className="truncate font-display text-sm font-bold">{displayName}</span>
-            <span className="truncate text-xs text-foreground/75">{request.category}</span>
+            <span className="truncate text-xs text-white/80">{request.category}</span>
           </div>
         </div>
       ) : (

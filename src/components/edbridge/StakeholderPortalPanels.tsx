@@ -35,11 +35,11 @@ export function StakeholderStatusBadge({ status }: { status: PartnerAgreementSta
   const map: Record<PartnerAgreementStatus, { label: string; cls: string }> = {
     "proposed-framework": {
       label: "Discussion Framework (Non-Binding)",
-      cls: "bg-[#f5c97b]/12 text-[#f5c97b]",
+      cls: "bg-amber-500/12 text-[#B45309]",
     },
     "pilot-active": {
       label: "Pilot Active",
-      cls: "bg-[#38bdf8]/12 text-[#7dd3fc] dark:bg-[#0284C7]/30 dark:text-[#7DD3FC]",
+      cls: "bg-sky-500/12 text-[#0369A1]",
     },
     "mou-signed": {
       label: "Formal MoU Active",

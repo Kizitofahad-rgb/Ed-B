@@ -43,7 +43,7 @@ export function ProofOfImpact({ studentId, uploadable = false, className }: Prop
       title: file.name.replace(/\.[^.]+$/, ""),
       date: new Date().toISOString().slice(0, 10),
       fileLabel: file.name,
-      thumbColor: "from-[#A8F0C4]/25 to-transparent",
+      thumbColor: "from-[#FFD1BE]/25 to-transparent",
       verified: false,
     };
     setItems((arr) => [newItem, ...arr]);
@@ -88,7 +88,7 @@ export function ProofOfImpact({ studentId, uploadable = false, className }: Prop
 
       {uploadable && (
         <label className="mt-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-secondary/40 px-6 py-10 text-center text-sm text-muted-foreground transition-colors hover:border-[#3FAE72] hover:bg-secondary">
-          <Upload className="h-5 w-5 text-[#3FAE72] dark:text-[#A8F0C4]" />
+          <Upload className="h-5 w-5 text-[#3FAE72] dark:text-[#FFD1BE]" />
           <span>
             Drop a file or click to upload — PDF, JPG or PNG · {typeMeta[pickedType].label}
           </span>
@@ -104,11 +104,11 @@ export function ProofOfImpact({ studentId, uploadable = false, className }: Prop
               key={it.id}
               className="group overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:border-[#3FAE72]/45 hover:shadow-[var(--shadow-elegant)]"
             >
-              <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-[#A8F0C4]/25 via-secondary/60 to-transparent">
+              <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-[#FFD1BE]/25 via-secondary/60 to-transparent">
                 <Icon className="h-10 w-10 text-[#15181A]/70 dark:text-[#E9EDEB]/80" />
                 <span className="absolute right-3 top-3">
                   {it.verified ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#2B8A57] dark:bg-[#A8F0C4]/15 dark:text-[#A8F0C4]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#3FAE72]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#2B8A57] dark:bg-[#FFD1BE]/15 dark:text-[#FFD1BE]">
                       <BadgeCheck className="h-3 w-3" /> Verified
                     </span>
                   ) : (
@@ -132,7 +132,7 @@ export function ProofOfImpact({ studentId, uploadable = false, className }: Prop
                 <div className="mt-3 flex items-center justify-between text-xs">
                   <span className="truncate text-muted-foreground">{it.fileLabel}</span>
                   {it.amountVerified ? (
-                    <span className="font-semibold text-[#2B8A57] dark:text-[#A8F0C4]">
+                    <span className="font-semibold text-[#2B8A57] dark:text-[#FFD1BE]">
                       ${it.amountVerified.toLocaleString()}
                     </span>
                   ) : null}

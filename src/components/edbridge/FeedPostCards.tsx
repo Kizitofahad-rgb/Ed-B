@@ -3,7 +3,9 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   Bookmark,
+  Check,
   CheckCircle2,
+  Clock,
   Heart,
   HeartHandshake,
   Lock,
@@ -52,6 +54,8 @@ export function TuitionAppealPost({
   heartBoosted = false,
   saved,
   connected,
+  connectionStatus,
+  feedContextLabel,
   isSelf,
   onBoost,
   onHeartBoost,
@@ -66,6 +70,8 @@ export function TuitionAppealPost({
   heartBoosted?: boolean;
   saved: boolean;
   connected?: boolean;
+  connectionStatus?: "none" | "pending" | "incoming" | "connected";
+  feedContextLabel?: string;
   isSelf?: boolean;
   onBoost: () => void;
   onHeartBoost?: () => void;
@@ -99,8 +105,25 @@ export function TuitionAppealPost({
     window.setTimeout(() => setShowHeartBurst(false), 760);
   };
 
+  const resolvedConnStatus = connectionStatus ?? (connected ? "connected" : "none");
+
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+      {feedContextLabel ? (
+        <div className="flex items-center justify-between border-b border-border/60 px-4 py-2 text-[11px] font-medium text-muted-foreground sm:px-5">
+          <span
+            className={cn(
+              feedContextLabel.toLowerCase().includes("trending") && "font-semibold text-primary",
+            )}
+          >
+            {feedContextLabel}
+          </span>
+          {request.deadlineDays <= 2 ? (
+            <span className="font-semibold text-[#C2410C] tabular-nums">Under 48h left</span>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Author header row (LinkedIn / Instagram style) */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
@@ -130,16 +153,30 @@ export function TuitionAppealPost({
               type="button"
               onClick={onToggleConnect}
               className={cn(
-                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-colors",
-                connected
+                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-colors cursor-pointer",
+                resolvedConnStatus === "connected"
                   ? "border-primary/40 bg-accent text-primary"
-                  : "border-border bg-secondary text-foreground hover:bg-secondary/80",
+                  : resolvedConnStatus === "pending"
+                    ? "border-border bg-secondary/70 text-muted-foreground hover:text-foreground"
+                    : resolvedConnStatus === "incoming"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-secondary text-foreground hover:bg-secondary/80",
               )}
             >
-              {connected ? (
+              {resolvedConnStatus === "connected" ? (
                 <>
                   <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   Connected
+                </>
+              ) : resolvedConnStatus === "pending" ? (
+                <>
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Pending
+                </>
+              ) : resolvedConnStatus === "incoming" ? (
+                <>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  Accept
                 </>
               ) : (
                 <>
@@ -160,10 +197,10 @@ export function TuitionAppealPost({
       {isShielded ? (
         <div
           onDoubleClick={handleDoubleTapBoost}
-          className="relative select-none bg-[#0a1114] px-5 py-8 text-foreground transition-opacity sm:px-8 sm:py-10"
+          className="relative select-none border-y border-border/70 px-5 py-8 text-foreground transition-opacity sm:px-8 sm:py-10"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 88% 12%, rgba(0,229,153,0.16), transparent 46%), linear-gradient(160deg, #0d161a 0%, #080d10 100%)",
+              "radial-gradient(circle at 88% 14%, rgba(235,100,36,0.16), transparent 48%), linear-gradient(155deg, #FFF7F2 0%, #FFFFFF 52%, #FCEEE5 100%)",
           }}
         >
           {showHeartBurst ? (
@@ -176,12 +213,12 @@ export function TuitionAppealPost({
           ) : null}
 
           <Link to="/support/$id" params={{ id: request.id }} className="block">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-[11px] font-semibold tracking-wide text-primary">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAD9CC] pb-3 text-[11px] font-semibold tracking-wide text-[#C84B10]">
               <span>Makerere Tuition Appeal</span>
               <span
                 className={cn(
                   "tabular-nums",
-                  request.deadlineDays <= 2 ? "text-[#f5c97b]" : "text-muted-foreground",
+                  request.deadlineDays <= 2 ? "text-[#C2410C]" : "text-[#6B625A]",
                 )}
               >
                 {request.deadlineDays <= 2
@@ -195,14 +232,14 @@ export function TuitionAppealPost({
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
               <div className="min-w-0 flex-1">
                 {request.goalUGX > 0 ? (
-                  <p className="font-display text-4xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-[42px]">
+                  <p className="font-display text-4xl font-extrabold tracking-tight text-[#1A1715] tabular-nums sm:text-[42px]">
                     {ugx(request.goalUGX)}
                   </p>
                 ) : null}
-                <h2 className="font-display mt-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+                <h2 className="font-display mt-2 text-lg font-bold leading-snug text-[#1A1715] sm:text-xl">
                   {request.title}
                 </h2>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5C534B]">
                   {request.why}
                 </p>
               </div>
@@ -211,28 +248,28 @@ export function TuitionAppealPost({
               <div className="flex shrink-0 items-center gap-3 self-start sm:flex-col sm:items-center sm:gap-2 sm:self-center">
                 <div
                   aria-label="Private student — Ed-Bridge logo displayed instead of personal photo"
-                  className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-gradient-to-br from-[#141f25] via-[#0c1418] to-[#080c0e] shadow-[0_0_32px_-8px_rgba(0,229,153,0.45)] sm:h-28 sm:w-28"
+                  className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-primary/35 bg-gradient-to-br from-[#FFF8F3] via-[#FFEADF] to-[#FFD5BE] shadow-[0_12px_30px_-8px_rgba(235,100,36,0.42)] sm:h-28 sm:w-28"
                 >
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(0,229,153,0.18),transparent_70%)]"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(255,255,255,0.65),transparent_68%)]"
                   />
                   <EdBridgeMonogram size={52} className="relative sm:hidden" />
                   <EdBridgeMonogram size={74} className="relative hidden sm:block" />
                 </div>
-                <span className="text-[11px] font-semibold tracking-wide text-primary sm:text-center">
+                <span className="text-[11px] font-semibold tracking-wide text-[#C84B10] sm:text-center">
                   Photo hidden
                 </span>
               </div>
             </div>
 
             {/* Evidence vault strip — clearly shows verification without leaking the screenshot */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-3.5 text-xs text-muted-foreground">
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EAD9CC] pt-3.5 text-xs text-[#6B625A]">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <Lock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                 <span className="truncate">Portal tuition slip checked by Ed-Bridge team only</span>
               </span>
-              <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-[#1A1715]">
                 Private
               </span>
             </div>
@@ -241,7 +278,7 @@ export function TuitionAppealPost({
       ) : (
         <div
           onDoubleClick={handleDoubleTapBoost}
-          className="group relative aspect-[16/10] w-full select-none overflow-hidden bg-[#0a1114]"
+          className="group relative aspect-[16/10] w-full select-none overflow-hidden bg-[#1A1715]"
         >
           {showHeartBurst ? (
             <span
@@ -262,17 +299,17 @@ export function TuitionAppealPost({
             ) : null}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#080c0e]/96 via-[#080c0e]/45 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-[#1A1715]/90 via-[#1A1715]/38 to-transparent"
             />
-            <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#080c0e]/80 px-3 py-1 text-[11px] font-semibold text-foreground backdrop-blur-sm">
+            <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#1A1715] shadow-xs backdrop-blur-sm">
               <Lock className="h-3 w-3 text-primary" aria-hidden="true" />
               Fee slip private
             </div>
-            <div className="absolute inset-x-0 bottom-0 p-5 text-foreground sm:p-6">
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
               <p
                 className={cn(
                   "text-[11px] font-semibold tracking-wide",
-                  request.deadlineDays <= 2 ? "text-[#f5c97b]" : "text-primary",
+                  request.deadlineDays <= 2 ? "text-[#FFD1B0]" : "text-[#FFA575]",
                 )}
               >
                 {request.deadlineDays <= 2
@@ -280,16 +317,16 @@ export function TuitionAppealPost({
                   : `Opt-in public appeal${yearLabel ? ` · ${yearLabel}` : ""}`}
               </p>
               {request.goalUGX > 0 ? (
-                <p className="font-display mt-0.5 text-3xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-4xl">
+                <p className="font-display mt-0.5 text-3xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl">
                   {ugx(request.goalUGX)}
                 </p>
               ) : (
-                <p className="text-xs font-semibold text-primary">Tuition support appeal</p>
+                <p className="text-xs font-semibold text-[#FFA575]">Tuition support appeal</p>
               )}
-              <h2 className="font-display mt-1 text-lg font-bold leading-snug text-foreground">
+              <h2 className="font-display mt-1 text-lg font-bold leading-snug text-white">
                 {request.title}
               </h2>
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/82">
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">
                 {request.why}
               </p>
             </div>
@@ -358,7 +395,7 @@ export function TuitionAppealPost({
               className={cn(
                 "inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
                 heartBoosted
-                  ? "bg-rose-500/15 text-rose-400"
+                  ? "bg-rose-500/12 text-rose-600"
                   : "text-muted-foreground hover:bg-secondary hover:text-foreground",
               )}
             >
@@ -597,7 +634,7 @@ export function ScholarshipPost({
         <span
           className={cn(
             "shrink-0 whitespace-nowrap text-xs font-bold tabular-nums",
-            closingSoon ? "text-[#f5c97b]" : "text-primary",
+            closingSoon ? "text-[#C2410C]" : "text-primary",
           )}
         >
           {closingSoon ? `Closing soon · ${daysLeft}d` : `${daysLeft}d left`}

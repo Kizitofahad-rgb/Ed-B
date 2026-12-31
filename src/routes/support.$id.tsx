@@ -246,8 +246,8 @@ function SupportDetailScreen() {
           ) : null}
 
           {request.status === "pending" ? (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 px-3.5 py-2.5 text-xs">
-              <span className="font-semibold text-[#f5c97b]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/12 px-3.5 py-2.5 text-xs">
+              <span className="font-semibold text-[#B45309]">
                 Awaiting verification — hidden from the Home feed until approved.
               </span>
               <Link
@@ -528,7 +528,7 @@ function SupportDetailScreen() {
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
                       u.isGratitude
-                        ? "bg-[#0d1418] text-primary"
+                        ? "bg-accent text-[#C84B10]"
                         : "bg-primary text-primary-foreground",
                     )}
                   >

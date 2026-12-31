@@ -69,11 +69,11 @@ export function AnimatedBridgeSvg() {
       {/* Top quiet trust hairline */}
       <div className="relative z-10 mb-auto flex items-center justify-between gap-3 px-5 pt-5 text-xs font-medium text-white/95">
         <span className="inline-flex items-center gap-1.5 tracking-tight">
-          <Lock className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
+          <Lock className="h-3.5 w-3.5 text-[#C84B10]" aria-hidden="true" />
           Makerere Main Campus
         </span>
         <span className="inline-flex items-center gap-1.5 text-white/85">
-          <EyeOff className="h-3.5 w-3.5 text-[#8CE99A]" aria-hidden="true" />
+          <EyeOff className="h-3.5 w-3.5 text-[#C84B10]" aria-hidden="true" />
           Private by default
         </span>
       </div>
@@ -109,7 +109,7 @@ export function AnimatedBridgeSvg() {
 
         <div className="mt-3.5 flex items-end justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8CE99A]">
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C84B10]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {current.eyebrow}
             </p>

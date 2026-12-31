@@ -426,8 +426,8 @@ export function MobileMoneyModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-3xl border-border bg-card p-0">
         {/* Top Sandbox Honesty Banner */}
-        <div className="border-b border-[#f5c97b]/25 bg-[#f5c97b]/10 px-5 py-2.5">
-          <p className="flex items-center gap-2 text-xs font-semibold text-[#f5c97b]">
+        <div className="border-b border-amber-500/30 bg-amber-500/12 px-5 py-2.5">
+          <p className="flex items-center gap-2 text-xs font-semibold text-[#B45309]">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             PawaPay Sandbox: no real money moved · Whole UGX amounts
           </p>
@@ -447,12 +447,12 @@ export function MobileMoneyModal({
               </DialogHeader>
 
               {isOffline && (
-                <div className="mt-3 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 p-3 text-xs text-[#f5c97b]">
+                <div className="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/12 p-3 text-xs text-[#B45309]">
                   <div className="flex items-start gap-2">
                     <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">You are in Offline Mode</p>
-                      <p className="mt-0.5 leading-relaxed text-[#f5c97b]/90">
+                      <p className="mt-0.5 leading-relaxed text-[#B45309]">
                         Queue this demo gift on your device to sync later, or dial the offline USSD
                         string with zero data bundle:
                       </p>
@@ -535,7 +535,7 @@ export function MobileMoneyModal({
                       Amount (UGX · whole numbers)
                     </label>
                     {qualifiesForTick && !verifiedSupporterTick && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#38bdf8]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0284C7]">
                         <VerifiedSupporterTick size="xs" />
                         Unlocks Blue Tick
                       </span>
@@ -592,7 +592,7 @@ export function MobileMoneyModal({
                     type="checkbox"
                     checked={includeTip}
                     onChange={(e) => setIncludeTip(e.target.checked)}
-                    className="mt-1 h-4 w-4 accent-[#00e599]"
+                    className="mt-1 h-4 w-4 accent-[#EB6424]"
                   />
                   <div className="min-w-0 flex-1 text-xs leading-snug">
                     <p className="font-semibold text-foreground">
@@ -651,7 +651,7 @@ export function MobileMoneyModal({
                     type="checkbox"
                     checked={keepPrivate}
                     onChange={(e) => setKeepPrivate(e.target.checked)}
-                    className="h-4 w-4 accent-[#00e599]"
+                    className="h-4 w-4 accent-[#EB6424]"
                   />
                   Show me as <strong className="text-foreground">Private Supporter</strong> in the
                   activity drawer
@@ -732,7 +732,7 @@ export function MobileMoneyModal({
                   )}
                 </div>
                 {errorMessage && (
-                  <p className="mt-3 rounded-xl border border-[#f5c97b]/30 bg-[#f5c97b]/10 p-2.5 text-xs text-[#f5c97b]">
+                  <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/12 p-2.5 text-xs text-[#B45309]">
                     {errorMessage}
                   </p>
                 )}
@@ -827,7 +827,7 @@ export function MobileMoneyModal({
               </div>
 
               {earnedTickNow && (
-                <div className="flex items-center gap-3 rounded-2xl border border-[#38bdf8]/35 bg-[#38bdf8]/10 p-3.5 text-left">
+                <div className="flex items-center gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/12 p-3.5 text-left">
                   <VerifiedSupporterTick size="md" />
                   <div className="text-xs">
                     <p className="font-bold text-foreground">
@@ -920,7 +920,7 @@ export function MobileMoneyModal({
 
           {step === "offline-saved" && (
             <div className="space-y-4 text-center">
-              <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#f5c97b]/14 text-[#f5c97b]">
+              <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/12 text-[#B45309]">
                 <ShieldCheck className="h-6 w-6" />
               </span>
               <div>

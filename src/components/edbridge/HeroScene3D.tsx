@@ -72,15 +72,15 @@ function BridgeLogo3D() {
       {/* Outer deep forest arch */}
       <mesh position={[0, -0.12, 0]}>
         <torusGeometry args={[1.02, 0.054, 24, 64, Math.PI]} />
-        <meshStandardMaterial color="#132B1F" roughness={0.32} metalness={0.22} />
+        <meshStandardMaterial color="#15110E" roughness={0.32} metalness={0.22} />
       </mesh>
 
       {/* Inner GoFundMe emerald arch */}
       <mesh position={[0, -0.12, 0.02]}>
         <torusGeometry args={[0.64, 0.052, 24, 56, Math.PI]} />
         <meshStandardMaterial
-          color="#02A95C"
-          emissive="#CEF8A6"
+          color="#EB6424"
+          emissive="#FF805D"
           emissiveIntensity={0.32}
           roughness={0.22}
           metalness={0.14}
@@ -92,7 +92,7 @@ function BridgeLogo3D() {
         <sphereGeometry args={[0.155, 28, 28]} />
         <meshStandardMaterial
           color="#018749"
-          emissive="#8CE99A"
+          emissive="#FF8A4C"
           emissiveIntensity={0.45}
           roughness={0.2}
         />
@@ -101,7 +101,7 @@ function BridgeLogo3D() {
       {/* Soft mint halo ring */}
       <mesh position={[0, -0.18, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.21, 0.255, 48]} />
-        <meshBasicMaterial color="#02A95C" transparent opacity={0.5} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#EB6424" transparent opacity={0.5} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
@@ -153,7 +153,7 @@ function OrbitingNetwork() {
         <Line
           key={l.id}
           points={l.points}
-          color={l.highlight ? "#02A95C" : "#8CE99A"}
+          color={l.highlight ? "#EB6424" : "#FF8A4C"}
           lineWidth={l.highlight ? 1.75 : 1.05}
           transparent
           opacity={l.highlight ? 0.78 : 0.46}
@@ -182,8 +182,8 @@ function OrbitingNetwork() {
             <mesh>
               <sphereGeometry args={[node.size, 24, 24]} />
               <meshStandardMaterial
-                color={node.highlight ? "#02A95C" : "#5C6663"}
-                emissive={node.highlight ? "#CEF8A6" : "#E4E8E5"}
+                color={node.highlight ? "#EB6424" : "#A8A099"}
+                emissive={node.highlight ? "#FF805D" : "#E4E8E5"}
                 emissiveIntensity={node.highlight ? 0.38 : 0.1}
                 roughness={0.28}
                 metalness={0.12}
@@ -192,7 +192,7 @@ function OrbitingNetwork() {
             {node.highlight && (
               <mesh scale={1.9}>
                 <sphereGeometry args={[node.size, 16, 16]} />
-                <meshBasicMaterial color="#8CE99A" transparent opacity={0.3} />
+                <meshBasicMaterial color="#FF8A4C" transparent opacity={0.3} />
               </mesh>
             )}
           </group>
@@ -212,7 +212,7 @@ export default function HeroScene3D() {
     >
       <ambientLight intensity={1.08} />
       <directionalLight position={[4, 6, 5]} intensity={1.25} color="#FFFFFF" />
-      <pointLight position={[-3, 2, 4]} intensity={0.95} color="#CEF8A6" />
+      <pointLight position={[-3, 2, 4]} intensity={0.95} color="#FF805D" />
       <OrbitingNetwork />
     </Canvas>
   );

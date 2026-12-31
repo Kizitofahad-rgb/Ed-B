@@ -87,7 +87,7 @@ function CommunitiesScreen() {
                 <span
                   className={cn(
                     "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
-                    idx === 0 ? "bg-[#f5c97b]/12 text-[#f5c97b]" : "bg-primary/15 text-primary",
+                    idx === 0 ? "bg-amber-500/12 text-[#B45309]" : "bg-primary/15 text-primary",
                   )}
                 >
                   #{idx + 1}

@@ -34,25 +34,25 @@ function AboutScreen() {
         </div>
 
         {/* Visual Editorial Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-[#0d1418] text-white shadow-[var(--shadow-elegant)]">
+        <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-[#FFFBF7] via-[#FFF3EB] to-[#FCE5D6] text-[#1A1715] shadow-[var(--shadow-elegant)]">
           <img
             src="/assets/edbridge/story_campus_circle.jpg"
             alt="Makerere students collaborating"
-            className="ken-burns-soft h-52 w-full object-cover opacity-45"
+            className="ken-burns-soft h-52 w-full object-cover opacity-20"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-[#080c0e]/75 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#FFFBF7]/95 via-[#FFF4EC]/75 to-transparent"
           />
           <div className="absolute inset-x-6 bottom-5">
             <div className="flex items-center gap-3">
               <BrandMark size={44} />
               <div>
-                <h2 className="font-display text-xl font-extrabold">Ed-Bridge</h2>
-                <p className="text-xs font-semibold text-primary">Connect · Support · Grow</p>
+                <h2 className="font-display text-xl font-extrabold text-[#1A1715]">Ed-Bridge</h2>
+                <p className="text-xs font-semibold text-[#C84B10]">Connect · Support · Grow</p>
               </div>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-[#E2EFE7]">
+            <p className="mt-3 text-sm leading-relaxed text-[#5C534B]">
               Private alumni &amp; campus trust turning communities into verified tuition aid,
               mentorship, and student-owned small businesses.
             </p>

@@ -248,7 +248,7 @@ export function UssdSimulatorModal({
               />
               <button
                 type="submit"
-                className="min-h-[42px] rounded-lg bg-primary px-4 font-mono text-xs font-bold text-primary-foreground hover:bg-[#26f7ae] cursor-pointer"
+                className="min-h-[42px] rounded-lg bg-primary px-4 font-mono text-xs font-bold text-primary-foreground hover:bg-[#FF7A45] cursor-pointer"
               >
                 Send
               </button>
@@ -266,7 +266,7 @@ export function UssdSimulatorModal({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="min-h-[42px] flex-1 rounded-lg bg-primary font-mono text-xs font-bold text-primary-foreground hover:bg-[#26f7ae] cursor-pointer"
+                className="min-h-[42px] flex-1 rounded-lg bg-primary font-mono text-xs font-bold text-primary-foreground hover:bg-[#FF7A45] cursor-pointer"
               >
                 Close
               </button>

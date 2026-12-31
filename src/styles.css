@@ -72,60 +72,64 @@
   --radius: 1rem;
 
   /*
-   * 3-Color Luxury 60-30-10 System
-   * 60% Obsidian Night   — #080C0E canvas, #0F1519 elevated surface, #202C34 hairline
-   * 30% Alabaster Plat.  — #F2F5F4 primary ink, #94A3AD secondary ink (>= 6.2:1 AA)
-   * 10% Electric Mint    — #00E599 glowing focal accent (text on mint: #04140D, ~12.6:1 AAA)
+   * Bright Editorial 60-30-10 System (Claude Bright Orange + Warm Porcelain)
+   * 60% Warm Porcelain Canvas — #FAF8F5 page, #FFFFFF pure cards, #E8E1D9 hairline
+   * 30% Espresso Charcoal Ink — #1A1715 primary ink (>16:1 AAA), #6B625A secondary ink (5.8:1 AA)
+   * 10% Claude Bright Orange  — #EB6424 glowing focal accent (glow halo: #FF8A4C, ink: #FFFFFF)
    */
-  --background: #080c0e;
-  --foreground: #f2f5f4;
-  --card: #0f1519;
-  --card-foreground: #f2f5f4;
-  --popover: #131b21;
-  --popover-foreground: #f2f5f4;
+  --background: #faf8f5;
+  --foreground: #1a1715;
+  --card: #ffffff;
+  --card-foreground: #1a1715;
+  --popover: #ffffff;
+  --popover-foreground: #1a1715;
 
-  /* 10% Glowing Focal Accent — Electric Mint with deep obsidian ink */
-  --primary: #00e599;
-  --primary-foreground: #04140d;
-  --brand-green: #00e599;
-  --primary-glow: #39ffb8;
-  /* Quiet warm highlight kept strictly for urgent/closing-soon cues */
-  --amber: #f5c97b;
+  /* 10% Glowing Focal Accent — Claude Bright Orange (#EB6424) */
+  --primary: #eb6424;
+  --primary-foreground: #ffffff;
+  --brand-green: #eb6424;
+  --primary-glow: #ff8a4c;
+  /* Warm sunlit amber cue for closing-soon deadlines */
+  --amber: #d97706;
 
-  --secondary: #151d23;
-  --secondary-foreground: #f2f5f4;
-  --muted: #141c21;
-  --muted-foreground: #94a3ad;
+  --secondary: #f3efea;
+  --secondary-foreground: #1a1715;
+  --muted: #f5f1ec;
+  --muted-foreground: #6b625a;
 
-  --accent: rgba(0, 229, 153, 0.11);
-  --accent-foreground: #6bffca;
+  --accent: rgba(235, 100, 36, 0.1);
+  --accent-foreground: #c84b10;
 
-  --success: #00e599;
-  --success-foreground: #04140d;
-  --warning: #f5c97b;
-  --connection: #f2f5f4;
-  --cyan: #38bdf8;
+  --success: #0f766e;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --connection: #1a1715;
+  --cyan: #0284c7;
 
-  --destructive: #f87171;
-  --destructive-foreground: #080c0e;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
 
-  --border: #202c34;
-  --input: #27353f;
-  --ring: #00e599;
+  --border: #e8e1d9;
+  --input: #ded5cb;
+  --ring: #eb6424;
 
-  --shield-bg: rgba(0, 229, 153, 0.11);
-  --shield-fg: #6bffca;
-  --nav-active-bg: rgba(0, 229, 153, 0.12);
-  --nav-active-fg: #00e599;
+  --shield-bg: rgba(235, 100, 36, 0.09);
+  --shield-fg: #c84b10;
+  --nav-active-bg: rgba(235, 100, 36, 0.11);
+  --nav-active-fg: #d95214;
 
-  --shadow-card: 0 1px 0 rgba(242, 245, 244, 0.04) inset, 0 16px 36px -22px rgba(0, 0, 0, 0.85);
-  --shadow-elegant: 0 24px 60px -20px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(242, 245, 244, 0.06);
+  --shadow-card:
+    0 1px 2px rgba(26, 23, 21, 0.04),
+    0 12px 30px -16px rgba(26, 23, 21, 0.09);
+  --shadow-elegant:
+    0 22px 54px -20px rgba(235, 100, 36, 0.18),
+    0 6px 20px -8px rgba(26, 23, 21, 0.08);
 
-  --chart-1: #00e599;
-  --chart-2: #f2f5f4;
-  --chart-3: #f5c97b;
-  --chart-4: #94a3ad;
-  --chart-5: #1f8a68;
+  --chart-1: #eb6424;
+  --chart-2: #1a1715;
+  --chart-3: #ff9a55;
+  --chart-4: #8c8279;
+  --chart-5: #c84b10;
 }
 
 @layer base {
@@ -134,7 +138,7 @@
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -143,6 +147,11 @@
 
   body {
     background-color: var(--color-background);
+    background-image: radial-gradient(
+      circle at 82% -6%,
+      rgba(255, 138, 76, 0.12) 0%,
+      rgba(250, 248, 245, 0) 42%
+    );
     color: var(--color-foreground);
   }
 }
@@ -152,42 +161,42 @@
 }
 
 .mint-line-glow {
-  filter: drop-shadow(0 0 8px rgba(0, 229, 153, 0.55));
+  filter: drop-shadow(0 0 10px rgba(235, 100, 36, 0.45));
 }
 
 @keyframes greenButtonGlow {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px rgba(57, 255, 184, 0.42),
-      0 8px 24px -8px rgba(0, 229, 153, 0.42),
-      0 0 16px -6px rgba(0, 229, 153, 0.28);
+      0 1px 0 rgba(255, 255, 255, 0.35) inset,
+      0 10px 26px -8px rgba(235, 100, 36, 0.48),
+      0 0 16px -6px rgba(255, 138, 76, 0.36);
   }
   50% {
     box-shadow:
-      0 0 0 1px rgba(107, 255, 202, 0.65),
-      0 10px 30px -6px rgba(0, 229, 153, 0.58),
-      0 0 26px -4px rgba(0, 229, 153, 0.42);
+      0 1px 0 rgba(255, 255, 255, 0.45) inset,
+      0 14px 34px -6px rgba(235, 100, 36, 0.62),
+      0 0 26px -4px rgba(255, 138, 76, 0.48);
   }
 }
 
 .btn-glow-green {
-  background: linear-gradient(135deg, #00e599 0%, #26f7ae 100%);
-  color: #04140d;
+  background: linear-gradient(135deg, #eb6424 0%, #ff8243 100%);
+  color: #ffffff;
   font-weight: 700;
   box-shadow:
-    0 0 0 1px rgba(57, 255, 184, 0.42),
-    0 8px 24px -8px rgba(0, 229, 153, 0.44),
-    0 0 16px -6px rgba(0, 229, 153, 0.28);
-  animation: greenButtonGlow 3.6s ease-in-out infinite;
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 10px 26px -8px rgba(235, 100, 36, 0.48),
+    0 0 16px -6px rgba(255, 138, 76, 0.36);
+  animation: greenButtonGlow 3.2s ease-in-out infinite;
 }
 
 .btn-glow-green:hover {
-  background: linear-gradient(135deg, #26f7ae 0%, #57ffca 100%);
+  background: linear-gradient(135deg, #f26c29 0%, #ff9357 100%);
   box-shadow:
-    0 0 0 1px rgba(107, 255, 202, 0.78),
-    0 12px 32px -6px rgba(0, 229, 153, 0.62),
-    0 0 30px -3px rgba(0, 229, 153, 0.48);
+    0 1px 0 rgba(255, 255, 255, 0.48) inset,
+    0 14px 36px -6px rgba(235, 100, 36, 0.64),
+    0 0 30px -3px rgba(255, 138, 76, 0.54);
 }
 
 .btn-glow-green:disabled {
@@ -265,21 +274,21 @@
 }
 
 .verified-tick-glow {
-  color: #38bdf8;
-  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.72));
+  color: #0284c7;
+  filter: drop-shadow(0 0 4px rgba(2, 132, 199, 0.42));
   animation: verifiedBluePulse 3s ease-in-out infinite;
 }
 
 .story-ring-urgent {
-  background: linear-gradient(135deg, #f5c97b 0%, #f59e0b 55%, #ea580c 100%);
+  background: linear-gradient(135deg, #ffb347 0%, #eb6424 56%, #d94616 100%);
 }
 
 .story-ring-match {
-  background: linear-gradient(135deg, #00e599 0%, #26f7ae 60%, #f2f5f4 100%);
+  background: linear-gradient(135deg, #eb6424 0%, #ff9457 62%, #ffd7c2 100%);
 }
 
 .story-ring-cleared {
-  background: linear-gradient(135deg, #38bdf8 0%, #00e599 100%);
+  background: linear-gradient(135deg, #0ea5e9 0%, #eb6424 100%);
 }
 
 @keyframes heartBurstPop {
@@ -482,7 +491,7 @@
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(110, 231, 183, 0.42) 50%,
+    rgba(255, 140, 102, 0.44) 50%,
     transparent 80%
   );
   transform: translateX(-140%) skewX(-18deg);

@@ -18,16 +18,16 @@ export function MintConnectionRipple({
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       role="status"
       aria-live="polite"
-      className="relative overflow-hidden rounded-2xl border border-[#2F9E62]/30 bg-[#E6F9EE]/70 p-4 text-foreground shadow-[0_8px_24px_-12px_rgba(47,158,98,0.25)] dark:bg-[#26362D]"
+      className="relative overflow-hidden rounded-2xl border border-[#EB6424]/35 bg-[#EB6424]/10 p-4 text-foreground shadow-[0_8px_24px_-12px_rgba(235,100,36,0.3)]"
     >
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[#227A4B]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#FF805D]">
           <CheckCircle2 className="h-4 w-4" /> {actionLabel}
         </span>
-        <span className="text-[#5C6663] dark:text-[#9EA8A4]">Recorded in Impact Passport</span>
+        <span className="text-muted-foreground">Recorded in Impact Passport</span>
       </div>
 
-      {/* Animated light-green connection pulse */}
+      {/* Animated ember-orange connection pulse */}
       <div className="mt-3 flex items-center gap-3">
         <span className="shrink-0 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
           You
@@ -40,7 +40,7 @@ export function MintConnectionRipple({
               y1="12"
               x2="180"
               y2="12"
-              stroke="#2F9E62"
+              stroke="#EB6424"
               strokeOpacity="0.3"
               strokeWidth="1.5"
             />
@@ -49,7 +49,7 @@ export function MintConnectionRipple({
               y1="12"
               x2="180"
               y2="12"
-              stroke="#2F9E62"
+              stroke="#EB6424"
               strokeWidth="2.5"
               strokeDasharray="32 148"
               initial={{ strokeDashoffset: 180 }}
@@ -61,11 +61,11 @@ export function MintConnectionRipple({
             initial={{ scale: 0.4, opacity: 0.9 }}
             animate={{ scale: 2.1, opacity: 0 }}
             transition={{ duration: 1.2, repeat: 2, ease: "easeOut" }}
-            className="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-[#2F9E62]"
+            className="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-[#EB6424]"
           />
         </div>
 
-        <span className="shrink-0 rounded-full border border-[#2F9E62]/40 bg-[#A8F0C4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B1F1E]">
+        <span className="shrink-0 rounded-full border border-[#EB6424]/45 bg-[#EB6424]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#C84B10]">
           {recipientName.split(" ")[0]}
         </span>
       </div>

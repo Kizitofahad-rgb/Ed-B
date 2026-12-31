@@ -146,6 +146,8 @@ export interface SupportRequest {
   resourceNeeded?: string;
   deadlineDays: number;
   supporters: number;
+  boostCount?: number;
+  repostCount?: number;
   supportTypes: SupportType[];
   status: VerificationState;
   checks: { identity: boolean; studentStatus: boolean; documents: boolean; humanReview: boolean };
@@ -174,6 +176,17 @@ export interface SupportRequest {
     nonGuaranteeAcknowledged: boolean;
     consentedAt: string;
   };
+}
+
+export type ConnectionStatus = "pending" | "accepted" | "declined";
+
+export interface ConnectionEdge {
+  id: string;
+  ownerId: string;
+  targetId: string;
+  status: ConnectionStatus;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Opportunity {

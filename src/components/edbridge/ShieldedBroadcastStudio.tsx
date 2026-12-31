@@ -213,20 +213,20 @@ export function ShieldedBroadcastStudioDialog({
 
           {/* Privacy Mode Indicator (Honoring Student Choice) */}
           {disclosureMode === "shielded-alias" ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#02A95C]/30 bg-[#0d1418] p-3 text-xs text-white">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-primary/25 bg-[#FFF4EC] p-3 text-xs text-[#1A1715]">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
-                <p className="font-bold text-[#E3F6EA]">
+                <p className="font-bold text-[#C84B10]">
                   Private by default — Face &amp; Name Protected
                 </p>
-                <p className="mt-0.5 text-[11px] text-white/80">
+                <p className="mt-0.5 text-[11px] text-[#5C534B]">
                   This student requested full campus privacy. The generated card removes their photo
                   and name so you can post safely on WhatsApp Status, Instagram, or TikTok.
                 </p>
               </div>
             </div>
           ) : disclosureMode === "circle-trusted" ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#f5c97b]/30 bg-[#f5c97b]/12 p-3 text-xs text-[#f5c97b] dark:bg-[#78350F]/30">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-50 p-3 text-xs text-[#92400E]">
               <Users className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p className="font-bold">
@@ -316,7 +316,7 @@ export function ShieldedBroadcastStudioDialog({
 
               <div
                 className={cn(
-                  "relative w-full overflow-hidden rounded-2xl border border-border bg-[#0E2017] shadow-[var(--shadow-card)]",
+                  "relative w-full overflow-hidden rounded-2xl border border-border bg-[#FFF4EC] shadow-[var(--shadow-card)]",
                   format === "story-9x16"
                     ? "max-w-[230px] aspect-[9/16]"
                     : "max-w-[280px] aspect-square",
@@ -346,7 +346,7 @@ export function ShieldedBroadcastStudioDialog({
                 <div className="grid grid-cols-1 gap-2">
                   <Button
                     onClick={() => triggerBroadcast("whatsapp")}
-                    className="h-11 justify-between rounded-xl bg-[#02A95C] px-4 text-xs font-bold text-white hover:bg-[#018749]"
+                    className="btn-glow-green h-11 justify-between rounded-xl px-4 text-xs font-bold text-white"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Share2 className="h-4 w-4" />

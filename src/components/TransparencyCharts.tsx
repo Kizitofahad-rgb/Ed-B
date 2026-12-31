@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import { buildCauseBreakdown, buildMonthly, milestoneProgress } from "@/lib/transparency-data";
 
-const chartColors = ["#2F9E62", "#5C6663", "#8C9692", "#A8F0C4"];
+const chartColors = ["#EB6424", "#A8A099", "#78716C", "#FFD1BE"];
 
 const tooltipStyle = {
   background: "var(--popover)",
@@ -44,12 +44,12 @@ export function FundingTrendChart() {
           <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#5C6663" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#5C6663" stopOpacity={0} />
+                <stop offset="5%" stopColor="#A8A099" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#A8A099" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#A8F0C4" stopOpacity={0.55} />
-                <stop offset="95%" stopColor="#A8F0C4" stopOpacity={0} />
+                <stop offset="5%" stopColor="#FFD1BE" stopOpacity={0.55} />
+                <stop offset="95%" stopColor="#FFD1BE" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#E9EDEB" vertical={false} />
@@ -58,13 +58,13 @@ export function FundingTrendChart() {
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
               tickFormatter={(v) => `$${v}`}
             />
             <Tooltip
@@ -74,7 +74,7 @@ export function FundingTrendChart() {
             <Area
               type="monotone"
               dataKey="donated"
-              stroke="#5C6663"
+              stroke="#A8A099"
               strokeWidth={2}
               fill="url(#g1)"
               name="Donated"
@@ -176,7 +176,7 @@ export function MilestoneProgressChart() {
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
             />
             <YAxis
               dataKey="label"
@@ -185,7 +185,7 @@ export function MilestoneProgressChart() {
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
             />
             <Tooltip
               contentStyle={tooltipStyle}
@@ -223,13 +223,13 @@ export function FundingProgressChart({
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               fontSize={11}
-              stroke="#5C6663"
+              stroke="#A8A099"
               tickFormatter={(v) => `$${v}`}
             />
             <Tooltip

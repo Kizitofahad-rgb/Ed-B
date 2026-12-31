@@ -40,7 +40,7 @@ export function StoriesStrip({
         shortLabel: "Exam Deadlines",
         subtitle: "Verified exam permits closing in under 48 hours",
         ringClass: "story-ring-urgent",
-        accentText: "text-[#f5c97b]",
+        accentText: "text-[#B45309]",
         items: urgent.length > 0 ? urgent : tuition.slice(0, 1),
       },
       {
@@ -49,7 +49,7 @@ export function StoriesStrip({
         shortLabel: "Alumni Pools",
         subtitle: "Alumni pools matching eligible gifts 1:1 (demo)",
         ringClass: "story-ring-match",
-        accentText: "text-primary",
+        accentText: "text-[#C84B10]",
         items: match.length > 0 ? match : tuition.slice(0, 1),
       },
       {
@@ -58,7 +58,7 @@ export function StoriesStrip({
         shortLabel: "Goal Reached",
         subtitle: "Recently cleared tuition appeals & milestone updates",
         ringClass: "story-ring-cleared",
-        accentText: "text-[#38bdf8]",
+        accentText: "text-[#0284C7]",
         items: cleared.length > 0 ? cleared : tuition.slice(-1),
       },
     ];
@@ -91,11 +91,11 @@ export function StoriesStrip({
             const thumb = first?.displayPhotoUrl;
             const icon =
               story.id === "urgent" ? (
-                <Clock className="h-6 w-6 text-[#f5c97b]" />
+                <Clock className="h-6 w-6 text-[#D97706]" />
               ) : story.id === "match" ? (
                 <Handshake className="h-6 w-6 text-primary" />
               ) : (
-                <CheckCircle2 className="h-6 w-6 text-[#38bdf8]" />
+                <CheckCircle2 className="h-6 w-6 text-[#0284C7]" />
               );
 
             return (
@@ -147,7 +147,7 @@ export function StoriesStrip({
           {activeGroup && activeItem && (
             <div>
               {/* Top progress bars */}
-              <div className="border-b border-border bg-[#080c0e] px-4 pb-3 pt-3 text-foreground">
+              <div className="border-b border-border bg-gradient-to-br from-[#FFF7F1] via-[#FFFFFF] to-[#FCECE2] px-4 pb-3 pt-3 text-foreground">
                 <div className="mb-3 flex gap-1.5">
                   {activeGroup.items.map((item, idx) => (
                     <button
@@ -155,7 +155,7 @@ export function StoriesStrip({
                       type="button"
                       onClick={() => setActiveSlideIndex(idx)}
                       aria-label={`View slide ${idx + 1}`}
-                      className="h-1 flex-1 overflow-hidden rounded-full bg-white/25 cursor-pointer"
+                      className="h-1 flex-1 overflow-hidden rounded-full bg-[#1A1715]/12 cursor-pointer"
                     >
                       <span
                         className={`block h-full rounded-full bg-primary transition-all ${
@@ -167,16 +167,16 @@ export function StoriesStrip({
                 </div>
                 <DialogHeader className="flex flex-row items-center justify-between space-y-0 text-left">
                   <div>
-                    <DialogTitle className="text-sm font-semibold text-white">
+                    <DialogTitle className="text-sm font-semibold text-[#1A1715]">
                       {activeGroup.shortLabel}
                     </DialogTitle>
-                    <p className="text-[11px] text-white/75">{activeGroup.subtitle}</p>
+                    <p className="text-[11px] text-[#6B625A]">{activeGroup.subtitle}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveStoryId(null)}
                     aria-label="Close highlight"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1A1715]/8 text-[#1A1715] hover:bg-[#1A1715]/14 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -193,7 +193,7 @@ export function StoriesStrip({
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-top"
                     />
-                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#080c0e]/85 px-2.5 py-1 text-[11px] font-semibold text-foreground backdrop-blur-sm">
+                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-[#1A1715] shadow-xs backdrop-blur-sm">
                       <ShieldCheck className="h-3.5 w-3.5 text-primary" />
                       Verified Fee Slip
                     </span>
